@@ -1,4 +1,7 @@
 import {
+  IMPORT_SKIP_REASONS,
+  type EquipmentCsvRow,
+  type ImportSkipReason,
   categorySchema,
   createUserSchema,
   branchSchema,
@@ -19,6 +22,7 @@ import {
   type UpdateUserInput,
 } from '@repair/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
+import { z } from 'zod';
 import type { Db } from './client';
 import { AdminError, DuplicateAssetTagError, DuplicateNameError, DuplicateSerialError, throwDbError } from './errors';
 import {
@@ -159,4 +163,36 @@ export async function saveEquipmentType(db: Db, { id, ...input }: WithId<Equipme
   if (error?.code === '23505') throw new DuplicateNameError(error.message, { cause: error });
   if (error) throwDbError(error);
   return toEquipmentType(data);
+}
+
+const importResultSchema = z.object({
+  inserted: z.number(),
+  skipped: z.array(z.object({ line: z.number(), reason: z.enum(Object.keys(IMPORT_SKIP_REASONS) as [ImportSkipReason, ...ImportSkipReason[]]) })),
+});
+export type ImportResult = { inserted: number; skipped: { line: number; reason: ImportSkipReason; message: string }[] };
+
+// rows from @repair/core parseEquipmentCsv; admins only (import_equipment refuses anyone else with forbidden)
+export async function importEquipment(db: Db, rows: EquipmentCsvRow[]): Promise<ImportResult> {
+  const { data, error } = await db.rpc('import_equipment', {
+    p_rows: rows.map((r) => ({
+      line: r.line,
+      asset_tag: r.assetTag,
+      name: r.name,
+      type_name: r.typeName,
+      brand: r.brand,
+      model: r.model,
+      serial_no: r.serialNo,
+      host_name: r.hostName,
+      branch_name: r.branchName,
+      install_location: r.installLocation,
+      user_name: r.userName,
+      department_name: r.departmentName,
+      purchase_date: r.purchaseDate,
+      warranty_expires_on: r.warrantyExpiresOn,
+      note: r.note,
+    })),
+  });
+  if (error) throwDbError(error);
+  const result = importResultSchema.parse(data);
+  return { inserted: result.inserted, skipped: result.skipped.map((s) => ({ ...s, message: IMPORT_SKIP_REASONS[s.reason] })) };
 }

@@ -944,8 +944,8 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 `packages/core/src/equipmentCsv.ts`: `EQUIPMENT_CSV_COLUMNS` (หัวคอลัมน์ภาษาไทยคงที่), `equipmentCsvTemplate()` (UTF-8 BOM), `parseEquipmentCsv(text)` → `{ rows, errors: [{ line, message }] }` (รองรับเครื่องหมายคำพูดและขึ้นบรรทัดในช่อง, วันที่ `yyyy-MM-dd` ค.ศ.) RPC `import_equipment(p_rows jsonb)` (admin) เพิ่มทีละแถวใน transaction เดียว ข้ามแถวที่ S/N มีแล้ว หรือไม่มี S/N แต่ชื่อและประเภทตรงกับที่มีแล้ว คืน `{ inserted, skipped: [{ line, reason }] }` นำเข้าไฟล์เดิมซ้ำจึงไม่เพิ่ม ปุ่ม "ดาวน์โหลดแบบฟอร์มนำเข้า" และ "นำเข้า CSV" ใน `/equipment` แสดงผลเป็นรายการเลขบรรทัด
 
-- [ ] **Step 1: เทสต์** core (คำพูด, BOM, วันที่ผิด, ประเภทไม่มี), pgTAP (ซ้ำ, ไม่ใช่ admin), component
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: import equipment from CSV`
+- [x] **Step 1: เทสต์** core (คำพูด, BOM, วันที่ผิด, ประเภทไม่มี), pgTAP (ซ้ำ, ไม่ใช่ admin), component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: import equipment from CSV`
 
 ---
 

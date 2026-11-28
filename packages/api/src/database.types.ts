@@ -512,6 +512,9 @@ isOneToOne: false
 "generate_ticket_no":
 { Args: { "at": string }; Returns: string
                            },
+"import_equipment":
+{ Args: { "p_rows": Json }; Returns: Json
+                           },
 "is_active_technician":
 { Args: { "p_user": string }; Returns: boolean
                            },

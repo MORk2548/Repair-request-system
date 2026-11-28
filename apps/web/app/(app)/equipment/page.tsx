@@ -1,6 +1,7 @@
 import { listBranches, listDepartments, listEquipment, listEquipmentTypes } from '@repair/api';
 import { EQUIPMENT_STATUSES, EQUIPMENT_STATUS_LABELS, type EquipmentStatus } from '@repair/core';
 import { redirect } from 'next/navigation';
+import { EquipmentImport } from '../../../components/EquipmentImport';
 import { EquipmentForm, EquipmentRow } from '../../../components/EquipmentRow';
 import { getSession } from '../../../lib/session';
 
@@ -43,6 +44,11 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
         <summary>เพิ่มอุปกรณ์</summary>
         <EquipmentForm {...lookups} />
       </details>
+      {canEditAll && (
+        <div className="panel">
+          <EquipmentImport />
+        </div>
+      )}
       <form className="panel row" method="get" aria-label="ค้นหาอุปกรณ์">
         <div className="field">
           <label htmlFor="q">ค้นหา</label>
