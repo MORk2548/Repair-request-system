@@ -409,6 +409,10 @@ verify_jwt = false
 [functions.purge-photos]
 verify_jwt = false
 
+# called every morning by pg_cron through request_pm_reminders(); it checks the x-webhook-secret header instead
+[functions.pm-reminders]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 

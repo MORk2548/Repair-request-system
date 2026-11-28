@@ -984,10 +984,11 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 ### Task 28: อีเมลเตือน PM ทุกเช้า
 
-pg_cron `pm-reminders` 00:00 UTC (07:00 เวลาไทย) เรียก `request_pm_reminders()` post ไป Vault `pm_reminders_function_url` ด้วย header `x-webhook-secret` (ไม่มี secret ไม่ทำอะไร) Edge Function `pm-reminders` (`verify_jwt = false`, `handler.ts` ไม่มี Deno import) อ่านรอบ PM ที่ครบกำหนดวันนี้หรือเกินกำหนดไม่เกิน 30 วันที่ยังไม่บันทึกผล (`pm_due_for_reminder()` service role) รวมเป็นอีเมลเดียวต่อผู้รับผิดชอบ (`buildPmReminderEmail` ใน core, escape HTML, หัวเรื่อง `[แจ้งซ่อม] งานตรวจเช็ค PM ที่ต้องทำ N รายการ`) idempotency key `pm:<วันที่>:<userId>` อีเมลปิดอยู่จนกว่าจะตั้ง `RESEND_API_KEY` และ `EMAIL_FROM` เหมือนเดิม
+pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `request_pm_reminders()` post ไป Vault `pm_reminders_function_url` ด้วย header `x-webhook-secret` (ไม่มี secret ไม่ทำอะไร) Edge Function `pm-reminders` (`verify_jwt = false`, `handler.ts` ไม่มี Deno import) อ่านรอบ PM ที่ครบกำหนดวันนี้หรือเกินกำหนดไม่เกิน 30 วันที่ยังไม่บันทึกผล (`pm_due_for_reminder()` service role) รวมเป็นอีเมลเดียวต่อผู้รับผิดชอบ (`buildPmReminderEmail` ใน core, escape HTML, หัวเรื่อง `[แจ้งซ่อม] งานตรวจเช็ค PM ที่ต้องทำ N รายการ`) idempotency key `pm:<วันที่>:<userId>` อีเมลปิดอยู่จนกว่าจะตั้ง `RESEND_API_KEY` และ `EMAIL_FROM` เหมือนเดิม
 
-- [ ] **Step 1: เทสต์** core builder, handler (401, จัดกลุ่ม, ส่งล้มเหลวไม่ขวางคนอื่น), pgTAP (`pm_due_for_reminder` ไม่รวมรอบที่บันทึกแล้วและแผนที่พัก)
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: daily PM reminder email`
+- [x] **Step 1: เทสต์** core builder, handler (401, จัดกลุ่ม, ส่งล้มเหลวไม่ขวางคนอื่น), pgTAP (`pm_due_for_reminder` ไม่รวมรอบที่บันทึกแล้วและแผนที่พัก)
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: daily PM reminder email`
+- [ ] **ขึ้น cloud** `supabase db push --remote`, `supabase functions deploy pm-reminders --remote`, สร้าง Vault secret `pm_reminders_function_url` (ผู้ใช้อนุมัติก่อน)
 
 ---
 

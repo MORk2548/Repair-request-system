@@ -1,3 +1,4 @@
+import { formatThaiDate } from './dates.ts';
 import { STATUS_LABELS } from './display.ts';
 import { messageFor, type Audience } from './notify.ts';
 import type { TicketStatus } from './status.ts';
@@ -31,4 +32,25 @@ export function buildEmail(
     '</body></html>',
   ].join('\n');
   return { subject: `[แจ้งซ่อม] ${m.title}`, text, html };
+}
+
+export type PmReminderRound = { dueDate: string; checkType: string; equipmentLabel: string; overdue: boolean };
+
+// one email per assignee each morning: PM rounds due today or overdue (pm-reminders Edge Function)
+export function buildPmReminderEmail(rounds: PmReminderRound[], baseUrl: string): Email {
+  const sorted = [...rounds].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const link = `${baseUrl.replace(/\/+$/, '')}/calendar`;
+  const line = (r: PmReminderRound) => `${formatThaiDate(r.dueDate)} ${r.checkType} ${r.equipmentLabel} (${r.overdue ? 'เกินกำหนด' : 'วันนี้'})`;
+  const title = `งานตรวจเช็ค PM ที่ต้องทำ ${sorted.length} รายการ`;
+  const text = [title, '', ...sorted.map(line), '', `บันทึกผลที่ปฏิทินงาน: ${link}`, '', FOOTER].join('\n');
+  const html = [
+    '<!doctype html>',
+    '<html lang="th"><head><meta charset="utf-8"></head><body>',
+    `<p>${escapeHtml(title)}</p>`,
+    `<ul>${sorted.map((r) => `<li>${escapeHtml(line(r))}</li>`).join('')}</ul>`,
+    `<p><a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`,
+    `<p>${FOOTER}</p>`,
+    '</body></html>',
+  ].join('\n');
+  return { subject: `[แจ้งซ่อม] ${title}`, text, html };
 }

@@ -87,3 +87,5 @@ select vault.create_secret('local-dev-notify-secret', 'notify_webhook_secret');
 
 -- Wires request_photo_purge() (0012_ticket_delete_photo_purge.sql), which pg_cron runs daily, to the local purge-photos function.
 select vault.create_secret('http://kong:8000/functions/v1/purge-photos', 'purge_function_url');
+-- Wires request_pm_reminders() (0023_pm_reminders.sql), which pg_cron runs every morning, to the local pm-reminders function.
+select vault.create_secret('http://kong:8000/functions/v1/pm-reminders', 'pm_reminders_function_url');
