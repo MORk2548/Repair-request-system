@@ -12,7 +12,7 @@ import type { Db } from './client';
 import type { TablesInsert } from './database.types';
 import { throwDbError } from './errors';
 import { quote } from './postgrest';
-import { toComment, toTicket, toTicketEvent, type TicketDetail } from './rows';
+import { toComment, toTicket, toTicketEvent, type PhotoKind, type TicketDetail } from './rows';
 
 const SIGNED_URL_SECONDS = 3600;
 
@@ -107,7 +107,7 @@ export async function listTickets(
 export async function getTicket(db: Db, id: string): Promise<TicketDetail | null> {
   const { data, error } = await db
     .from('tickets')
-    .select('*, categories(name), branches(name), equipment(asset_tag, name), ticket_attachments(id, storage_path, created_at), ticket_comments(*), ticket_events(*)')
+    .select('*, categories(name), branches(name), equipment(asset_tag, name), ticket_attachments(id, storage_path, kind, created_at), ticket_comments(*), ticket_events(*)')
     .eq('id', id)
     .order('created_at', { referencedTable: 'ticket_attachments' })
     .order('id', { referencedTable: 'ticket_attachments' })
@@ -143,7 +143,7 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
     branchName: branch?.name ?? null,
     equipment: equipment && { assetTag: equipment.asset_tag, name: equipment.name },
     people: Object.fromEntries(people.data.map((p) => [p.id!, p.display_name!])),
-    photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]! })),
+    photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]!, kind: a.kind as PhotoKind })),
     comments: comments.map(toComment),
     events: events.map(toTicketEvent),
   };
@@ -151,7 +151,7 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
 
 export async function transitionTicket(
   db: Db,
-  a: { ticketId: string; to: TicketStatus; expectedVersion: number; assigneeId?: string; resolution?: string },
+  a: { ticketId: string; to: TicketStatus; expectedVersion: number; assigneeId?: string; resolution?: string; cost?: number | null },
 ): Promise<Ticket> {
   const { data, error } = await db.rpc('transition_ticket', {
     p_ticket_id: a.ticketId,
@@ -159,6 +159,7 @@ export async function transitionTicket(
     p_expected_version: a.expectedVersion,
     ...(a.assigneeId !== undefined && { p_assignee: a.assigneeId }),
     ...(a.resolution !== undefined && { p_resolution: resolutionSchema.parse(a.resolution) }),
+    ...(a.cost != null && { p_cost: a.cost }),
   });
   if (error) throwDbError(error);
   return toTicket(data);

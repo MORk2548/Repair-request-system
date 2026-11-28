@@ -25,6 +25,7 @@ const ticket = (n: number): Ticket => ({
   assigneeId: null,
   resolution: null,
   resolvedAt: null,
+  repairCost: null,
   version: 1,
   createdAt: '2026-11-12T03:05:00Z',
   updatedAt: '2026-11-12T03:05:00Z',

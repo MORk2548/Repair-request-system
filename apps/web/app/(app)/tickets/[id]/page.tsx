@@ -1,5 +1,5 @@
 import { getTicket, listTechnicians, markNotificationsRead } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime, intakeNote } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatBaht, formatThaiDateTime, intakeNote } from '@repair/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -55,6 +55,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           {item('วันที่แจ้ง', formatThaiDateTime(ticket.createdAt))}
           {item('อัปเดตล่าสุด', formatThaiDateTime(ticket.updatedAt))}
           {ticket.resolvedAt && item('วันที่แก้ไขเสร็จ', formatThaiDateTime(ticket.resolvedAt))}
+          {ticket.repairCost !== null && item('ค่าใช้จ่าย', formatBaht(ticket.repairCost))}
         </dl>
 
         <section aria-labelledby="description-heading">
@@ -69,21 +70,26 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           </section>
         )}
 
-        {ticket.photos.length > 0 && (
-          <section className="article-section" aria-labelledby="photos-heading">
-            <h2 id="photos-heading">รูปถ่าย</h2>
-            <ul className="gallery">
-              {ticket.photos.map((p, i) => (
-                <li key={p.id}>
-                  <a href={p.url} target="_blank" rel="noreferrer">
-                    <img src={p.url} alt={`รูปที่ ${i + 1} ของใบ ${ticket.ticketNo} (เปิดขนาดเต็ม)`} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-            {ticket.status === 'closed' && <p className="muted">รูปจะถูกลบอัตโนมัติเมื่อปิดงานครบ 1 เดือน</p>}
-          </section>
-        )}
+        {(['before', 'after'] as const).map((kind) => {
+          const photos = ticket.photos.filter((p) => p.kind === kind);
+          if (photos.length === 0) return null;
+          const heading = kind === 'before' ? 'รูปก่อนซ่อม' : 'รูปหลังซ่อม';
+          return (
+            <section key={kind} className="article-section" aria-labelledby={`photos-${kind}`}>
+              <h2 id={`photos-${kind}`}>{heading}</h2>
+              <ul className="gallery">
+                {photos.map((p, i) => (
+                  <li key={p.id}>
+                    <a href={p.url} target="_blank" rel="noreferrer">
+                      <img src={p.url} alt={`${heading} รูปที่ ${i + 1} ของใบ ${ticket.ticketNo} (เปิดขนาดเต็ม)`} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+        {ticket.photos.length > 0 && ticket.status === 'closed' && <p className="muted">รูปจะถูกลบอัตโนมัติเมื่อปิดงานครบ 1 เดือน</p>}
       </article>
 
       {/* keyed by version so a refresh after any change starts the panel fresh */}

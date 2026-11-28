@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { commentSchema, createTicketSchema, resolutionSchema } from '../src/index';
+import { commentSchema, costSchema, createTicketSchema, formatBaht, resolutionSchema } from '../src/index';
 
 const base = { title: 'แอร์ไม่เย็น', description: 'ห้องประชุม 2 แอร์ไม่เย็นตั้งแต่เช้า', categoryId: 3, location: 'ตึก A ชั้น 3', clientRequestId: crypto.randomUUID() };
 
@@ -48,4 +48,21 @@ test('comment is trimmed, required and at most 1000 code points', () => {
   expect(messages(commentSchema.safeParse('   '))).toContain('กรุณากรอกความคิดเห็น');
   expect(commentSchema.safeParse('😀'.repeat(1000)).success).toBe(true);
   expect(messages(commentSchema.safeParse('😀'.repeat(1001)))).toContain('ความคิดเห็นยาวได้ไม่เกิน 1000 ตัวอักษร');
+});
+
+test('costSchema reads an optional amount in baht with at most two decimals', () => {
+  expect(costSchema.parse('')).toBeNull();
+  expect(costSchema.parse(' 1,250.5 ')).toBe(1250.5);
+  expect(costSchema.parse('0')).toBe(0);
+  const first = (v: string) => costSchema.safeParse(v).error?.issues[0]?.message;
+  expect(first('-1')).toBe('ค่าใช้จ่ายต้องเป็นตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง');
+  expect(first('12.345')).toBe('ค่าใช้จ่ายต้องเป็นตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง');
+  expect(first('abc')).toBe('ค่าใช้จ่ายต้องเป็นตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง');
+  expect(first('10000000000')).toBe('ค่าใช้จ่ายต้องไม่เกิน 9,999,999,999.99 บาท');
+});
+
+test('formatBaht shows two decimals with thousands separators', () => {
+  expect(formatBaht(1250.5)).toBe('1,250.50 บาท');
+  expect(formatBaht(0)).toBe('0.00 บาท');
+  expect(formatBaht(1234567.891)).toBe('1,234,567.89 บาท');
 });

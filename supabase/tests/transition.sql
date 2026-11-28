@@ -239,11 +239,11 @@ select throws_ok(
 
 reset role;
 select ok(
-  not has_function_privilege('anon', 'public.transition_ticket(uuid, public.ticket_status, int, uuid, text)', 'execute')
+  not has_function_privilege('anon', 'public.transition_ticket(uuid, public.ticket_status, int, uuid, text, numeric)', 'execute')
   and not has_function_privilege('anon', 'public.reassign_ticket(uuid, int, uuid, text)', 'execute'),
   'anon cannot execute the transition RPCs');
 select ok(
-  has_function_privilege('authenticated', 'public.transition_ticket(uuid, public.ticket_status, int, uuid, text)', 'execute')
+  has_function_privilege('authenticated', 'public.transition_ticket(uuid, public.ticket_status, int, uuid, text, numeric)', 'execute')
   and has_function_privilege('authenticated', 'public.reassign_ticket(uuid, int, uuid, text)', 'execute'),
   'authenticated can execute the transition RPCs');
 select ok(

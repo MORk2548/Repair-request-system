@@ -1,5 +1,5 @@
 import { getTicket, listTechnicians, type Technician, type TicketDetail } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -125,6 +125,7 @@ export default function TicketScreen() {
             <Detail label="วันที่แจ้ง">{formatThaiDateTime(ticket.createdAt)}</Detail>
             <Detail label="อัปเดตล่าสุด">{formatThaiDateTime(ticket.updatedAt)}</Detail>
             {ticket.resolvedAt ? <Detail label="วันที่แก้ไขเสร็จ">{formatThaiDateTime(ticket.resolvedAt)}</Detail> : null}
+            {ticket.repairCost !== null ? <Detail label="ค่าใช้จ่าย">{formatBaht(ticket.repairCost)}</Detail> : null}
           </View>
 
           <Section title="รายละเอียด">
@@ -137,22 +138,27 @@ export default function TicketScreen() {
             </Section>
           ) : null}
 
-          {ticket.photos.length > 0 ? (
-            <Section title="รูปถ่าย">
-              <View style={styles.row}>
-                {ticket.photos.map((p, i) => (
-                  <Pressable
-                    key={p.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`รูปที่ ${i + 1} ของใบ ${ticket.ticketNo} (แตะเพื่อดูขนาดเต็ม)`}
-                    onPress={() => setViewing(p.url)}
-                  >
-                    <Image source={{ uri: p.url }} style={{ width: 96, height: 96, borderRadius: 8 }} accessibilityIgnoresInvertColors />
-                  </Pressable>
-                ))}
-              </View>
-            </Section>
-          ) : null}
+          {(['before', 'after'] as const).map((kind) => {
+            const photos = ticket.photos.filter((p) => p.kind === kind);
+            if (photos.length === 0) return null;
+            const heading = kind === 'before' ? 'รูปก่อนซ่อม' : 'รูปหลังซ่อม';
+            return (
+              <Section key={kind} title={heading}>
+                <View style={styles.row}>
+                  {photos.map((p, i) => (
+                    <Pressable
+                      key={p.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${heading} รูปที่ ${i + 1} ของใบ ${ticket.ticketNo} (แตะเพื่อดูขนาดเต็ม)`}
+                      onPress={() => setViewing(p.url)}
+                    >
+                      <Image source={{ uri: p.url }} style={{ width: 96, height: 96, borderRadius: 8 }} accessibilityIgnoresInvertColors />
+                    </Pressable>
+                  ))}
+                </View>
+              </Section>
+            );
+          })}
 
           <Section title="ประวัติ">
             {ticket.events.map((e) => (

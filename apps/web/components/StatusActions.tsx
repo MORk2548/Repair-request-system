@@ -1,13 +1,14 @@
 'use client';
 
-import { ForbiddenTransitionError, VersionConflictError, reassignTicket, transitionTicket, type Db, type Technician } from '@repair/api';
-import { resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
+import { ForbiddenTransitionError, VersionConflictError, attachPhoto, reassignTicket, transitionTicket, type Db, type Technician } from '@repair/api';
+import { MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_MIME_TYPES, costSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { createBrowserDb } from '../lib/supabase-browser';
 
 type Panel = { kind: 'idle' } | { kind: 'assign' } | { kind: 'done' } | { kind: 'reassign' } | { kind: 'cancel' } | { kind: 'conflict' };
-type Field = 'assignee' | 'resolution' | 'reason';
+type Field = 'assignee' | 'resolution' | 'reason' | 'cost' | 'afterPhotos';
+const photoTypes: readonly string[] = PHOTO_MIME_TYPES;
 
 const idle: Panel = { kind: 'idle' };
 
@@ -29,6 +30,8 @@ export function StatusActions({
   const [assignee, setAssignee] = useState('');
   const [resolution, setResolution] = useState('');
   const [reason, setReason] = useState('');
+  const [cost, setCost] = useState('');
+  const [afterPhotos, setAfterPhotos] = useState<File[]>([]);
 
   const base = { ticketId: ticket.id, expectedVersion: ticket.version };
   const actions = ticketActions(ticket, user);
@@ -75,12 +78,29 @@ export function StatusActions({
     }
     if (panel.kind === 'reassign' && reason.trim() === '') found.reason = 'กรุณากรอกเหตุผล';
     const parsedResolution = resolutionSchema.safeParse(resolution);
-    if (panel.kind === 'done' && !parsedResolution.success) found.resolution = parsedResolution.error.issues[0]!.message;
+    const parsedCost = costSchema.safeParse(cost);
+    if (panel.kind === 'done') {
+      if (!parsedResolution.success) found.resolution = parsedResolution.error.issues[0]!.message;
+      if (!parsedCost.success) found.cost = parsedCost.error.issues[0]!.message;
+      if (afterPhotos.length > MAX_PHOTOS) found.afterPhotos = `แนบรูปหลังซ่อมได้ไม่เกิน ${MAX_PHOTOS} รูป`;
+      else if (afterPhotos.some((f) => !photoTypes.includes(f.type) || f.size > MAX_PHOTO_BYTES)) {
+        found.afterPhotos = 'รูปต้องเป็น JPEG, PNG หรือ WebP และไม่เกิน 5 MB';
+      }
+    }
     setFieldErrors(found);
     if (Object.keys(found).length > 0) return;
 
     if (panel.kind === 'assign') void run((db) => transitionTicket(db, { ...base, to: 'assigned', assigneeId: assignee }));
-    if (panel.kind === 'done') void run((db) => transitionTicket(db, { ...base, to: 'done', resolution: parsedResolution.data! }));
+    if (panel.kind === 'done') {
+      void run(async (db) => {
+        // photos first, while the ticket is still in progress; each one that is stored leaves the list, so a retry sends only the rest
+        for (const f of afterPhotos) {
+          await attachPhoto(db, ticket.id, { data: f, mime: f.type, size: f.size, name: f.name }, 'after');
+          setAfterPhotos((list) => list.filter((x) => x !== f));
+        }
+        await transitionTicket(db, { ...base, to: 'done', resolution: parsedResolution.data!, cost: parsedCost.data ?? null });
+      });
+    }
     if (panel.kind === 'reassign') {
       // a technician who hands the ticket over can no longer see it, so refreshing would land on the not-found page
       const after = user.role === 'technician' ? () => router.push('/tickets') : undefined;
@@ -181,6 +201,44 @@ export function StatusActions({
               <label htmlFor="resolution">วิธีแก้ไข</label>
               <textarea id="resolution" rows={4} value={resolution} onChange={(e) => setResolution(e.target.value)} {...describe('resolution')} />
               {fieldError('resolution')}
+            </div>
+          )}
+          {panel.kind === 'done' && (
+            <div className="field">
+              <label htmlFor="cost">ค่าใช้จ่ายจริง (บาท)</label>
+              <input id="cost" inputMode="decimal" placeholder="ไม่บังคับ" value={cost} onChange={(e) => setCost(e.target.value)} {...describe('cost')} />
+              {fieldError('cost')}
+            </div>
+          )}
+          {panel.kind === 'done' && (
+            <div className="field">
+              <label htmlFor="afterPhotos">รูปหลังซ่อม</label>
+              <input
+                id="afterPhotos"
+                type="file"
+                multiple
+                accept={PHOTO_MIME_TYPES.join(',')}
+                onChange={(e) => {
+                  const files = [...(e.target.files ?? [])];
+                  e.target.value = '';
+                  setAfterPhotos((list) => [...list, ...files]);
+                }}
+                {...describe('afterPhotos')}
+              />
+              <p className="field-hint">ไม่บังคับ ไม่เกิน {MAX_PHOTOS} รูป รูปละไม่เกิน 5 MB</p>
+              {afterPhotos.length > 0 && (
+                <ul className="photos">
+                  {afterPhotos.map((f, i) => (
+                    <li key={`${f.name}-${i}`}>
+                      <span>{f.name}</span>
+                      <button type="button" className="button button-secondary" aria-label={`ลบรูป ${f.name}`} onClick={() => setAfterPhotos((list) => list.filter((_, j) => j !== i))}>
+                        ลบ
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {fieldError('afterPhotos')}
             </div>
           )}
           {formButtons}

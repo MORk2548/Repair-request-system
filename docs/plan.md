@@ -904,8 +904,8 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 - core: `costSchema` (ตัวเลข ≥ 0 ทศนิยม 2 ตำแหน่ง ข้อความไทย), `formatBaht`
 - เว็บและแอป: ช่อง "ค่าใช้จ่ายจริง (บาท)" และ "รูปหลังซ่อม" ในแผง "เสร็จงาน", หน้ารายละเอียดแยก "รูปก่อนซ่อม" / "รูปหลังซ่อม"
 
-- [ ] **Step 1: เทสต์** pgTAP (cost ติดลบถูกปฏิเสธ, ผู้แจ้งแนบ after ไม่ได้, นับ 5 รูปแยกชนิด), core, api, component
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: repair cost and after-repair photos`
+- [x] **Step 1: เทสต์** pgTAP (cost ติดลบถูกปฏิเสธ, ผู้แจ้งแนบ after ไม่ได้, นับ 5 รูปแยกชนิด), core, api, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: repair cost and after-repair photos`
 
 ---
 

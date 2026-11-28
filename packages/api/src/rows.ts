@@ -14,7 +14,8 @@ export type TicketEvent = {
   createdAt: string;
 };
 
-export type Photo = { id: number; url: string };
+export type PhotoKind = 'before' | 'after';
+export type Photo = { id: number; url: string; kind: PhotoKind };
 
 export type TicketDetail = Ticket & {
   categoryName: string | null;
@@ -42,6 +43,7 @@ export const toTicket = (r: Tables<'tickets'>): Ticket => ({
   assigneeId: r.assignee_id,
   resolution: r.resolution,
   resolvedAt: r.resolved_at,
+  repairCost: r.repair_cost,
   version: r.version,
   createdAt: r.created_at,
   updatedAt: r.updated_at,

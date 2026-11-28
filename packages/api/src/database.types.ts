@@ -171,14 +171,14 @@ isOneToOne: false
                   ]
                 },"ticket_attachments": {
                   Row: {
-                    "created_at": string,"file_name": string,"id": number,"storage_path": string,"ticket_id": string,"uploader_id": string
+                    "created_at": string,"file_name": string,"id": number,"kind": string,"storage_path": string,"ticket_id": string,"uploader_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"file_name": string,"id"?: never,"storage_path": string,"ticket_id": string,"uploader_id"?: string
+                    "created_at"?: string,"file_name": string,"id"?: never,"kind"?: string,"storage_path": string,"ticket_id": string,"uploader_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"file_name"?: string,"id"?: never,"storage_path"?: string,"ticket_id"?: string,"uploader_id"?: string
+                    "created_at"?: string,"file_name"?: string,"id"?: never,"kind"?: string,"storage_path"?: string,"ticket_id"?: string,"uploader_id"?: string
                   }
                   Relationships: [
                     {
@@ -299,14 +299,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "assignee_id": string | null,"branch_id": number | null,"category_id": number,"client_request_id": string,"created_at": string,"description": string,"equipment_id": number | null,"id": string,"intake_channel": Database["public"]['Enums']["intake_channel"],"location": string,"priority": Database["public"]['Enums']["ticket_priority"],"reporter_id": string,"resolution": string | null,"resolved_at": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"branch_id": number | null,"category_id": number,"client_request_id": string,"created_at": string,"description": string,"equipment_id": number | null,"id": string,"intake_channel": Database["public"]['Enums']["intake_channel"],"location": string,"priority": Database["public"]['Enums']["ticket_priority"],"repair_cost": number | null,"reporter_id": string,"resolution": string | null,"resolved_at": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id": number,"client_request_id": string,"created_at"?: string,"description": string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location": string,"priority"?: Database["public"]['Enums']["ticket_priority"],"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id": number,"client_request_id": string,"created_at"?: string,"description": string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location": string,"priority"?: Database["public"]['Enums']["ticket_priority"],"repair_cost"?: number | null,"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id"?: number,"client_request_id"?: string,"created_at"?: string,"description"?: string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location"?: string,"priority"?: Database["public"]['Enums']["ticket_priority"],"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id"?: number,"client_request_id"?: string,"created_at"?: string,"description"?: string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location"?: string,"priority"?: Database["public"]['Enums']["ticket_priority"],"repair_cost"?: number | null,"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no"?: string,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -453,6 +453,7 @@ isOneToOne: false
 "intake_channel": Database["public"]['Enums']["intake_channel"],
 "location": string,
 "priority": Database["public"]['Enums']["ticket_priority"],
+"repair_cost": number | null,
 "reporter_id": string,
 "resolution": string | null,
 "resolved_at": string | null,
@@ -501,6 +502,7 @@ isOneToOne: false
 "intake_channel": Database["public"]['Enums']["intake_channel"],
 "location": string,
 "priority": Database["public"]['Enums']["ticket_priority"],
+"repair_cost": number | null,
 "reporter_id": string,
 "resolution": string | null,
 "resolved_at": string | null,
@@ -529,7 +531,7 @@ isOneToOne: false
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
 "transition_ticket":
-{ Args: { "p_assignee"?: string,"p_expected_version": number,"p_resolution"?: string,"p_ticket_id": string,"p_to": Database["public"]['Enums']["ticket_status"] }; Returns: {
+{ Args: { "p_assignee"?: string,"p_cost"?: number,"p_expected_version": number,"p_resolution"?: string,"p_ticket_id": string,"p_to": Database["public"]['Enums']["ticket_status"] }; Returns: {
               "assignee_id": string | null,
 "branch_id": number | null,
 "category_id": number,
@@ -541,6 +543,7 @@ isOneToOne: false
 "intake_channel": Database["public"]['Enums']["intake_channel"],
 "location": string,
 "priority": Database["public"]['Enums']["ticket_priority"],
+"repair_cost": number | null,
 "reporter_id": string,
 "resolution": string | null,
 "resolved_at": string | null,

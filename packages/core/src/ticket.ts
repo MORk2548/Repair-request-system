@@ -40,6 +40,22 @@ export const resolutionSchema = requiredText('วิธีแก้ไข', 1, 1
 
 export const commentSchema = requiredText('ความคิดเห็น', 1, 1000);
 
+const COST_FORMAT = 'ค่าใช้จ่ายต้องเป็นตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง';
+
+// the actual repair cost typed when finishing a ticket; empty means none (numeric(12, 2) in 0015_cost_after_photos.sql)
+export const costSchema = z
+  .string()
+  .transform((s) => s.trim().replace(/,/g, ''))
+  .refine((s) => s === '' || /^\d+(\.\d{1,2})?$/.test(s), COST_FORMAT)
+  .transform((s) => (s === '' ? null : Number(s)))
+  .refine((n) => n === null || n < 10_000_000_000, 'ค่าใช้จ่ายต้องไม่เกิน 9,999,999,999.99 บาท');
+
+// computed by hand like formatThaiDateTime: a phone's JS engine may lack full Intl number data
+export const formatBaht = (n: number): string => {
+  const [whole, cents] = (Math.round(n * 100) / 100).toFixed(2).split('.') as [string, string];
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents} บาท`;
+};
+
 export type Ticket = {
   id: string;
   ticketNo: string;
@@ -55,6 +71,7 @@ export type Ticket = {
   assigneeId: string | null;
   resolution: string | null;
   resolvedAt: string | null;
+  repairCost: number | null;
   version: number;
   createdAt: string;
   updatedAt: string;
