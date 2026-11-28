@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { ForbiddenError, InvalidRangeError, createTicket, getDashboard, getTicketSummary } from '../src/index';
+import { ForbiddenError, InvalidRangeError, createTicket, getCalendar, getDashboard, getTicketSummary } from '../src/index';
 import { newCategory, newUser, service, ticketInput, type TestUser } from './helpers';
 
 let admin: TestUser, reporter: TestUser, categoryId: number;
@@ -43,4 +43,14 @@ test('getDashboard counts the caller own tickets and lists six months', async ()
   expect(d.monthly).toHaveLength(6);
   expect(d.monthly.at(-1)?.count).toBe(1);
   expect(d.byCategory).toEqual([{ name: expect.any(String), color: '#2563EB', count: 1 }]);
+});
+
+test('getCalendar returns the three layers for an admin and refuses a reporter or a long range', async () => {
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const me = await newUser('reporter');
+  const t = await createTicket(me.db, ticketInput(categoryId));
+  const c = await getCalendar(admin.db, { from: today, to: today });
+  expect(c.tickets.find((x) => x.id === t.id)).toMatchObject({ ticketNo: t.ticketNo, status: 'new', day: today });
+  await expect(getCalendar(reporter.db, { from: today, to: today })).rejects.toBeInstanceOf(ForbiddenError);
+  await expect(getCalendar(admin.db, { from: '2026-01-01', to: '2026-12-31' })).rejects.toBeInstanceOf(InvalidRangeError);
 });

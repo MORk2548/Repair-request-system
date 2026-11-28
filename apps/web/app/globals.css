@@ -552,3 +552,26 @@ td .stack { min-width: 12rem; }
 .check-items { margin: 0; padding-left: 1.25rem; }
 .choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .choice-row > span { flex: 1 1 16rem; }
+
+/* Work calendar: a month or week grid of days, each with small links; colors reuse the checked status pairs */
+.cal-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.cal-nav > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.calendar { table-layout: fixed; min-width: 46rem; }
+.calendar th { text-align: center; }
+.calendar td { height: 7rem; vertical-align: top; padding: .35rem; overflow: hidden; }
+.calendar td.cal-other { background: var(--surface-soft); }
+.calendar td.cal-other .cal-day { color: var(--muted); }
+.cal-today .cal-day, h2.cal-today { color: var(--primary-dark); font-weight: 800; }
+.cal-day { font-size: .875rem; font-weight: 600; margin-bottom: .25rem; }
+.cal-items { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
+.cal-item { display: block; max-width: 100%; padding: .15rem .4rem; border-radius: .4rem; font-size: .75rem; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; word-break: break-word; text-decoration: none; }
+.cal-more { font-size: .75rem; }
+.cal-late { background: var(--danger-soft); color: var(--danger); }
+.cal-pm-overdue { background: var(--warning-soft); color: var(--warning); box-shadow: inset 0 0 0 1px currentColor; }
+.cal-pm-due { background: var(--surface-soft); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.cal-pm-done { background: var(--success-soft); color: var(--success); }
+.cal-warranty { background: var(--assigned-soft); color: var(--assigned); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.cal-list { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.cal-list h2 { font-size: 1rem; margin: 0 0 .5rem; }
+.cal-list .cal-item { font-size: .875rem; }

@@ -556,6 +556,9 @@ isOneToOne: false
             "auto_close_done_tickets":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"calendar_data":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "can_see_ticket":
 { Args: { "p_ticket_id": string }; Returns: boolean
                            },

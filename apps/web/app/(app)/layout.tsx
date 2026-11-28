@@ -33,6 +33,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
       : ([
           { href: '/equipment', label: 'ทะเบียนทรัพย์สิน', icon: 'equipment' },
           { href: '/maintenance', label: 'แผนบำรุงรักษา', icon: 'maintenance' },
+          { href: '/calendar', label: 'ปฏิทินงาน', icon: 'calendar' },
         ] satisfies NavLink[])),
     ...(role === 'admin' ? ADMIN_LINKS : []),
     { href: '/account', label: 'บัญชีของฉัน', icon: 'account' },

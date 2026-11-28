@@ -1,4 +1,4 @@
-import type { TicketStatus } from '@repair/core';
+import type { Priority, TicketStatus } from '@repair/core';
 import { z } from 'zod';
 import type { Db } from './client';
 import { throwDbError } from './errors';
@@ -52,4 +52,68 @@ export async function getDashboard(db: Db): Promise<Dashboard> {
   const { data, error } = await db.rpc('dashboard_summary');
   if (error) throwDbError(error);
   return dashboardSchema.parse(data);
+}
+
+const calendarSchema = z
+  .object({
+    tickets: z.array(
+      z.object({
+        id: z.string(),
+        ticket_no: z.string(),
+        title: z.string(),
+        status: z.string(),
+        priority: z.string(),
+        branch_id: z.number().nullable(),
+        created_at: z.string(),
+        day: z.string(),
+      }),
+    ),
+    pm: z.array(
+      z.object({
+        plan_id: z.number(),
+        due_date: z.string(),
+        equipment_label: z.string(),
+        branch_id: z.number().nullable(),
+        check_type: z.string(),
+        assignee_id: z.string(),
+        assignee_name: z.string().nullable(),
+        status: z.enum(['done', 'overdue', 'due']),
+        result: z.enum(['pass', 'fail']).nullable(),
+      }),
+    ),
+    warranties: z.array(
+      z.object({ equipment_id: z.number(), asset_tag: z.string(), name: z.string(), branch_id: z.number().nullable(), warranty_expires_on: z.string() }),
+    ),
+  })
+  .transform((c) => ({
+    tickets: c.tickets.map((t) => ({
+      id: t.id,
+      ticketNo: t.ticket_no,
+      title: t.title,
+      status: t.status as TicketStatus,
+      priority: t.priority as Priority,
+      branchId: t.branch_id,
+      createdAt: t.created_at,
+      day: t.day,
+    })),
+    pm: c.pm.map((p) => ({
+      planId: p.plan_id,
+      dueDate: p.due_date,
+      equipmentLabel: p.equipment_label,
+      branchId: p.branch_id,
+      checkType: p.check_type,
+      assigneeId: p.assignee_id,
+      assigneeName: p.assignee_name ?? '-',
+      status: p.status,
+      result: p.result,
+    })),
+    warranties: c.warranties.map((w) => ({ equipmentId: w.equipment_id, assetTag: w.asset_tag, name: w.name, branchId: w.branch_id, day: w.warranty_expires_on })),
+  }));
+export type CalendarData = z.output<typeof calendarSchema>;
+
+// tickets by report day, PM rounds by due day and warranty expiries; admins and technicians, at most 100 days
+export async function getCalendar(db: Db, range: { from: string; to: string }): Promise<CalendarData> {
+  const { data, error } = await db.rpc('calendar_data', { p_from: range.from, p_to: range.to });
+  if (error) throwDbError(error);
+  return calendarSchema.parse(data);
 }
