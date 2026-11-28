@@ -4,6 +4,8 @@ import {
   branchSchema,
   departmentSchema,
   equipmentSchema,
+  equipmentTypeSchema,
+  technicianEquipmentSchema,
   updateUserSchema,
   type AdminUser,
   type AdminUsersRequest,
@@ -12,12 +14,25 @@ import {
   type BranchInput,
   type DepartmentInput,
   type EquipmentInput,
+  type EquipmentTypeInput,
+  type TechnicianEquipmentInput,
   type UpdateUserInput,
 } from '@repair/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import type { Db } from './client';
-import { AdminError, DuplicateAssetTagError, DuplicateNameError, throwDbError } from './errors';
-import { toBranch, toCategory, toDepartment, toEquipment, type Branch, type Category, type Department, type Equipment } from './rows';
+import { AdminError, DuplicateAssetTagError, DuplicateNameError, DuplicateSerialError, throwDbError } from './errors';
+import {
+  toBranch,
+  toCategory,
+  toDepartment,
+  toEquipment,
+  toEquipmentType,
+  type Branch,
+  type Category,
+  type Department,
+  type Equipment,
+  type EquipmentType,
+} from './rows';
 
 const FALLBACK = 'ทำรายการไม่สำเร็จ กรุณาลองอีกครั้ง';
 
@@ -85,28 +100,63 @@ export async function saveCategory(db: Db, { id, ...input }: WithId<CategoryInpu
   return toCategory(data);
 }
 
+// an admin saves every field; a technician may only insert (equipment_before_write refuses their other updates)
 export async function saveEquipment(db: Db, { id, ...input }: WithId<EquipmentInput>): Promise<Equipment> {
   const v = equipmentSchema.parse(input);
   const row = {
     asset_tag: v.assetTag,
     name: v.name,
+    type_id: v.typeId,
+    brand: v.brand,
     model: v.model,
     serial_no: v.serialNo,
+    host_name: v.hostName,
     monitor_model: v.monitorModel,
     monitor_serial_no: v.monitorSerialNo,
     user_name: v.userName,
     department_id: v.departmentId,
+    branch_id: v.branchId,
     install_location: v.installLocation,
+    purchase_date: v.purchaseDate,
+    warranty_expires_on: v.warrantyExpiresOn,
+    note: v.note,
     status: v.status,
   };
-  const { data, error } = await (id === undefined
-    ? db.from('equipment').insert(row)
-    : db.from('equipment').update(row).eq('id', id)
-  )
+  const { data, error } = await (id === undefined ? db.from('equipment').insert(row) : db.from('equipment').update(row).eq('id', id))
     .select()
     .single();
-  // 23505: the only unique column besides the id is asset_tag
-  if (error?.code === '23505') throw new DuplicateAssetTagError(error.message, { cause: error });
+  throwEquipmentError(error);
+  return toEquipment(data!);
+}
+
+// what a technician changes when equipment moves: where it is, who holds it, the department and a note
+export async function updateEquipmentPlacement(db: Db, id: number, input: TechnicianEquipmentInput): Promise<Equipment> {
+  const v = technicianEquipmentSchema.parse(input);
+  const { data, error } = await db
+    .from('equipment')
+    .update({ install_location: v.installLocation, user_name: v.userName, department_id: v.departmentId, note: v.note })
+    .eq('id', id)
+    .select()
+    .single();
+  throwEquipmentError(error);
+  return toEquipment(data!);
+}
+
+function throwEquipmentError(error: { code?: string; message: string } | null): void {
+  if (!error) return;
+  // 23505: asset_tag or the serial number (equipment_serial_no_key) is taken
+  if (error.code === '23505' && error.message.includes('serial_no')) throw new DuplicateSerialError(error.message, { cause: error });
+  if (error.code === '23505') throw new DuplicateAssetTagError(error.message, { cause: error });
+  throwDbError(error);
+}
+
+export async function saveEquipmentType(db: Db, { id, ...input }: WithId<EquipmentTypeInput>): Promise<EquipmentType> {
+  const v = equipmentTypeSchema.parse(input);
+  const row = { name: v.name, is_active: v.isActive };
+  const { data, error } = await (id === undefined ? db.from('equipment_types').insert(row) : db.from('equipment_types').update(row).eq('id', id))
+    .select()
+    .single();
+  if (error?.code === '23505') throw new DuplicateNameError(error.message, { cause: error });
   if (error) throwDbError(error);
-  return toEquipment(data);
+  return toEquipmentType(data);
 }

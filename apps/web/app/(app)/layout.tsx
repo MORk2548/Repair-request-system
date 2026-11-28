@@ -13,7 +13,6 @@ import { createServerDb } from '../../lib/supabase-server';
 const ADMIN_LINKS: NavLink[] = [
   { href: '/admin/users', label: 'ผู้ใช้', icon: 'users' },
   { href: '/admin/lists', label: 'สาขา แผนก และหมวด', icon: 'lists' },
-  { href: '/admin/equipment', label: 'อุปกรณ์', icon: 'equipment' },
   { href: '/admin/reports', label: 'รายงาน', icon: 'reports' },
 ];
 
@@ -29,6 +28,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
     { href: '/tickets/new', label: role === 'admin' ? 'เปิดงานแทนผู้แจ้ง' : 'แจ้งซ่อม', icon: 'new' },
     { href: '/tickets', label: role === 'reporter' ? 'ใบแจ้งซ่อมของฉัน' : 'ใบแจ้งซ่อม', icon: 'tickets' },
     { href: '/notifications', label: 'การแจ้งเตือน', icon: 'bell', badge: unread },
+    ...(role === 'reporter' ? [] : [{ href: '/equipment', label: 'ทะเบียนทรัพย์สิน', icon: 'equipment' } satisfies NavLink]),
     ...(role === 'admin' ? ADMIN_LINKS : []),
     { href: '/account', label: 'บัญชีของฉัน', icon: 'account' },
     { href: '/settings', label: 'ตั้งค่า', icon: 'settings' },

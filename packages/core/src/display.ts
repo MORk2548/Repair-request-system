@@ -26,6 +26,7 @@ export const ROLE_LABELS: Readonly<Record<Role, string>> = {
 export const EQUIPMENT_STATUS_LABELS: Readonly<Record<EquipmentStatus, string>> = {
   active: 'ใช้งาน',
   under_repair: 'กำลังซ่อม',
+  defect: 'ชำรุด',
   retired: 'ปลดระวาง',
 };
 

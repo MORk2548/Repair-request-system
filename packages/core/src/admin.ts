@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ROLES, type Role } from './status.ts';
 import { requiredText } from './ticket.ts';
 
-export const EQUIPMENT_STATUSES = ['active', 'under_repair', 'retired'] as const;
+export const EQUIPMENT_STATUSES = ['active', 'under_repair', 'defect', 'retired'] as const;
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];
 
 const departmentId = z.int().positive().nullable();
@@ -61,6 +61,12 @@ export const departmentSchema = z.object({
 });
 export type DepartmentInput = z.output<typeof departmentSchema>;
 
+export const equipmentTypeSchema = z.object({
+  name: requiredText('ชื่อประเภท', 1, 80),
+  isActive: z.boolean(),
+});
+export type EquipmentTypeInput = z.output<typeof equipmentTypeSchema>;
+
 export const branchSchema = z.object({
   name: requiredText('ชื่อสาขา', 1, 80),
   isActive: z.boolean(),
@@ -79,17 +85,44 @@ export const categorySchema = z.object({
 });
 export type CategoryInput = z.output<typeof categorySchema>;
 
+// yyyy-MM-dd in the Christian era, a real day; blank is none
+const optionalDate = z
+  .string()
+  .trim()
+  .nullable()
+  .default(null)
+  .refine((s) => !s || (/^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s)), 'วันที่ต้องอยู่ในรูปแบบ ปปปป-ดด-วว (ค.ศ.)')
+  .transform((s) => s || null);
+
+const registerText = (label: string, max: number) => optionalText(label, max).default(null);
+
 export const equipmentSchema = z.object({
-  assetTag: requiredText('รหัสทรัพย์สิน', 1, 50),
-  name: requiredText('ชื่ออุปกรณ์', 1, 100),
-  model: optionalText('รุ่นเครื่อง', 100),
-  serialNo: optionalText('หมายเลขเครื่อง', 100),
-  monitorModel: optionalText('รุ่นจอ', 100),
-  monitorSerialNo: optionalText('หมายเลขจอ', 100),
-  userName: optionalText('ผู้ใช้งาน', 100),
+  // blank gets the next AST-00001 tag in the database
+  assetTag: z.string().trim().max(50, 'รหัสทรัพย์สินยาวได้ไม่เกิน 50 ตัวอักษร').default(''),
+  name: requiredText('ชื่ออุปกรณ์', 1, 120),
+  typeId: z.int().positive().nullable().default(null),
+  brand: registerText('ยี่ห้อ', 100),
+  model: registerText('รุ่นเครื่อง', 100),
+  serialNo: registerText('หมายเลขเครื่อง', 100),
+  hostName: registerText('ชื่อเครื่อง', 100),
+  monitorModel: registerText('รุ่นจอ', 100),
+  monitorSerialNo: registerText('หมายเลขจอ', 100),
+  userName: registerText('ผู้ใช้งาน', 100),
   departmentId,
-  installLocation: optionalText('สถานที่ติดตั้ง', 100),
+  branchId: branchId.default(null),
+  installLocation: registerText('สถานที่ติดตั้ง', 100),
+  purchaseDate: optionalDate,
+  warrantyExpiresOn: optionalDate,
+  note: registerText('หมายเหตุ', 500),
   status: z.enum(EQUIPMENT_STATUSES),
 });
-export type EquipmentInput = z.output<typeof equipmentSchema>;
+// what a technician may change on existing equipment (equipment_before_write in 0018_equipment_register.sql)
+export const technicianEquipmentSchema = z.object({
+  installLocation: registerText('สถานที่ติดตั้ง', 100),
+  userName: registerText('ผู้ใช้งาน', 100),
+  departmentId,
+  note: registerText('หมายเหตุ', 500),
+});
+export type TechnicianEquipmentInput = z.input<typeof technicianEquipmentSchema>;
+export type EquipmentInput = z.input<typeof equipmentSchema>;
 

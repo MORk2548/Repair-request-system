@@ -71,10 +71,17 @@ export const toTicketEvent = (r: Tables<'ticket_events'>): TicketEvent => ({
 export type Category = { id: number; name: string; sortOrder: number; isActive: boolean; color: string };
 export type Department = { id: number; name: string; isActive: boolean };
 export type Branch = { id: number; name: string; isActive: boolean };
+export type EquipmentType = { id: number; name: string; isActive: boolean };
 export type Equipment = {
   id: number;
   assetTag: string;
   name: string;
+  typeId: number | null;
+  brand: string | null;
+  hostName: string | null;
+  purchaseDate: string | null;
+  warrantyExpiresOn: string | null;
+  note: string | null;
   model: string | null;
   serialNo: string | null;
   monitorModel: string | null;
@@ -102,10 +109,18 @@ export const toDepartment = (r: Tables<'departments'>): Department => ({ id: r.i
 
 export const toBranch = (r: Tables<'branches'>): Branch => ({ id: r.id, name: r.name, isActive: r.is_active });
 
+export const toEquipmentType = (r: Tables<'equipment_types'>): EquipmentType => ({ id: r.id, name: r.name, isActive: r.is_active });
+
 export const toEquipment = (r: Tables<'equipment'>): Equipment => ({
   id: r.id,
   assetTag: r.asset_tag,
   name: r.name,
+  typeId: r.type_id,
+  brand: r.brand,
+  hostName: r.host_name,
+  purchaseDate: r.purchase_date,
+  warrantyExpiresOn: r.warranty_expires_on,
+  note: r.note,
   model: r.model,
   serialNo: r.serial_no,
   monitorModel: r.monitor_model,

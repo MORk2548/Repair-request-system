@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminError, BranchInUseError, DuplicateAssetTagError, adminCreateUser, adminSendPasswordReset, adminUpdateUser, saveBranch, saveCategory, saveEquipment } from '@repair/api';
+import { AdminError, BranchInUseError, DuplicateAssetTagError, adminCreateUser, adminSendPasswordReset, adminUpdateUser, saveBranch, saveCategory, saveEquipment, updateEquipmentPlacement, DuplicateSerialError, type Equipment } from '@repair/api';
 import type { AdminUser } from '@repair/core';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { EquipmentForm } from './EquipmentRow';
+import { EquipmentForm, EquipmentRow } from './EquipmentRow';
 import { InviteUserForm } from './InviteUserForm';
 import { LookupRow } from './LookupRow';
 import { Toaster } from './Toast';
@@ -19,6 +19,7 @@ vi.mock('@repair/api', async (importOriginal) => ({
   saveCategory: vi.fn(),
   saveDepartment: vi.fn(),
   saveEquipment: vi.fn(),
+  updateEquipmentPlacement: vi.fn(),
 }));
 vi.mock('../lib/supabase-browser', () => ({ createBrowserDb: () => ({}) }));
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -188,4 +189,36 @@ test('deactivating a user with open work shows the reason from the Edge Function
   await u.click(screen.getByRole('button', { name: 'ปิดใช้งาน' }));
   await u.click(screen.getByRole('button', { name: 'ยืนยัน' }));
   expect((await screen.findByRole('alert')).textContent).toBe('ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0001 กรุณาส่งต่อก่อนปิดบัญชี');
+});
+
+const pc: Equipment = {
+  id: 7, assetTag: 'AST-00007', name: 'front 01', typeId: null, brand: 'Dell', hostName: null, purchaseDate: null, warrantyExpiresOn: null,
+  note: null, model: 'OptiPlex', serialNo: 'SN1', monitorModel: null, monitorSerialNo: null, userName: 'พี่มณี', departmentId: 1,
+  branchId: null, installLocation: 'ห้อง 1', status: 'active',
+};
+
+test('a technician edits only where the equipment is and who holds it', async () => {
+  vi.mocked(updateEquipmentPlacement).mockResolvedValue(pc);
+  const u = userEvent.setup();
+  inTable(<EquipmentRow equipment={pc} canEditAll={false} departments={departments} />);
+  await u.click(screen.getByRole('button', { name: 'แก้ไข AST-00007' }));
+  expect(screen.queryByLabelText('ยี่ห้อ')).toBeNull();
+  await u.clear(screen.getByLabelText('สถานที่ติดตั้ง'));
+  await u.type(screen.getByLabelText('สถานที่ติดตั้ง'), 'ห้อง 9');
+  await u.click(screen.getByRole('button', { name: 'บันทึก' }));
+  await waitFor(() =>
+    expect(updateEquipmentPlacement).toHaveBeenCalledWith({}, 7, { installLocation: 'ห้อง 9', userName: 'พี่มณี', departmentId: 1, note: null }),
+  );
+  expect(saveEquipment).not.toHaveBeenCalled();
+});
+
+test('a duplicate serial number is shown on its field', async () => {
+  vi.mocked(saveEquipment).mockRejectedValue(new DuplicateSerialError('dup'));
+  const u = userEvent.setup();
+  render(<EquipmentForm departments={departments} />);
+  await u.type(screen.getByLabelText('ชื่ออุปกรณ์'), 'pc');
+  await u.type(screen.getByLabelText('หมายเลขเครื่อง (SN)'), 'SN1');
+  await u.click(screen.getByRole('button', { name: 'เพิ่มอุปกรณ์' }));
+  await waitFor(() => expect(screen.getByText('หมายเลขเครื่องนี้มีอยู่แล้ว')).toBeTruthy());
+  expect(saveEquipment).toHaveBeenCalledWith({}, expect.objectContaining({ assetTag: '', serialNo: 'SN1' }));
 });

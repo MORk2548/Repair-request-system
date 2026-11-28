@@ -20,7 +20,7 @@ test('every status and priority has a Thai label', () => {
 
 test('every role and equipment status has a Thai label', () => {
   expect(ROLES.map((r) => ROLE_LABELS[r])).toEqual(['ผู้แจ้ง', 'ช่าง', 'ผู้ดูแลระบบ']);
-  expect(EQUIPMENT_STATUSES.map((s) => EQUIPMENT_STATUS_LABELS[s])).toEqual(['ใช้งาน', 'กำลังซ่อม', 'ปลดระวาง']);
+  expect(EQUIPMENT_STATUSES.map((s) => EQUIPMENT_STATUS_LABELS[s])).toEqual(['ใช้งาน', 'กำลังซ่อม', 'ชำรุด', 'ปลดระวาง']);
 });
 
 test('formatThaiDateTime shows Bangkok time with a Buddhist-era year', () => {

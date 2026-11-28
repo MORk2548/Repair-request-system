@@ -67,14 +67,14 @@ export type Database = {
                   ]
                 },"equipment": {
                   Row: {
-                    "asset_tag": string,"branch_id": number | null,"department_id": number | null,"id": number,"install_location": string | null,"model": string | null,"monitor_model": string | null,"monitor_serial_no": string | null,"name": string,"serial_no": string | null,"status": Database["public"]['Enums']["equipment_status"],"user_name": string | null
+                    "asset_tag": string,"branch_id": number | null,"brand": string | null,"department_id": number | null,"host_name": string | null,"id": number,"install_location": string | null,"model": string | null,"monitor_model": string | null,"monitor_serial_no": string | null,"name": string,"note": string | null,"purchase_date": string | null,"serial_no": string | null,"status": Database["public"]['Enums']["equipment_status"],"type_id": number | null,"updated_at": string,"user_name": string | null,"warranty_expires_on": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_tag": string,"branch_id"?: number | null,"department_id"?: number | null,"id"?: never,"install_location"?: string | null,"model"?: string | null,"monitor_model"?: string | null,"monitor_serial_no"?: string | null,"name": string,"serial_no"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"user_name"?: string | null
+                    "asset_tag": string,"branch_id"?: number | null,"brand"?: string | null,"department_id"?: number | null,"host_name"?: string | null,"id"?: never,"install_location"?: string | null,"model"?: string | null,"monitor_model"?: string | null,"monitor_serial_no"?: string | null,"name": string,"note"?: string | null,"purchase_date"?: string | null,"serial_no"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"type_id"?: number | null,"updated_at"?: string,"user_name"?: string | null,"warranty_expires_on"?: string | null
                   }
                   Update: {
-                    "asset_tag"?: string,"branch_id"?: number | null,"department_id"?: number | null,"id"?: never,"install_location"?: string | null,"model"?: string | null,"monitor_model"?: string | null,"monitor_serial_no"?: string | null,"name"?: string,"serial_no"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"user_name"?: string | null
+                    "asset_tag"?: string,"branch_id"?: number | null,"brand"?: string | null,"department_id"?: number | null,"host_name"?: string | null,"id"?: never,"install_location"?: string | null,"model"?: string | null,"monitor_model"?: string | null,"monitor_serial_no"?: string | null,"name"?: string,"note"?: string | null,"purchase_date"?: string | null,"serial_no"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"type_id"?: number | null,"updated_at"?: string,"user_name"?: string | null,"warranty_expires_on"?: string | null
                   }
                   Relationships: [
                     {
@@ -89,7 +89,27 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "departments"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_type_id_fkey"
+      columns: ["type_id"]
+isOneToOne: false
+      referencedRelation: "equipment_types"
+      referencedColumns: ["id"]
     }
+                  ]
+                },"equipment_types": {
+                  Row: {
+                    "id": number,"is_active": boolean,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"is_active"?: boolean,"name": string
+                  }
+                  Update: {
+                    "id"?: never,"is_active"?: boolean,"name"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"notifications": {
                   Row: {
@@ -481,6 +501,9 @@ isOneToOne: false
 "delete_ticket":
 { Args: { "p_ticket_id": string }; Returns: (string)[]
                            },
+"equipment_history":
+{ Args: { "p_equipment_id": number }; Returns: Json
+                           },
 "expired_closed_photos":
 { Args: { "p_days": number,"p_limit": number }; Returns: {
               "id": number,"storage_path": string
@@ -567,7 +590,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired","intake_channel": "self"|"phone"|"walk_in"|"email","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
+            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","intake_channel": "self"|"phone"|"walk_in"|"email","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -687,7 +710,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired"],"intake_channel": ["self", "phone", "walk_in", "email"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
+            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"intake_channel": ["self", "phone", "walk_in", "email"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
           }
         }
 } as const

@@ -1,22 +1,22 @@
 'use client';
 
-import { BranchInUseError, DuplicateNameError, saveBranch, saveCategory, saveDepartment, type Db } from '@repair/api';
-import { branchSchema, categorySchema, departmentSchema } from '@repair/core';
+import { BranchInUseError, DuplicateNameError, saveBranch, saveCategory, saveDepartment, saveEquipmentType, type Db } from '@repair/api';
+import { branchSchema, categorySchema, departmentSchema, equipmentTypeSchema } from '@repair/core';
 import { useState, type FormEvent } from 'react';
 import { Field, fieldErrors } from './Field';
 import { toast } from './Toast';
 import { ActionError, useAction } from './useAction';
 
-export type LookupKind = 'department' | 'category' | 'branch';
+export type LookupKind = 'department' | 'category' | 'branch' | 'equipmentType';
 type Item = { id?: number | undefined; name: string; sortOrder?: number; isActive: boolean; color?: string };
 
-const schemas = { department: departmentSchema, category: categorySchema, branch: branchSchema };
-const NOUNS: Record<LookupKind, string> = { department: 'แผนก', category: 'หมวด', branch: 'สาขา' };
+const schemas = { department: departmentSchema, category: categorySchema, branch: branchSchema, equipmentType: equipmentTypeSchema };
+const NOUNS: Record<LookupKind, string> = { department: 'แผนก', category: 'หมวด', branch: 'สาขา', equipmentType: 'ประเภทอุปกรณ์' };
 
 // a refusal from the database that the admin can act on; anything else gets useAction's generic message
 const handleKnown = (setError: (m: string) => void) => (e: unknown) => {
   if (e instanceof BranchInUseError) setError('สาขานี้ยังมีผู้ใช้ที่ใช้งานอยู่ ย้ายผู้ใช้ไปสาขาอื่นก่อนปิด');
-  else if (e instanceof DuplicateNameError) setError('มีสาขาชื่อนี้อยู่แล้ว');
+  else if (e instanceof DuplicateNameError) setError('มีชื่อนี้อยู่แล้ว');
   else return false;
   return true;
 };
@@ -26,7 +26,9 @@ const save = (db: Db, kind: LookupKind, { id, name, sortOrder = 0, isActive, col
     ? saveCategory(db, { id, name, sortOrder, isActive, ...(color && { color }) })
     : kind === 'branch'
       ? saveBranch(db, { id, name, isActive })
-      : saveDepartment(db, { id, name, isActive });
+      : kind === 'equipmentType'
+        ? saveEquipmentType(db, { id, name, isActive })
+        : saveDepartment(db, { id, name, isActive });
 
 export function LookupRow({ kind, item }: { kind: LookupKind; item: Item & { id: number } }) {
   const { pending, error, setError, run } = useAction();

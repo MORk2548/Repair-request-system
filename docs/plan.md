@@ -935,8 +935,8 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 - `/equipment` (admin, ช่าง): ค้นหา, กรองประเภท/สถานะ/สาขา, ฟอร์มเพิ่ม/แก้ตามสิทธิ์, หน้า `/equipment/[id]` แสดงข้อมูลและประวัติการซ่อมทั้งหมดพร้อมค่าใช้จ่ายรวม (`getEquipmentHistory`) `/admin/equipment` เดิมย้ายมาที่นี่ (redirect)
 - picker ในฟอร์มแจ้งซ่อมค้นหา `brand`, `host_name` ด้วย และเติมสถานที่/สาขาของอุปกรณ์ให้
 
-- [ ] **Step 1: เทสต์** pgTAP (ช่างแก้ช่องที่ห้าม, S/N ซ้ำ, รหัสอัตโนมัติ, defect ไม่ถูก sync), core schema, api, component
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: full equipment register`
+- [x] **Step 1: เทสต์** pgTAP (ช่างแก้ช่องที่ห้าม, S/N ซ้ำ, รหัสอัตโนมัติ, defect ไม่ถูก sync), core schema, api, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: full equipment register`
 
 ---
 

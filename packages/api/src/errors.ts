@@ -47,6 +47,9 @@ export class ReporterInactiveError extends Error {
 export class WrongPasswordError extends Error {
   name = 'WrongPasswordError';
 }
+export class DuplicateSerialError extends Error {
+  name = 'DuplicateSerialError';
+}
 export class DuplicateAssetTagError extends Error {
   name = 'DuplicateAssetTagError';
 }
