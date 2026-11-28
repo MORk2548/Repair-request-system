@@ -78,7 +78,9 @@ const deps: Deps = {
     const tickets = must(
       await admin.from('tickets').select('ticket_no').eq('assignee_id', userId).in('status', ['assigned', 'in_progress']).order('ticket_no'),
     );
-    return { ticketNos: tickets.map((t) => t.ticket_no as string), planCount: 0 };
+    const { count, error } = await admin.from('maintenance_plans').select('id', { count: 'exact', head: true }).eq('assignee_id', userId).eq('is_active', true);
+    if (error) throw error;
+    return { ticketNos: tickets.map((t) => t.ticket_no as string), planCount: count ?? 0 };
   },
   async sendPasswordReset(email, redirectTo) {
     must(await admin.auth.resetPasswordForEmail(email, { redirectTo }));

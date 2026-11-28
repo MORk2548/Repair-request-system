@@ -28,7 +28,12 @@ export default async function SignedInLayout({ children }: { children: ReactNode
     { href: '/tickets/new', label: role === 'admin' ? 'เปิดงานแทนผู้แจ้ง' : 'แจ้งซ่อม', icon: 'new' },
     { href: '/tickets', label: role === 'reporter' ? 'ใบแจ้งซ่อมของฉัน' : 'ใบแจ้งซ่อม', icon: 'tickets' },
     { href: '/notifications', label: 'การแจ้งเตือน', icon: 'bell', badge: unread },
-    ...(role === 'reporter' ? [] : [{ href: '/equipment', label: 'ทะเบียนทรัพย์สิน', icon: 'equipment' } satisfies NavLink]),
+    ...(role === 'reporter'
+      ? []
+      : ([
+          { href: '/equipment', label: 'ทะเบียนทรัพย์สิน', icon: 'equipment' },
+          { href: '/maintenance', label: 'แผนบำรุงรักษา', icon: 'maintenance' },
+        ] satisfies NavLink[])),
     ...(role === 'admin' ? ADMIN_LINKS : []),
     { href: '/account', label: 'บัญชีของฉัน', icon: 'account' },
     { href: '/settings', label: 'ตั้งค่า', icon: 'settings' },

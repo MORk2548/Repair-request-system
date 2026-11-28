@@ -953,12 +953,12 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 **Data shape:** `check_types(id, name unique, items text[] (1–30 ข้อ), is_active)` seed 2 ประเภท; `maintenance_plans(id, equipment_id, check_type_id, assignee_id → profiles (ช่างหรือ admin ที่ active), unit enum day|week|month, every int 1–365, start_date date, note, is_active, created_at, updated_at)` unique บางส่วน `(equipment_id, check_type_id) where is_active` ไม่มีการลบ (พักแผนแทน) ปิดประเภทการตรวจที่ยังมีแผนที่ใช้งานไม่ได้ RLS: admin อ่าน/เขียนทั้งหมด, ช่างอ่านเฉพาะแผนของตน, ผู้แจ้งไม่เห็น
 
-`packages/core/src/pm.ts`: `pmOccurrence(start, unit, every, k)` (รายเดือนยึดวันที่ของวันเริ่ม เดือนที่ไม่มีวันนั้นใช้วันสุดท้าย: 31 ม.ค. → 28/29 ก.พ. → 31 มี.ค.), `pmOccurrencesBetween(plan, from, to, limit)`, `pmNextDue(plan, today)`; ฟังก์ชัน SQL `pm_occurrences(from, to)` คำนวณแบบเดียวกัน และ parity test เทียบผล core กับ SQL
+`packages/core/src/pm.ts`: `pmOccurrence(start, unit, every, k)` (รายเดือนยึดวันที่ของวันเริ่ม เดือนที่ไม่มีวันนั้นใช้วันสุดท้าย: 31 ม.ค. → 28/29 ก.พ. → 31 มี.ค.), `pmOccurrencesBetween(plan, from, to, limit)`, `pmNextDue(plan, today)`; ฟังก์ชัน SQL `pm_due_dates(start, unit, every, from, to)` คำนวณแบบเดียวกัน และ `packages/core/test/pm.parity.db.test.ts` เทียบผล core กับ SQL
 
 `/maintenance` แท็บ "ประเภทการตรวจเช็ค" และ "แผน PM" (คอลัมน์ "รอบถัดไป") Task 17 เพิ่มกฎปิดบัญชีที่ยังมีแผน PM
 
-- [ ] **Step 1: เทสต์** core (ปลายเดือน, ปีอธิกสุรทิน, สัปดาห์), pgTAP (แผนซ้ำ, ช่างเห็นเฉพาะของตน, ปิดประเภทที่มีแผน), parity, component
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: preventive maintenance plans`
+- [x] **Step 1: เทสต์** core (ปลายเดือน, ปีอธิกสุรทิน, สัปดาห์), pgTAP (แผนซ้ำ, ช่างเห็นเฉพาะของตน, ปิดประเภทที่มีแผน), parity, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: preventive maintenance plans`
 
 ---
 

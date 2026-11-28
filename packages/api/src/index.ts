@@ -11,3 +11,4 @@ export * from './account';
 export * from './reports';
 export * from './notifications';
 export * from './webPush';
+export * from './maintenance';

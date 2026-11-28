@@ -118,3 +118,15 @@ test('adminSendPasswordReset sends a recovery email', async () => {
   const u = await newUser('reporter');
   expect(await adminSendPasswordReset(admin.db, u.id)).toEqual({ email: u.email });
 });
+
+test('a technician responsible for an active PM plan cannot be deactivated', async () => {
+  const tech = await newUser('technician');
+  const eq = await service.from('equipment').insert({ asset_tag: `pm-off-${tag}`, name: 'pm off' }).select('id').single();
+  if (eq.error) throw eq.error;
+  const type = await service.from('check_types').select('id').limit(1).single();
+  if (type.error) throw type.error;
+  const plan = await service.from('maintenance_plans').insert({ equipment_id: eq.data.id, check_type_id: type.data.id, assignee_id: tech.id, unit: 'week', every: 1, start_date: '2026-01-01' });
+  if (plan.error) throw plan.error;
+  const err = await adminUpdateUser(admin.db, { userId: tech.id, isActive: false }).catch((e: unknown) => e);
+  expect((err as AdminError).message).toBe('ผู้ใช้นี้ยังรับผิดชอบแผน PM 1 แผน กรุณาส่งต่อก่อนปิดบัญชี');
+});

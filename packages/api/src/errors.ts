@@ -47,6 +47,12 @@ export class ReporterInactiveError extends Error {
 export class WrongPasswordError extends Error {
   name = 'WrongPasswordError';
 }
+export class CheckTypeInUseError extends Error {
+  name = 'CheckTypeInUseError';
+}
+export class DuplicatePlanError extends Error {
+  name = 'DuplicatePlanError';
+}
 export class DuplicateSerialError extends Error {
   name = 'DuplicateSerialError';
 }

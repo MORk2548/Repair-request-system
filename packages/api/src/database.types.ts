@@ -51,6 +51,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"check_types": {
+                  Row: {
+                    "id": number,"is_active": boolean,"items": (string)[],"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"is_active"?: boolean,"items": (string)[],"name": string
+                  }
+                  Update: {
+                    "id"?: never,"is_active"?: boolean,"items"?: (string)[],"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"departments": {
                   Row: {
                     "id": number,"is_active": boolean,"name": string
@@ -110,6 +124,50 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"maintenance_plans": {
+                  Row: {
+                    "assignee_id": string,"check_type_id": number,"created_at": string,"equipment_id": number,"every": number,"id": number,"is_active": boolean,"note": string | null,"start_date": string,"unit": Database["public"]['Enums']["pm_unit"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id": string,"check_type_id": number,"created_at"?: string,"equipment_id": number,"every": number,"id"?: never,"is_active"?: boolean,"note"?: string | null,"start_date": string,"unit": Database["public"]['Enums']["pm_unit"],"updated_at"?: string
+                  }
+                  Update: {
+                    "assignee_id"?: string,"check_type_id"?: number,"created_at"?: string,"equipment_id"?: number,"every"?: number,"id"?: never,"is_active"?: boolean,"note"?: string | null,"start_date"?: string,"unit"?: Database["public"]['Enums']["pm_unit"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_plans_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_plans_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "technician_options"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_plans_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "ticket_people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_plans_check_type_id_fkey"
+      columns: ["check_type_id"]
+isOneToOne: false
+      referencedRelation: "check_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_plans_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"notifications": {
                   Row: {
@@ -521,6 +579,9 @@ isOneToOne: false
 "is_attached_photo":
 { Args: { "p_path": string }; Returns: boolean
                            },
+"pm_due_dates":
+{ Args: { "p_every": number,"p_from": string,"p_start": string,"p_to": string,"p_unit": Database["public"]['Enums']["pm_unit"] }; Returns: string[]
+                           },
 "reassign_ticket":
 { Args: { "p_assignee": string,"p_expected_version": number,"p_reason": string,"p_ticket_id": string }; Returns: {
               "assignee_id": string | null,
@@ -593,7 +654,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","intake_channel": "self"|"phone"|"walk_in"|"email","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
+            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","intake_channel": "self"|"phone"|"walk_in"|"email","pm_unit": "day"|"week"|"month","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -713,7 +774,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"intake_channel": ["self", "phone", "walk_in", "email"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
+            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"intake_channel": ["self", "phone", "walk_in", "email"],"pm_unit": ["day", "week", "month"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
           }
         }
 } as const

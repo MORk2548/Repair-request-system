@@ -1,15 +1,10 @@
 import { getEquipment, getEquipmentHistory, listBranches, listDepartments, listEquipmentTypes } from '@repair/api';
-import { EQUIPMENT_STATUS_LABELS, STATUS_LABELS, formatBaht, formatThaiDateTime } from '@repair/core';
+import { EQUIPMENT_STATUS_LABELS, STATUS_LABELS, formatBaht, formatThaiDate, formatThaiDateTime } from '@repair/core';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getSession } from '../../../../lib/session';
 
-// yyyy-MM-dd as dd/MM/yyyy in the Buddhist era
-const thaiDate = (d: string | null) => {
-  if (!d) return '-';
-  const [y, m, day] = d.split('-');
-  return `${day}/${m}/${Number(y) + 543}`;
-};
+const thaiDate = (d: string | null) => (d ? formatThaiDate(d) : '-');
 
 export default async function EquipmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { db, role } = await getSession();
