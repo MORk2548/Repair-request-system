@@ -58,6 +58,14 @@ insert into public.categories (name, sort_order) values
   ('เฟอร์นิเจอร์', 4),
   ('เครือข่าย', 5),
   ('อื่น ๆ', 99);
+update public.categories set color = case name
+  when 'ไฟฟ้า' then '#B45309'
+  when 'ประปา' then '#0E7490'
+  when 'เครื่องปรับอากาศ' then '#1D4ED8'
+  when 'เฟอร์นิเจอร์' then '#047857'
+  when 'เครือข่าย' then '#7C3AED'
+  else '#475569'
+end;
 
 insert into public.equipment (asset_tag, name, serial_no, department_id, install_location)
 select e.asset_tag, e.name, e.serial_no, d.id, e.install_location

@@ -46,8 +46,8 @@ const picked = (...names: string[]) => ({ canceled: false as const, assets: name
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(listCategories).mockResolvedValue([
-    { id: 1, name: 'ไฟฟ้า', sortOrder: 1, isActive: true },
-    { id: 3, name: 'เครื่องปรับอากาศ', sortOrder: 3, isActive: true },
+    { id: 1, name: 'ไฟฟ้า', sortOrder: 1, isActive: true, color: '#2563EB' },
+    { id: 3, name: 'เครื่องปรับอากาศ', sortOrder: 3, isActive: true, color: '#2563EB' },
   ]);
   jest.mocked(listEquipment).mockResolvedValue([]);
   jest.mocked(listBranches).mockResolvedValue([]);

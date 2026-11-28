@@ -71,6 +71,11 @@ export const categorySchema = z.object({
   name: requiredText('ชื่อหมวด', 1, 100),
   sortOrder: z.int('ลำดับต้องเป็นจำนวนเต็ม'),
   isActive: z.boolean(),
+  // the dashboard colors each category with it; left out, the stored color stays
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'สีต้องอยู่ในรูปแบบ #RRGGBB')
+    .optional(),
 });
 export type CategoryInput = z.output<typeof categorySchema>;
 

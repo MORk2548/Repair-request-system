@@ -93,7 +93,7 @@ test('deactivating a user waits for the in-page confirmation', async () => {
 });
 
 test('switching a category off saves it with isActive false', async () => {
-  vi.mocked(saveCategory).mockResolvedValue({ id: 4, name: 'ประปา', sortOrder: 2, isActive: false });
+  vi.mocked(saveCategory).mockResolvedValue({ id: 4, name: 'ประปา', sortOrder: 2, isActive: false, color: '#0E7490' });
   const u = userEvent.setup();
   inTable(<LookupRow kind="category" item={{ id: 4, name: 'ประปา', sortOrder: 2, isActive: true }} />);
 
@@ -120,7 +120,7 @@ test('a duplicate asset tag is shown on the asset tag field', async () => {
 });
 
 test('a saved row confirms it in the page toast after its edit form closes', async () => {
-  vi.mocked(saveCategory).mockResolvedValue({ id: 4, name: 'ประปา', sortOrder: 2, isActive: false });
+  vi.mocked(saveCategory).mockResolvedValue({ id: 4, name: 'ประปา', sortOrder: 2, isActive: false, color: '#0E7490' });
   const u = userEvent.setup();
   render(<Toaster />);
   inTable(<LookupRow kind="category" item={{ id: 4, name: 'ประปา', sortOrder: 2, isActive: true }} />);

@@ -922,8 +922,8 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 `/dashboard` (ทุกบทบาท, เมนูแรกใน `SideNav`): 4 การ์ด ทั้งหมด / รอรับงาน (`new`+`assigned`) / กำลังซ่อม / เสร็จสิ้น (`done`+`closed`), จำนวนตามหมวดพร้อมสีหมวด, จำนวนใบรายเดือน 6 เดือนล่าสุด (เวลาไทย) เป็นแท่ง CSS (ไม่มีไลบรารีกราฟ ตารางยังเป็นข้อมูลสำหรับ screen reader เหมือน `CountTable`) ข้อมูลจาก RPC `dashboard_summary()` ที่นับเฉพาะใบที่ผู้เรียกเห็น (`can_see_ticket`) `categories.color` (`#RRGGBB`, ค่าเริ่มต้นต่อหมวด) แก้ได้ใน `/admin/lists`
 
-- [ ] **Step 1: เทสต์** pgTAP (ผู้แจ้งนับเฉพาะใบตัวเอง, เดือนตามเวลาไทย), api schema, component
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: dashboard`
+- [x] **Step 1: เทสต์** pgTAP (ผู้แจ้งนับเฉพาะใบตัวเอง, เดือนตามเวลาไทย), api schema, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: dashboard`
 
 ---
 

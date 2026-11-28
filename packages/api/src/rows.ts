@@ -68,7 +68,7 @@ export const toTicketEvent = (r: Tables<'ticket_events'>): TicketEvent => ({
   createdAt: r.created_at,
 });
 
-export type Category = { id: number; name: string; sortOrder: number; isActive: boolean };
+export type Category = { id: number; name: string; sortOrder: number; isActive: boolean; color: string };
 export type Department = { id: number; name: string; isActive: boolean };
 export type Branch = { id: number; name: string; isActive: boolean };
 export type Equipment = {
@@ -90,7 +90,13 @@ export type Profile = { id: string; displayName: string; role: Role; branchId: n
 
 export type Account = Profile & { departmentName: string | null; branchName: string | null; createdAt: string };
 
-export const toCategory = (r: Tables<'categories'>): Category => ({ id: r.id, name: r.name, sortOrder: r.sort_order, isActive: r.is_active });
+export const toCategory = (r: Tables<'categories'>): Category => ({
+  id: r.id,
+  name: r.name,
+  sortOrder: r.sort_order,
+  isActive: r.is_active,
+  color: r.color,
+});
 
 export const toDepartment = (r: Tables<'departments'>): Department => ({ id: r.id, name: r.name, isActive: r.is_active });
 

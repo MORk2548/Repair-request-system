@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"categories": {
                   Row: {
-                    "id": number,"is_active": boolean,"name": string,"sort_order": number
+                    "color": string,"id": number,"is_active": boolean,"name": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: never,"is_active"?: boolean,"name": string,"sort_order"?: number
+                    "color"?: string,"id"?: never,"is_active"?: boolean,"name": string,"sort_order"?: number
                   }
                   Update: {
-                    "id"?: never,"is_active"?: boolean,"name"?: string,"sort_order"?: number
+                    "color"?: string,"id"?: never,"is_active"?: boolean,"name"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     
@@ -431,7 +431,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "can_see_ticket":
+            "auto_close_done_tickets":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"can_see_ticket":
 { Args: { "p_ticket_id": string }; Returns: boolean
                            },
 "can_see_ticket_row":
@@ -471,6 +474,9 @@ isOneToOne: false
       } },
 "current_app_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"dashboard_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "delete_ticket":
 { Args: { "p_ticket_id": string }; Returns: (string)[]

@@ -11,8 +11,8 @@ const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 const categories = [
-  { id: 1, name: 'ไฟฟ้า', sortOrder: 1, isActive: true },
-  { id: 3, name: 'เครื่องปรับอากาศ', sortOrder: 3, isActive: true },
+  { id: 1, name: 'ไฟฟ้า', sortOrder: 1, isActive: true, color: '#2563EB' },
+  { id: 3, name: 'เครื่องปรับอากาศ', sortOrder: 3, isActive: true, color: '#2563EB' },
 ];
 
 const ticket = { id: 't-1', ticketNo: 'RQ-2611-0001' } as Ticket;

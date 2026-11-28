@@ -26,3 +26,30 @@ export async function getTicketSummary(db: Db, range: { from: string; to: string
   if (error) throwDbError(error);
   return summarySchema.parse(data);
 }
+
+const dashboardSchema = z
+  .object({
+    total: z.number(),
+    waiting: z.number(),
+    in_progress: z.number(),
+    completed: z.number(),
+    by_category: z.array(z.object({ name: z.string(), color: z.string(), count: z.number() })),
+    monthly: z.array(z.object({ month: z.string(), count: z.number() })),
+  })
+  .transform((r) => ({
+    total: r.total,
+    waiting: r.waiting,
+    inProgress: r.in_progress,
+    completed: r.completed,
+    byCategory: r.by_category,
+    monthly: r.monthly,
+  }));
+
+export type Dashboard = z.output<typeof dashboardSchema>;
+
+// counts over the tickets the caller may see (a reporter: their own)
+export async function getDashboard(db: Db): Promise<Dashboard> {
+  const { data, error } = await db.rpc('dashboard_summary');
+  if (error) throwDbError(error);
+  return dashboardSchema.parse(data);
+}

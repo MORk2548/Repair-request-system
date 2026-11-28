@@ -8,7 +8,7 @@ import { toast } from './Toast';
 import { ActionError, useAction } from './useAction';
 
 export type LookupKind = 'department' | 'category' | 'branch';
-type Item = { id?: number | undefined; name: string; sortOrder?: number; isActive: boolean };
+type Item = { id?: number | undefined; name: string; sortOrder?: number; isActive: boolean; color?: string };
 
 const schemas = { department: departmentSchema, category: categorySchema, branch: branchSchema };
 const NOUNS: Record<LookupKind, string> = { department: 'แผนก', category: 'หมวด', branch: 'สาขา' };
@@ -21,9 +21,9 @@ const handleKnown = (setError: (m: string) => void) => (e: unknown) => {
   return true;
 };
 
-const save = (db: Db, kind: LookupKind, { id, name, sortOrder = 0, isActive }: Item) =>
+const save = (db: Db, kind: LookupKind, { id, name, sortOrder = 0, isActive, color }: Item) =>
   kind === 'category'
-    ? saveCategory(db, { id, name, sortOrder, isActive })
+    ? saveCategory(db, { id, name, sortOrder, isActive, ...(color && { color }) })
     : kind === 'branch'
       ? saveBranch(db, { id, name, isActive })
       : saveDepartment(db, { id, name, isActive });
@@ -71,12 +71,13 @@ export function LookupForm({ kind, item, onDone }: { kind: LookupKind; item?: It
   const { pending, error, setError, run } = useAction();
   const [name, setName] = useState(item?.name ?? '');
   const [sortOrder, setSortOrder] = useState(String(item?.sortOrder ?? 0));
+  const [color, setColor] = useState(item?.color ?? '#2563EB');
   const [errors, setErrors] = useState<Partial<Record<'name' | 'sortOrder', string>>>({});
   const label = `ชื่อ${NOUNS[kind]}`;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const value = { id: item?.id, name, sortOrder: Number(sortOrder), isActive: item?.isActive ?? true };
+    const value = { id: item?.id, name, sortOrder: Number(sortOrder), isActive: item?.isActive ?? true, ...(kind === 'category' && { color }) };
     const parsed = schemas[kind].safeParse(value);
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
@@ -98,6 +99,11 @@ export function LookupForm({ kind, item, onDone }: { kind: LookupKind; item?: It
         {kind === 'category' && (
           <Field label="ลำดับ" error={errors.sortOrder}>
             {(p) => <input {...p} type="number" step={1} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />}
+          </Field>
+        )}
+        {kind === 'category' && (
+          <Field label="สีในภาพรวม">
+            {(p) => <input {...p} type="color" value={color} onChange={(e) => setColor(e.target.value)} />}
           </Field>
         )}
       </div>

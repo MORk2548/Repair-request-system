@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { branchSchema, createUserSchema, equipmentSchema, updateUserSchema } from '../src/index';
+import { branchSchema, categorySchema, createUserSchema, equipmentSchema, updateUserSchema } from '../src/index';
 
 const firstMessage = (r: { success: boolean; error?: { issues: { message: string }[] } }) => r.error?.issues[0]?.message;
 
@@ -41,4 +41,10 @@ test('a new user has no branch unless one is given', () => {
   expect(createUserSchema.parse(base).branchId).toBeNull();
   expect(createUserSchema.parse({ ...base, branchId: 2 }).branchId).toBe(2);
   expect(updateUserSchema.parse({ userId: '5eed0000-0000-0000-0000-000000000001', branchId: null }).branchId).toBeNull();
+});
+
+test('a category color must be #RRGGBB and may be left out', () => {
+  expect(categorySchema.parse({ name: 'ไฟฟ้า', sortOrder: 1, isActive: true }).color).toBeUndefined();
+  expect(categorySchema.parse({ name: 'ไฟฟ้า', sortOrder: 1, isActive: true, color: '#0f766e' }).color).toBe('#0f766e');
+  expect(firstMessage(categorySchema.safeParse({ name: 'ไฟฟ้า', sortOrder: 1, isActive: true, color: 'red' }))).toBe('สีต้องอยู่ในรูปแบบ #RRGGBB');
 });

@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { ForbiddenError, InvalidRangeError, createTicket, getTicketSummary } from '../src/index';
+import { ForbiddenError, InvalidRangeError, createTicket, getDashboard, getTicketSummary } from '../src/index';
 import { newCategory, newUser, service, ticketInput, type TestUser } from './helpers';
 
 let admin: TestUser, reporter: TestUser, categoryId: number;
@@ -32,4 +32,15 @@ test('a reporter is refused', async () => {
 
 test('a reversed range is refused', async () => {
   await expect(getTicketSummary(admin.db, { from: '2026-12-31', to: '2026-01-01' })).rejects.toBeInstanceOf(InvalidRangeError);
+});
+
+test('getDashboard counts the caller own tickets and lists six months', async () => {
+  const me = await newUser('reporter');
+  const category = await newCategory();
+  await createTicket(me.db, ticketInput(category));
+  const d = await getDashboard(me.db);
+  expect(d).toMatchObject({ total: 1, waiting: 1, inProgress: 0, completed: 0 });
+  expect(d.monthly).toHaveLength(6);
+  expect(d.monthly.at(-1)?.count).toBe(1);
+  expect(d.byCategory).toEqual([{ name: expect.any(String), color: '#2563EB', count: 1 }]);
 });

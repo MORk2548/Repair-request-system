@@ -541,3 +541,10 @@ td .stack { min-width: 12rem; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   .button:active:not(:disabled) { transform: none; }
 }
+
+/* Dashboard: four counts in a row, two on phones */
+.stat-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.stat-card { display: grid; gap: .35rem; }
+.stat-label { color: var(--muted); font-size: .875rem; }
+.stat-value { font-size: 2rem; line-height: 1.1; }
+@media (max-width: 760px) { .stat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

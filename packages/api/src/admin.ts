@@ -74,7 +74,7 @@ export async function saveBranch(db: Db, { id, ...input }: WithId<BranchInput>):
 
 export async function saveCategory(db: Db, { id, ...input }: WithId<CategoryInput>): Promise<Category> {
   const v = categorySchema.parse(input);
-  const row = { name: v.name, sort_order: v.sortOrder, is_active: v.isActive };
+  const row = { name: v.name, sort_order: v.sortOrder, is_active: v.isActive, ...(v.color !== undefined && { color: v.color }) };
   const { data, error } = await (id === undefined
     ? db.from('categories').insert(row)
     : db.from('categories').update(row).eq('id', id)

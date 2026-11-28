@@ -25,7 +25,8 @@ export default async function SignedInLayout({ children }: { children: ReactNode
   ]);
   const name = profile?.displayName ?? user.email ?? '';
   const links: NavLink[] = [
-    { href: '/tickets/new', label: 'แจ้งซ่อม', icon: 'new' },
+    { href: '/dashboard', label: 'ภาพรวม', icon: 'dashboard' },
+    { href: '/tickets/new', label: role === 'admin' ? 'เปิดงานแทนผู้แจ้ง' : 'แจ้งซ่อม', icon: 'new' },
     { href: '/tickets', label: role === 'reporter' ? 'ใบแจ้งซ่อมของฉัน' : 'ใบแจ้งซ่อม', icon: 'tickets' },
     { href: '/notifications', label: 'การแจ้งเตือน', icon: 'bell', badge: unread },
     ...(role === 'admin' ? ADMIN_LINKS : []),
