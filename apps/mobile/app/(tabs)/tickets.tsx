@@ -1,5 +1,5 @@
 import { listTickets, type Profile } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, TICKET_STATUSES, formatThaiDateTime, type Ticket, type TicketStatus } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, TICKET_STATUSES, formatThaiDateTime, overdueLabel, type Ticket, type TicketStatus } from '@repair/core';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
@@ -9,20 +9,25 @@ import { db } from '../../lib/supabase';
 import { useProfile } from '../../lib/useProfile';
 
 type Segment = 'mine' | 'queue';
-type StatusFilter = TicketStatus | 'all';
+type StatusFilter = TicketStatus | 'all' | 'overdue';
 
 const VIEWS = [
   { value: 'mine', label: 'งานของฉัน' },
   { value: 'queue', label: 'คิวใบใหม่' },
 ] as const;
-const STATUS_FILTERS = [{ value: 'all' as const, label: 'ทั้งหมด' }, ...TICKET_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))];
+const STATUS_FILTERS = [
+  { value: 'all' as const, label: 'ทั้งหมด' },
+  { value: 'overdue' as const, label: 'เกินกำหนด' },
+  ...TICKET_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })),
+];
 
 function TicketRow({ t, onPress }: { t: Ticket; onPress: () => void }) {
   const { colors, styles } = useUi();
+  const overdue = overdueLabel(t, new Date());
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${t.ticketNo} ${t.title} ${STATUS_LABELS[t.status]}`}
+      accessibilityLabel={`${t.ticketNo} ${t.title} ${STATUS_LABELS[t.status]}${overdue ? ` ${overdue}` : ''}`}
       onPress={onPress}
       style={[styles.card, { gap: 4 }]}
     >
@@ -30,6 +35,7 @@ function TicketRow({ t, onPress }: { t: Ticket; onPress: () => void }) {
       <Text style={{ fontSize: 16, color: colors.text }}>{t.title}</Text>
       <View style={styles.row}>
         <Text style={{ color: statusColor(colors, t.status), fontWeight: '600' }}>{STATUS_LABELS[t.status]}</Text>
+        {overdue ? <Text style={{ color: colors.error, fontWeight: '700' }}>{overdue}</Text> : null}
         <Text style={{ color: t.priority === 'urgent' ? colors.error : colors.muted }}>{PRIORITY_LABELS[t.priority]}</Text>
         <Text style={styles.hint}>{formatThaiDateTime(t.createdAt)}</Text>
       </View>
@@ -67,7 +73,8 @@ function TicketList({ me }: { me: Profile }) {
 
   const filter = useMemo(() => {
     if (me.role === 'technician') return view === 'queue' ? { status: 'new' as const } : { assigneeId: me.id };
-    return me.role === 'admin' && status !== 'all' ? { status } : {};
+    if (me.role !== 'admin' || status === 'all') return {};
+    return status === 'overdue' ? { overdue: true } : { status };
   }, [me, view, status]);
 
   const reload = useCallback(async () => {

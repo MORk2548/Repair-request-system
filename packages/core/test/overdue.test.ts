@@ -1,0 +1,47 @@
+import { expect, test } from 'vitest';
+import { compareOpenFirst, overdueCutoff, overdueLabel, type Ticket } from '../src/index';
+
+const now = new Date('2026-11-20T12:00:00Z');
+const t = (over: Partial<Ticket>): Pick<Ticket, 'id' | 'status' | 'priority' | 'createdAt'> => ({
+  id: 'x',
+  status: 'new',
+  priority: 'normal',
+  createdAt: '2026-11-20T00:00:00Z',
+  ...over,
+});
+
+test('a new ticket waiting more than one day is overdue; exactly one day is not yet', () => {
+  expect(overdueLabel(t({ createdAt: '2026-11-19T11:59:59Z' }), now)).toBe('รอรับงานเกิน 1 วัน');
+  expect(overdueLabel(t({ createdAt: '2026-11-19T12:00:00Z' }), now)).toBeNull();
+});
+
+test('only statuses with a rule can be overdue', () => {
+  expect(overdueLabel(t({ status: 'assigned', createdAt: '2026-10-01T00:00:00Z' }), now)).toBeNull();
+  expect(overdueLabel(t({ status: 'closed', createdAt: '2026-10-01T00:00:00Z' }), now)).toBeNull();
+});
+
+test('overdueCutoff is the newest created_at that is overdue for a status', () => {
+  expect(overdueCutoff('new', now)).toBe('2026-11-19T12:00:00.000Z');
+  expect(overdueCutoff('done', now)).toBeNull();
+});
+
+test('open tickets come first: overdue, then urgent, then oldest; finished ones last, newest first', () => {
+  const rows = [
+    t({ id: 'closed-new', status: 'closed', createdAt: '2026-11-20T10:00:00Z' }),
+    t({ id: 'closed-old', status: 'cancelled', createdAt: '2026-11-01T10:00:00Z' }),
+    t({ id: 'normal-young', createdAt: '2026-11-20T09:00:00Z' }),
+    t({ id: 'urgent-young', priority: 'urgent', createdAt: '2026-11-20T11:00:00Z' }),
+    t({ id: 'overdue', createdAt: '2026-11-18T00:00:00Z' }),
+    t({ id: 'in-progress-old', status: 'in_progress', createdAt: '2026-11-15T00:00:00Z' }),
+    t({ id: 'done', status: 'done', createdAt: '2026-11-19T00:00:00Z' }),
+  ];
+  expect([...rows].sort(compareOpenFirst(now)).map((r) => r.id)).toEqual([
+    'overdue',
+    'urgent-young',
+    'in-progress-old',
+    'normal-young',
+    'closed-new',
+    'done',
+    'closed-old',
+  ]);
+});

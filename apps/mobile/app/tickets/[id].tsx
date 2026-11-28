@@ -1,5 +1,5 @@
 import { getTicket, listTechnicians, type Technician, type TicketDetail } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime, overdueLabel } from '@repair/core';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -86,6 +86,7 @@ export default function TicketScreen() {
   }
 
   const name = (personId: string | null) => (personId ? (ticket.people[personId] ?? 'ไม่ทราบชื่อ') : '-');
+  const overdue = overdueLabel(ticket, new Date());
 
   return (
     <Screen edges={['bottom', 'left', 'right']}>
@@ -96,6 +97,7 @@ export default function TicketScreen() {
           <View style={{ gap: 4 }}>
             <Text style={{ fontSize: 20, fontWeight: '700', color: colors.text }}>{ticket.title}</Text>
             <Text style={{ fontSize: 16, color: statusColor(colors, ticket.status), fontWeight: '600' }}>{STATUS_LABELS[ticket.status]}</Text>
+            {overdue ? <Text style={{ color: colors.error, fontWeight: '700' }}>{overdue}</Text> : null}
           </View>
 
           {failed ? <Alert>โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาลองอีกครั้ง</Alert> : null}

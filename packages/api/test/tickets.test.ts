@@ -50,6 +50,16 @@ test('createTicket keeps a chosen branch and otherwise takes the reporter branch
   if (unlinked.error) throw unlinked.error;
 });
 
+test('listTickets overdue returns only new tickets waiting more than a day', async () => {
+  const old = await createTicket(reporter.db, ticketInput(categoryId));
+  const fresh = await createTicket(reporter.db, ticketInput(categoryId));
+  const backdated = await service.from('tickets').update({ created_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq('id', old.id);
+  if (backdated.error) throw backdated.error;
+  const ids = (await listTickets(admin.db, { overdue: true, limit: 100 })).items.map((t) => t.id);
+  expect(ids).toContain(old.id);
+  expect(ids).not.toContain(fresh.id);
+});
+
 test('a retried createTicket does not use up a ticket number', async () => {
   const input = ticketInput(categoryId);
   const first = await createTicket(reporter.db, input);

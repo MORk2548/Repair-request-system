@@ -357,6 +357,8 @@ main { width: min(70rem, calc(100% - 3rem)); margin: 2.5rem auto 4rem; }
 
 .priority { padding: .2rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .priority-urgent { background: var(--danger-soft); color: var(--danger); }
+/* same pair as .priority-urgent, so it keeps 4.5:1 in both themes; the border tells it apart from the urgent pill */
+.badge-overdue { display: inline-block; margin: .25rem 0 0 .35rem; padding: .15rem .55rem; border: 1px solid currentColor; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-size: .75rem; font-weight: 700; white-space: nowrap; }
 
 .pager { display: flex; justify-content: center; align-items: center; gap: 1.25rem; margin-top: 1.25rem; }
 .pager a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .5rem; }

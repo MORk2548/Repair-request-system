@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { CommentList } from '../../../../components/CommentList';
 import { DeleteTicket } from '../../../../components/DeleteTicket';
 import { StatusActions } from '../../../../components/StatusActions';
+import { OverdueBadge } from '../../../../components/TicketTable';
 import { getSession } from '../../../../lib/session';
 
 export default async function TicketPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,6 +38,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         <div className="detail-head">
           <span className="ticket-code">{ticket.ticketNo}</span>
           <span className={`status status-${ticket.status}`}>{STATUS_LABELS[ticket.status]}</span>
+          <OverdueBadge ticket={ticket} now={new Date()} />
         </div>
         <h1>{ticket.title}</h1>
         <dl className="detail-grid">

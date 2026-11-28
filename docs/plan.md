@@ -878,11 +878,11 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 `packages/core/src/overdue.ts`: `OVERDUE_RULES` ตารางเดียว (`new` เกิน 24 ชั่วโมง → "รอรับงานเกิน 1 วัน"), `overdueLabel(ticket, now)`, `compareOpenFirst(a, b, now)` (เปิดอยู่ก่อน → เกินกำหนดก่อน → ด่วนก่อน → เก่าก่อน) api `listTickets` รับ `overdue: true` (สถานะ `new` และ `created_at < now() - 1 day`)
 
-- เว็บ: ป้ายใน `TicketTable` และหน้ารายละเอียด, ตัวกรองสถานะของ admin มี "เกินกำหนด", แท็บ "คิวใบใหม่" ของช่างเรียงตาม `compareOpenFirst`
+- เว็บ: ป้ายใน `TicketTable` และหน้ารายละเอียด, ตัวกรองสถานะของ admin มี "เกินกำหนด", แท็บ "งานของฉัน" และ "คิวใบใหม่" ของช่างเรียงตาม `compareOpenFirst` ภายในหน้าที่โหลด (การแบ่งหน้ายังเรียงใบล่าสุดก่อน)
 - แอป: ป้ายในรายการและรายละเอียด, ชิป "เกินกำหนด" ของ admin
 
-- [ ] **Step 1: เทสต์** core (ขอบ 24 ชั่วโมงพอดี, ใบปิดแล้วไม่มีป้าย, ลำดับ), api (`overdue`), component เว็บและแอป
-- [ ] **Step 2: ทำให้ผ่าน** **Step 3: รัน และ Commit** `feat: overdue badge and open-first ordering`
+- [x] **Step 1: เทสต์** core (ขอบ 24 ชั่วโมงพอดี, ใบปิดแล้วไม่มีป้าย, ลำดับ), api (`overdue`), component เว็บและแอป
+- [x] **Step 2: ทำให้ผ่าน** **Step 3: รัน และ Commit** `feat: overdue badge and open-first ordering`
 
 ---
 

@@ -1,4 +1,4 @@
-import { createTicketSchema, resolutionSchema, type CreateTicketInput, type Ticket, type TicketStatus } from '@repair/core';
+import { createTicketSchema, overdueCutoff, resolutionSchema, type CreateTicketInput, type Ticket, type TicketStatus } from '@repair/core';
 import type { Db } from './client';
 import type { TablesInsert } from './database.types';
 import { throwDbError } from './errors';
@@ -48,10 +48,18 @@ function decodeCursor(s: string): Cursor {
 
 export async function listTickets(
   db: Db,
-  { status, assigneeId, limit = 20, cursor }: { status?: TicketStatus; assigneeId?: string; limit?: number; cursor?: string },
+  {
+    status,
+    assigneeId,
+    overdue = false,
+    limit = 20,
+    cursor,
+  }: { status?: TicketStatus; assigneeId?: string; overdue?: boolean; limit?: number; cursor?: string },
 ): Promise<{ items: Ticket[]; nextCursor: string | null }> {
   let query = db.from('tickets').select().order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit + 1);
   if (status) query = query.eq('status', status);
+  // core OVERDUE_RULES has one rule, for new tickets
+  if (overdue) query = query.eq('status', 'new').lt('created_at', overdueCutoff('new', new Date())!);
   if (assigneeId) query = query.eq('assignee_id', assigneeId);
   if (cursor) {
     const c = decodeCursor(cursor);
