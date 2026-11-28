@@ -12,7 +12,7 @@ import { createServerDb } from '../../lib/supabase-server';
 
 const ADMIN_LINKS: NavLink[] = [
   { href: '/admin/users', label: 'ผู้ใช้', icon: 'users' },
-  { href: '/admin/lists', label: 'แผนกและหมวด', icon: 'lists' },
+  { href: '/admin/lists', label: 'สาขา แผนก และหมวด', icon: 'lists' },
   { href: '/admin/equipment', label: 'อุปกรณ์', icon: 'equipment' },
   { href: '/admin/reports', label: 'รายงาน', icon: 'reports' },
 ];

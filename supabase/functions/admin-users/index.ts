@@ -12,13 +12,14 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type ProfileRow = { id: string; display_name: string; role: Profile['role']; department_id: number | null; is_active: boolean };
-const PROFILE_COLUMNS = 'id, display_name, role, department_id, is_active';
+type ProfileRow = { id: string; display_name: string; role: Profile['role']; department_id: number | null; branch_id: number | null; is_active: boolean };
+const PROFILE_COLUMNS = 'id, display_name, role, department_id, branch_id, is_active';
 const toProfile = (r: ProfileRow): Profile => ({
   id: r.id,
   displayName: r.display_name,
   role: r.role,
   departmentId: r.department_id,
+  branchId: r.branch_id,
   isActive: r.is_active,
 });
 
@@ -53,7 +54,7 @@ const deps: Deps = {
     return { id: data.user.id };
   },
   async upsertProfile(p) {
-    const row = { id: p.id, display_name: p.displayName, role: p.role, department_id: p.departmentId };
+    const row = { id: p.id, display_name: p.displayName, role: p.role, department_id: p.departmentId, branch_id: p.branchId };
     return toProfile(must(await admin.from('profiles').upsert(row).select(PROFILE_COLUMNS).single()));
   },
   async updateProfile(userId, patch) {
@@ -61,6 +62,7 @@ const deps: Deps = {
       ...(patch.displayName !== undefined && { display_name: patch.displayName }),
       ...(patch.role !== undefined && { role: patch.role }),
       ...(patch.departmentId !== undefined && { department_id: patch.departmentId }),
+      ...(patch.branchId !== undefined && { branch_id: patch.branchId }),
       ...(patch.isActive !== undefined && { is_active: patch.isActive }),
     };
     const found = must(await admin.from('profiles').update(row).eq('id', userId).select(PROFILE_COLUMNS).maybeSingle());

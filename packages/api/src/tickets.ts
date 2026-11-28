@@ -22,6 +22,7 @@ export async function createTicket(db: Db, raw: CreateTicketInput): Promise<Tick
     category_id: input.categoryId,
     priority: input.priority,
     equipment_id: input.equipmentId,
+    branch_id: input.branchId,
   };
   // ticket_no has no default because the set_ticket_no trigger fills it, so the generated type wrongly requires it
   const { error } = await db
@@ -67,7 +68,7 @@ export async function listTickets(
 export async function getTicket(db: Db, id: string): Promise<TicketDetail | null> {
   const { data, error } = await db
     .from('tickets')
-    .select('*, categories(name), equipment(asset_tag, name), ticket_attachments(id, storage_path, created_at), ticket_comments(*), ticket_events(*)')
+    .select('*, categories(name), branches(name), equipment(asset_tag, name), ticket_attachments(id, storage_path, created_at), ticket_comments(*), ticket_events(*)')
     .eq('id', id)
     .order('created_at', { referencedTable: 'ticket_attachments' })
     .order('id', { referencedTable: 'ticket_attachments' })
@@ -81,7 +82,7 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
   if (error) throwDbError(error);
   if (!data) return null;
 
-  const { categories: category, equipment, ticket_attachments: attachments, ticket_comments: comments, ticket_events: events, ...row } = data;
+  const { categories: category, branches: branch, equipment, ticket_attachments: attachments, ticket_comments: comments, ticket_events: events, ...row } = data;
   let urls: string[] = [];
   if (attachments.length > 0) {
     const signed = await db.storage.from('ticket-photos').createSignedUrls(attachments.map((a) => a.storage_path), SIGNED_URL_SECONDS);
@@ -100,6 +101,7 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
   return {
     ...toTicket(row),
     categoryName: category?.name ?? null,
+    branchName: branch?.name ?? null,
     equipment: equipment && { assetTag: equipment.asset_tag, name: equipment.name },
     people: Object.fromEntries(people.data.map((p) => [p.id!, p.display_name!])),
     photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]! })),

@@ -1,4 +1,4 @@
-import { listCategories, listEquipment, type Category, type Equipment } from '@repair/api';
+import { listBranches, listCategories, listEquipment, type Branch, type Category, type Equipment } from '@repair/api';
 import { MAX_PHOTOS, PRIORITIES, PRIORITY_LABELS, createTicketSchema, type Priority } from '@repair/core';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -7,9 +7,10 @@ import { Screen } from '../../components/Screen';
 import { Alert, Button, Choices, Field, useUi } from '../../components/ui';
 import { pickPhotos, preparePhoto } from '../../lib/photos';
 import { db } from '../../lib/supabase';
+import { useProfile } from '../../lib/useProfile';
 import { useTicketSubmit } from '../../lib/useTicketSubmit';
 
-type Fields = { title: string; description: string; categoryId: number | null; priority: Priority; location: string };
+type Fields = { title: string; description: string; categoryId: number | null; branchId: number | null; priority: Priority; location: string };
 type FieldErrors = Partial<Record<keyof Fields, string>>;
 
 const SEARCH_DELAY_MS = 300;
@@ -19,8 +20,10 @@ export default function NewTicketScreen() {
   const { colors, styles } = useUi();
   const router = useRouter();
   const form = useTicketSubmit(() => router.back());
+  const { profile } = useProfile();
   const [categories, setCategories] = useState<Category[]>([]);
-  const [fields, setFields] = useState<Fields>({ title: '', description: '', categoryId: null, priority: 'normal', location: '' });
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [fields, setFields] = useState<Fields>({ title: '', description: '', categoryId: null, branchId: null, priority: 'normal', location: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [equipmentQuery, setEquipmentQuery] = useState('');
   const [equipment, setEquipment] = useState<Equipment | null>(null);
@@ -31,7 +34,14 @@ export default function NewTicketScreen() {
 
   useEffect(() => {
     listCategories(db).then(setCategories, () => setLoadError(true));
+    // without branches the field is hidden and the database uses the reporter's branch
+    listBranches(db).then(setBranches, () => setBranches([]));
   }, []);
+
+  const defaultBranchId = profile?.branchId ?? null;
+  useEffect(() => {
+    if (defaultBranchId !== null) setFields((f) => (f.branchId === null ? { ...f, branchId: defaultBranchId } : f));
+  }, [defaultBranchId]);
 
   useEffect(() => {
     const q = equipmentQuery.trim();
@@ -57,6 +67,8 @@ export default function NewTicketScreen() {
     setEquipmentQuery(`${e.assetTag} ${e.name}`);
     const location = e.installLocation;
     if (location) setFields((f) => ({ ...f, location }));
+    const branchId = e.branchId;
+    if (branchId !== null && branches.some((b) => b.id === branchId)) setFields((f) => ({ ...f, branchId }));
   }
 
   async function addPhotos(source: 'camera' | 'library') {
@@ -104,6 +116,14 @@ export default function NewTicketScreen() {
             onChange={(categoryId) => setFields((f) => ({ ...f, categoryId }))}
             error={errors.categoryId}
           />
+          {branches.length > 0 ? (
+            <Choices
+              label="สาขา"
+              options={branches.map((b) => ({ value: b.id, label: b.name }))}
+              value={fields.branchId}
+              onChange={(branchId) => setFields((f) => ({ ...f, branchId }))}
+            />
+          ) : null}
           <Choices label="ความเร่งด่วน" options={priorityOptions} value={fields.priority} onChange={(priority) => setFields((f) => ({ ...f, priority }))} />
 
           <Field

@@ -1,6 +1,6 @@
 'use client';
 
-import { attachPhoto, createTicket, listEquipment, type Category, type Equipment } from '@repair/api';
+import { attachPhoto, createTicket, listEquipment, type Branch, type Category, type Equipment } from '@repair/api';
 import {
   MAX_PHOTO_BYTES,
   MAX_PHOTOS,
@@ -16,17 +16,26 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { createBrowserDb } from '../lib/supabase-browser';
 
-type Fields = { title: string; description: string; categoryId: string; priority: Priority; location: string };
+type Fields = { title: string; description: string; categoryId: string; branchId: string; priority: Priority; location: string };
 type FieldErrors = Partial<Record<keyof Fields, string>>;
 
 const SEARCH_DELAY_MS = 300;
 const photoTypes: readonly string[] = PHOTO_MIME_TYPES;
 
-export function TicketForm({ categories }: { categories: Category[] }) {
+type Props = { categories: Category[]; branches?: Branch[]; defaultBranchId?: number | null };
+
+export function TicketForm({ categories, branches = [], defaultBranchId = null }: Props) {
   const router = useRouter();
   const clientRequestId = useRef(crypto.randomUUID());
   const busy = useRef(false);
-  const [fields, setFields] = useState<Fields>({ title: '', description: '', categoryId: '', priority: 'normal', location: '' });
+  const [fields, setFields] = useState<Fields>({
+    title: '',
+    description: '',
+    categoryId: '',
+    branchId: defaultBranchId === null ? '' : String(defaultBranchId),
+    priority: 'normal',
+    location: '',
+  });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [equipmentQuery, setEquipmentQuery] = useState('');
   const [equipment, setEquipment] = useState<Equipment | null>(null);
@@ -65,6 +74,8 @@ export function TicketForm({ categories }: { categories: Category[] }) {
     setEquipmentQuery(`${e.assetTag} ${e.name}`);
     const location = e.installLocation;
     if (location) setFields((f) => ({ ...f, location }));
+    const branchId = e.branchId;
+    if (branchId !== null && branches.some((b) => b.id === branchId)) setFields((f) => ({ ...f, branchId: String(branchId) }));
   }
 
   function addPhotos(e: ChangeEvent<HTMLInputElement>) {
@@ -110,6 +121,7 @@ export function TicketForm({ categories }: { categories: Category[] }) {
     const parsed = createTicketSchema.safeParse({
       ...fields,
       categoryId: Number(fields.categoryId),
+      branchId: fields.branchId ? Number(fields.branchId) : null,
       equipmentId: equipment?.id ?? null,
       clientRequestId: clientRequestId.current,
     });
@@ -171,6 +183,20 @@ export function TicketForm({ categories }: { categories: Category[] }) {
             ))}
           </select>
         </div>
+
+        {branches.length > 0 && (
+          <div className="field">
+            <label htmlFor="branchId">สาขา</label>
+            <select id="branchId" value={fields.branchId} onChange={set('branchId')}>
+              <option value="">ไม่ระบุสาขา</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div className="field full">
           <label htmlFor="equipment">อุปกรณ์ (ไม่บังคับ)</label>

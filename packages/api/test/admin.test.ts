@@ -80,9 +80,9 @@ test('adminListUsers returns profiles with emails for an admin and 403 for a rep
 
 test('adminCreateUser invites a user and refuses the same email again', async () => {
   const email = `invite-${tag}@test.local`;
-  const created = await adminCreateUser(admin.db, { email, displayName: 'ผู้ถูกเชิญ', role: 'technician', departmentId: null });
+  const created = await adminCreateUser(admin.db, { email, displayName: 'ผู้ถูกเชิญ', role: 'technician', departmentId: null, branchId: null });
   expect(created).toMatchObject({ email, displayName: 'ผู้ถูกเชิญ', role: 'technician', isActive: true });
-  const err = await adminCreateUser(admin.db, { email, displayName: 'ซ้ำ', role: 'reporter', departmentId: null }).catch((e: unknown) => e);
+  const err = await adminCreateUser(admin.db, { email, displayName: 'ซ้ำ', role: 'reporter', departmentId: null, branchId: null }).catch((e: unknown) => e);
   expect(err).toBeInstanceOf(AdminError);
   expect(err).toMatchObject({ status: 409, message: 'อีเมลนี้มีผู้ใช้แล้ว' });
 });

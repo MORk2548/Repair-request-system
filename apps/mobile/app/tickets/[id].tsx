@@ -115,6 +115,7 @@ export default function TicketScreen() {
               {PRIORITY_LABELS[ticket.priority]}
             </Detail>
             <Detail label="หมวดหมู่">{ticket.categoryName ?? '-'}</Detail>
+            {ticket.branchName && <Detail label="สาขา">{ticket.branchName}</Detail>}
             {ticket.equipment ? <Detail label="อุปกรณ์">{`${ticket.equipment.assetTag} ${ticket.equipment.name}`}</Detail> : null}
             <Detail label="สถานที่">{ticket.location}</Detail>
             <Detail label="ผู้แจ้ง">{name(ticket.reporterId)}</Detail>

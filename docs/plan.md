@@ -846,17 +846,17 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 **Data shape:** `branches(id int identity, name text unique (lower), is_active bool)`; `profiles.branch_id`, `tickets.branch_id`, `equipment.branch_id` (int → branches, null ได้) ใบที่ผู้แจ้งไม่เลือกสาขาใช้สาขาของผู้แจ้ง (default ใน trigger ก่อน insert) RLS อ่านได้ทุกคนที่ active เหมือน `departments` เขียนได้เฉพาะ admin ปิดสาขาที่ยังมีผู้ใช้ที่ active อยู่ไม่ได้ (`branch_in_use`)
 
 - แจ้งเตือนใบใหม่ (`new`) ส่งถึง admin และช่างที่ไม่มีสาขา (ทีมกลาง) หรือสาขาตรงกับใบ: payload ของ trigger เพิ่ม `branch_id`, `listStaffIds()` คืนสาขาของแต่ละคน, `recipientsFor` กรองด้วย `staffForBranch`
-- seed: สาขา "สำนักงานใหญ่" และ "สาขา 2" ผู้ใช้ seed อยู่สำนักงานใหญ่
+- seed: สาขา "สำนักงานใหญ่" และ "สาขา 2" ผู้แจ้ง seed อยู่สำนักงานใหญ่ ส่วน admin และช่างไม่มีสาขา (ทีมกลาง)
 
 **Files:**
 - Create: `supabase/migrations/0013_branches.sql`, `supabase/tests/branches.sql`
 - Modify: `supabase/seed.sql`, `packages/core/src/{admin.ts,notify.ts,ticket.ts}` (+ tests), `supabase/functions/notify-ticket-event/{process.ts,process.test.ts,index.ts}`, `supabase/functions/admin-users/handler.ts` (+test), `packages/api/src/{lookups.ts,admin.ts,rows.ts,tickets.ts,database.types.ts}`, `apps/web` (`/admin/lists` แท็บสาขา, ฟอร์มผู้ใช้, `TicketForm`, หน้ารายละเอียด), `apps/mobile/app/tickets/{new,[id]}.tsx`
 
-- [ ] **Step 1: เทสต์ที่ล้มเหลว** pgTAP: ใบไม่ระบุสาขาได้สาขาผู้แจ้ง, ผู้แจ้งปิดสาขาไม่ได้, ปิดสาขาที่มีผู้ใช้ไม่ได้; core: `recipientsFor('new')` ได้เฉพาะช่างสาขาเดียวกันและทีมกลาง; process: payload ที่มี `branch_id`
-- [ ] **Step 2: migration, core, function, api** `listBranches(db, { includeInactive })`, `saveBranch(db, input)`
-- [ ] **Step 3: เว็บและแอป** แท็บ "สาขา" ใน `/admin/lists`, ช่องสาขาในฟอร์มผู้ใช้และฟอร์มแจ้งซ่อม (ค่าเริ่มต้นสาขาของผู้แจ้ง), แสดงสาขาในรายละเอียดใบ
-- [ ] **Step 4: รัน** `corepack pnpm test`, `corepack pnpm test:db`, `corepack pnpm typecheck`
-- [ ] **Step 5: Commit** `feat: branches`
+- [x] **Step 1: เทสต์ที่ล้มเหลว** pgTAP: ใบไม่ระบุสาขาได้สาขาผู้แจ้ง, ผู้แจ้งปิดสาขาไม่ได้, ปิดสาขาที่มีผู้ใช้ไม่ได้; core: `recipientsFor('new')` ได้เฉพาะช่างสาขาเดียวกันและทีมกลาง; process: payload ที่มี `branch_id`
+- [x] **Step 2: migration, core, function, api** `listBranches(db, { includeInactive })`, `saveBranch(db, input)`
+- [x] **Step 3: เว็บและแอป** แท็บ "สาขา" ใน `/admin/lists`, ช่องสาขาในฟอร์มผู้ใช้และฟอร์มแจ้งซ่อม (ค่าเริ่มต้นสาขาของผู้แจ้ง), แสดงสาขาในรายละเอียดใบ
+- [x] **Step 4: รัน** `corepack pnpm test`, `corepack pnpm test:db`, `corepack pnpm typecheck`
+- [x] **Step 5: Commit** `feat: branches`
 
 ---
 

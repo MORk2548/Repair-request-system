@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminError, DuplicateAssetTagError, adminCreateUser, adminUpdateUser, saveCategory, saveEquipment } from '@repair/api';
+import { AdminError, BranchInUseError, DuplicateAssetTagError, adminCreateUser, adminUpdateUser, saveBranch, saveCategory, saveEquipment } from '@repair/api';
 import type { AdminUser } from '@repair/core';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -14,6 +14,7 @@ vi.mock('@repair/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@repair/api')>()),
   adminCreateUser: vi.fn(),
   adminUpdateUser: vi.fn(),
+  saveBranch: vi.fn(),
   saveCategory: vi.fn(),
   saveDepartment: vi.fn(),
   saveEquipment: vi.fn(),
@@ -28,7 +29,7 @@ const departments = [
 ];
 
 const U1 = '00000000-0000-4000-8000-000000000001';
-const user: AdminUser = { id: U1, email: 'tech@test.local', displayName: 'ช่างหนึ่ง', role: 'technician', departmentId: 1, isActive: true };
+const user: AdminUser = { id: U1, email: 'tech@test.local', displayName: 'ช่างหนึ่ง', role: 'technician', departmentId: 1, branchId: null, isActive: true };
 
 const inTable = (row: ReactNode) =>
   render(
@@ -61,7 +62,7 @@ test('inviting a taken email shows the Edge Function message', async () => {
   await u.click(screen.getByRole('button', { name: 'ส่งคำเชิญ' }));
 
   expect((await screen.findByRole('alert')).textContent).toBe('อีเมลนี้มีผู้ใช้แล้ว');
-  expect(adminCreateUser).toHaveBeenCalledWith({}, { email: 'tech@test.local', displayName: 'ช่างสอง', role: 'technician', departmentId: null });
+  expect(adminCreateUser).toHaveBeenCalledWith({}, { email: 'tech@test.local', displayName: 'ช่างสอง', role: 'technician', departmentId: null, branchId: null });
   expect((screen.getByLabelText('ชื่อ') as HTMLInputElement).value).toBe('ช่างสอง');
 });
 
@@ -124,4 +125,39 @@ test('a saved row confirms it in the page toast after its edit form closes', asy
   inTable(<LookupRow kind="category" item={{ id: 4, name: 'ประปา', sortOrder: 2, isActive: true }} />);
   await u.click(screen.getByRole('button', { name: 'ปิดใช้งาน' }));
   await waitFor(() => expect(screen.getByRole('status').textContent).toBe('ปิดใช้งาน ประปา แล้ว'));
+});
+
+const branches = [
+  { id: 5, name: 'สาขา 2', isActive: true },
+  { id: 6, name: 'สาขาเก่า', isActive: false },
+];
+
+test('the invite form sends the chosen branch', async () => {
+  vi.mocked(adminCreateUser).mockResolvedValue({ ...user, id: U1 });
+  const u = userEvent.setup();
+  render(<InviteUserForm departments={departments} branches={branches.filter((b) => b.isActive)} />);
+  await u.type(screen.getByLabelText('อีเมล'), 'new@test.local');
+  await u.type(screen.getByLabelText('ชื่อ'), 'ช่างสาม');
+  await u.selectOptions(screen.getByLabelText('สาขา'), 'สาขา 2');
+  await u.click(screen.getByRole('button', { name: 'ส่งคำเชิญ' }));
+  await waitFor(() => expect(adminCreateUser).toHaveBeenCalledWith({}, expect.objectContaining({ branchId: 5 })));
+});
+
+test('a user row shows the branch and the edit form changes it', async () => {
+  vi.mocked(adminUpdateUser).mockResolvedValue(user);
+  const u = userEvent.setup();
+  inTable(<UserRow user={{ ...user, branchId: 6 }} departments={departments} branches={branches} isSelf={false} />);
+  expect(screen.getByText('สาขาเก่า')).toBeTruthy();
+  await u.click(screen.getByRole('button', { name: 'แก้ไข' }));
+  await u.selectOptions(screen.getByLabelText('สาขา'), 'ไม่ระบุ (ทีมกลาง)');
+  await u.click(screen.getByRole('button', { name: 'บันทึก' }));
+  await waitFor(() => expect(adminUpdateUser).toHaveBeenCalledWith({}, expect.objectContaining({ userId: U1, branchId: null })));
+});
+
+test('closing a branch that still has users explains why in Thai', async () => {
+  vi.mocked(saveBranch).mockRejectedValue(new BranchInUseError('branch_in_use'));
+  const u = userEvent.setup();
+  inTable(<LookupRow kind="branch" item={{ id: 5, name: 'สาขา 2', isActive: true }} />);
+  await u.click(screen.getByRole('button', { name: 'ปิดใช้งาน' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('สาขานี้ยังมีผู้ใช้ที่ใช้งานอยู่ ย้ายผู้ใช้ไปสาขาอื่นก่อนปิด');
 });

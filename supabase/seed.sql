@@ -47,6 +47,10 @@ from seed_users u join public.departments d on d.name = u.department;
 
 drop table seed_users;
 
+-- reporters sit at head office; admin and technicians have no branch, so they are the central team for every branch
+insert into public.branches (name) values ('สำนักงานใหญ่'), ('สาขา 2');
+update public.profiles set branch_id = (select id from public.branches where name = 'สำนักงานใหญ่') where role = 'reporter';
+
 insert into public.categories (name, sort_order) values
   ('ไฟฟ้า', 1),
   ('ประปา', 2),

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createUserSchema, equipmentSchema, updateUserSchema } from '../src/index';
+import { branchSchema, createUserSchema, equipmentSchema, updateUserSchema } from '../src/index';
 
 const firstMessage = (r: { success: boolean; error?: { issues: { message: string }[] } }) => r.error?.issues[0]?.message;
 
@@ -28,4 +28,17 @@ test('equipmentSchema stores blank optional text as null', () => {
 
 test("updateUserSchema accepts the seed users' ids, which carry no RFC version digit", () => {
   expect(updateUserSchema.safeParse({ userId: '5eed0000-0000-0000-0000-000000000001', isActive: false }).success).toBe(true);
+});
+
+test('branchSchema trims the name and explains a missing or long one in Thai', () => {
+  expect(branchSchema.parse({ name: ' สาขา 2 ', isActive: true }).name).toBe('สาขา 2');
+  expect(firstMessage(branchSchema.safeParse({ name: ' ', isActive: true }))).toBe('กรุณากรอกชื่อสาขา');
+  expect(firstMessage(branchSchema.safeParse({ name: 'ก'.repeat(81), isActive: true }))).toBe('ชื่อสาขายาวได้ไม่เกิน 80 ตัวอักษร');
+});
+
+test('a new user has no branch unless one is given', () => {
+  const base = { email: 'a@b.test', displayName: 'ก', role: 'reporter', departmentId: null };
+  expect(createUserSchema.parse(base).branchId).toBeNull();
+  expect(createUserSchema.parse({ ...base, branchId: 2 }).branchId).toBe(2);
+  expect(updateUserSchema.parse({ userId: '5eed0000-0000-0000-0000-000000000001', branchId: null }).branchId).toBeNull();
 });

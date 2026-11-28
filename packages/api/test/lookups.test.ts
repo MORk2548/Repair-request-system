@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { getAccount, getProfile, savePushToken, listCategories, listDepartments, listEquipment, listTechnicians } from '../src/index';
+import { BranchInUseError, getAccount, getProfile, savePushToken, saveBranch, listBranches, listCategories, listDepartments, listEquipment, listTechnicians } from '../src/index';
 import { newCategory, newUser, service, type TestUser } from './helpers';
 
 let reporter: TestUser, tech: TestUser, admin: TestUser;
@@ -59,6 +59,7 @@ test('listEquipment returns the install location', async () => {
       monitorSerialNo: null,
       userName: null,
       departmentId: null,
+      branchId: null,
       installLocation: 'ตึก A ห้อง 101',
       status: 'active',
     },
@@ -88,7 +89,7 @@ test('listTechnicians lists technicians for staff and nothing for a reporter', a
 });
 
 test('getProfile returns the display name and role of a user the caller may see', async () => {
-  expect(await getProfile(tech.db, tech.id)).toEqual({ id: tech.id, displayName: expect.stringMatching(/^technician-/), role: 'technician' });
+  expect(await getProfile(tech.db, tech.id)).toEqual({ id: tech.id, displayName: expect.stringMatching(/^technician-/), role: 'technician', branchId: null });
   expect(await getProfile(reporter.db, tech.id)).toBeNull();
 });
 
@@ -101,7 +102,9 @@ test('getAccount returns the caller own department and join date', async () => {
     id: reporter.id,
     displayName: expect.stringMatching(/^reporter-/),
     role: 'reporter',
+    branchId: null,
     departmentName: `acct-${tag}`,
+    branchName: null,
     createdAt: expect.any(String),
   });
   expect(await getAccount(tech.db, tech.id)).toMatchObject({ departmentName: null });
@@ -129,4 +132,20 @@ test('savePushToken takes a phone over from the previous user, so their notifica
 
   expect(await token(tech.id)).toBe(phone);
   expect(await token(reporter.id)).toBeNull();
+});
+
+test('an admin saves branches; pickers leave out inactive ones; a branch with active users cannot close', async () => {
+  const main = await saveBranch(admin.db, { name: ` br-${tag} `, isActive: true });
+  expect(main).toMatchObject({ name: `br-${tag}`, isActive: true });
+  const off = await saveBranch(admin.db, { name: `br-off-${tag}`, isActive: false });
+  const names = (await listBranches(reporter.db)).map((b) => b.name);
+  expect(names).toContain(`br-${tag}`);
+  expect(names).not.toContain(`br-off-${tag}`);
+  expect((await listBranches(reporter.db, { includeInactive: true })).map((b) => b.id)).toContain(off.id);
+  await expect(saveBranch(reporter.db, { name: `br-rep-${tag}`, isActive: true })).rejects.toThrow();
+
+  const { error } = await service.from('profiles').update({ branch_id: main.id }).eq('id', reporter.id);
+  if (error) throw error;
+  await expect(saveBranch(admin.db, { id: main.id, name: main.name, isActive: false })).rejects.toBeInstanceOf(BranchInUseError);
+  expect((await getAccount(reporter.db, reporter.id))?.branchName).toBe(`br-${tag}`);
 });

@@ -1,15 +1,15 @@
 'use client';
 
-import { adminCreateUser, type Department } from '@repair/api';
+import { adminCreateUser, type Branch, type Department } from '@repair/api';
 import { ROLES, ROLE_LABELS, createUserSchema, type Role } from '@repair/core';
 import { useState, type FormEvent } from 'react';
 import { Field, fieldErrors } from './Field';
 import { ActionError, useAction } from './useAction';
 
-type Fields = { email: string; displayName: string; role: Role; departmentId: string };
-const empty: Fields = { email: '', displayName: '', role: 'reporter', departmentId: '' };
+type Fields = { email: string; displayName: string; role: Role; departmentId: string; branchId: string };
+const empty: Fields = { email: '', displayName: '', role: 'reporter', departmentId: '', branchId: '' };
 
-export function InviteUserForm({ departments }: { departments: Department[] }) {
+export function InviteUserForm({ departments, branches = [] }: { departments: Department[]; branches?: Branch[] }) {
   const { pending, error, run } = useAction();
   const [fields, setFields] = useState<Fields>(empty);
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
@@ -19,7 +19,11 @@ export function InviteUserForm({ departments }: { departments: Department[] }) {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const parsed = createUserSchema.safeParse({ ...fields, departmentId: fields.departmentId ? Number(fields.departmentId) : null });
+    const parsed = createUserSchema.safeParse({
+      ...fields,
+      departmentId: fields.departmentId ? Number(fields.departmentId) : null,
+      branchId: fields.branchId ? Number(fields.branchId) : null,
+    });
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
     setSentTo(null);
@@ -64,6 +68,20 @@ export function InviteUserForm({ departments }: { departments: Department[] }) {
             </select>
           )}
         </Field>
+        {branches.length > 0 && (
+          <Field label="สาขา" error={errors.branchId}>
+            {(p) => (
+              <select {...p} value={fields.branchId} onChange={(e) => set('branchId')(e.target.value)}>
+                <option value="">ไม่ระบุ (ทีมกลาง)</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
       </div>
       <ActionError error={error} />
       {sentTo && <p role="status" className="alert alert-success">ส่งคำเชิญไปที่ {sentTo} แล้ว</p>}

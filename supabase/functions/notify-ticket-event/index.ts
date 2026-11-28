@@ -29,9 +29,10 @@ const deps: Deps = {
     return row && { id: row.id, ticketNo: row.ticket_no, title: row.title };
   },
   async listStaffIds() {
-    const rows = must(await admin.from('profiles').select('id, role').in('role', ['admin', 'technician']).eq('is_active', true));
+    const rows = must(await admin.from('profiles').select('id, role, branch_id').in('role', ['admin', 'technician']).eq('is_active', true));
     const ids = (role: string) => rows.filter((r) => r.role === role).map((r) => r.id as string);
-    return { adminIds: ids('admin'), technicianIds: ids('technician') };
+    const branchOf = Object.fromEntries(rows.map((r) => [r.id as string, (r.branch_id as number | null) ?? null]));
+    return { adminIds: ids('admin'), technicianIds: ids('technician'), branchOf };
   },
   async getContact(userId) {
     const row = must(await admin.from('profiles').select('expo_push_token, is_active').eq('id', userId).maybeSingle());

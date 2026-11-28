@@ -51,8 +51,29 @@ test('every status has a Thai message that names the ticket', () => {
 
 test('the webhook payload parses a ticket_events row and refuses a bad one', () => {
   const row = { id: 7, ticket_id: '5eed0000-0000-0000-0000-000000000001', actor_id: null, action: 'created', to_status: 'new', reporter_id: '5eed0000-0000-0000-0000-000000000005', assignee_id: null };
-  expect(ticketEventPayloadSchema.parse(row)).toEqual({ id: 7, ticket_id: row.ticket_id, actor_id: null, to_status: 'new', reporter_id: row.reporter_id, assignee_id: null });
+  expect(ticketEventPayloadSchema.parse(row)).toEqual({ id: 7, ticket_id: row.ticket_id, actor_id: null, to_status: 'new', reporter_id: row.reporter_id, assignee_id: null, branch_id: null });
   expect(ticketEventPayloadSchema.parse({ ...row, action: 'comment', to_status: null }).to_status).toBeNull();
   expect(ticketEventPayloadSchema.safeParse({ ...row, to_status: 'lost' }).success).toBe(false);
   expect(ticketEventPayloadSchema.safeParse({ ...row, ticket_id: 'x' }).success).toBe(false);
+});
+
+test('a new ticket of a branch notifies staff of that branch and staff without a branch', () => {
+  const s = { adminIds: ['a1', 'a2'], technicianIds: ['t1', 't2', 't3'], branchOf: { a1: 1, a2: null, t1: 1, t2: 2 } };
+  expect(recipientsFor({ toStatus: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null, branchId: 1 }, s).sort()).toEqual(['a1', 'a2', 't1', 't3']);
+});
+
+test('a new ticket without a branch notifies every admin and technician', () => {
+  const s = { adminIds: ['a1'], technicianIds: ['t1', 't2'], branchOf: { a1: 1, t1: 2 } };
+  expect(recipientsFor({ toStatus: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null, branchId: null }, s).sort()).toEqual(['a1', 't1', 't2']);
+});
+
+test('branches only narrow new tickets; later statuses still reach every admin', () => {
+  const s = { adminIds: ['a1', 'a2'], technicianIds: ['t1'], branchOf: { a1: 1, a2: 2 } };
+  expect(recipientsFor({ toStatus: 'done', actorId: 't1' }, { reporterId: 'r1', assigneeId: 't1', branchId: 1 }, s).sort()).toEqual(['a1', 'a2', 'r1']);
+});
+
+test('the payload branch_id is optional and nullable', () => {
+  const base = { id: 1, ticket_id: '00000000-0000-0000-0000-000000000001', actor_id: null, to_status: 'new', reporter_id: '00000000-0000-0000-0000-000000000002', assignee_id: null };
+  expect(ticketEventPayloadSchema.parse(base).branch_id).toBeNull();
+  expect(ticketEventPayloadSchema.parse({ ...base, branch_id: 3 }).branch_id).toBe(3);
 });

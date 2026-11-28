@@ -1,10 +1,10 @@
-import { attachPhoto, createTicket, listCategories, listEquipment } from '@repair/api';
+import { attachPhoto, createTicket, listBranches, listCategories, listEquipment } from '@repair/api';
 import type { Ticket } from '@repair/core';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import NewTicketScreen from '../app/tickets/new';
 
-jest.mock('@repair/api', () => ({ createTicket: jest.fn(), attachPhoto: jest.fn(), listEquipment: jest.fn(), listCategories: jest.fn() }));
+jest.mock('@repair/api', () => ({ createTicket: jest.fn(), attachPhoto: jest.fn(), listEquipment: jest.fn(), listCategories: jest.fn(), listBranches: jest.fn() }));
 jest.mock('../lib/supabase', () => ({ db: {} }));
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
@@ -40,6 +40,7 @@ beforeEach(() => {
     { id: 3, name: 'เครื่องปรับอากาศ', sortOrder: 3, isActive: true },
   ]);
   jest.mocked(listEquipment).mockResolvedValue([]);
+  jest.mocked(listBranches).mockResolvedValue([]);
   jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync).mockResolvedValue(granted);
   jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue(granted);
 });
@@ -131,7 +132,7 @@ test('draft text survives a failed createTicket (network error) and can be resub
 
 test('picking equipment fills the location, which stays editable', async () => {
   jest.mocked(listEquipment).mockResolvedValue([
-    { id: 7, assetTag: 'AC-0001', name: 'แอร์ห้องประชุมใหญ่', installLocation: 'อาคาร A ชั้น 2', model: null, serialNo: null, monitorModel: null, monitorSerialNo: null, userName: null, departmentId: null, status: 'active' },
+    { id: 7, assetTag: 'AC-0001', name: 'แอร์ห้องประชุมใหญ่', installLocation: 'อาคาร A ชั้น 2', model: null, serialNo: null, monitorModel: null, monitorSerialNo: null, userName: null, departmentId: null, branchId: null, status: 'active' },
   ]);
   jest.mocked(createTicket).mockResolvedValue(ticket);
   const user = await setup();
@@ -157,4 +158,18 @@ test('camera permission denied shows a Thai message and does not open the camera
   await user.press(screen.getByRole('button', { name: 'ถ่ายรูป' }));
   expect(await screen.findByText('ไม่ได้รับอนุญาตให้ใช้กล้อง กรุณาเปิดสิทธิ์ในการตั้งค่าเครื่อง')).toBeTruthy();
   expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+});
+
+test('a picked branch is sent with the ticket', async () => {
+  jest.mocked(listBranches).mockResolvedValue([
+    { id: 1, name: 'สำนักงานใหญ่', isActive: true },
+    { id: 2, name: 'สาขา 2', isActive: true },
+  ]);
+  jest.mocked(createTicket).mockResolvedValue(ticket);
+  const user = await setup();
+  await user.press(await screen.findByRole('radio', { name: 'สาขา 2' }));
+  await fill(user);
+  await user.press(screen.getByRole('button', { name: 'ส่งใบแจ้งซ่อม' }));
+  await waitFor(() => expect(createTicket).toHaveBeenCalled());
+  expect(jest.mocked(createTicket).mock.calls[0]![1]).toMatchObject({ branchId: 2 });
 });

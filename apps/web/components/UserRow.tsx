@@ -1,24 +1,27 @@
 'use client';
 
-import { adminUpdateUser, type Department } from '@repair/api';
+import { adminUpdateUser, type Branch, type Department } from '@repair/api';
 import { ROLES, ROLE_LABELS, updateUserSchema, type AdminUser, type Role } from '@repair/core';
 import { useState, type FormEvent } from 'react';
 import { Field, fieldErrors } from './Field';
 import { toast } from './Toast';
 import { ActionError, useAction } from './useAction';
 
-const COLUMNS = 6;
+const COLUMNS = 7;
 
-export function UserRow({ user, departments, isSelf }: { user: AdminUser; departments: Department[]; isSelf: boolean }) {
+type RowProps = { user: AdminUser; departments: Department[]; branches?: Branch[]; isSelf: boolean };
+
+export function UserRow({ user, departments, branches = [], isSelf }: RowProps) {
   const { pending, error, run } = useAction();
   const [mode, setMode] = useState<'view' | 'edit' | 'confirm'>('view');
   const department = departments.find((d) => d.id === user.departmentId);
+  const branch = branches.find((b) => b.id === user.branchId);
 
   if (mode === 'edit') {
     return (
       <tr>
         <td colSpan={COLUMNS}>
-          <UserEditForm user={user} departments={departments} isSelf={isSelf} onDone={() => setMode('view')} />
+          <UserEditForm user={user} departments={departments} branches={branches} isSelf={isSelf} onDone={() => setMode('view')} />
         </td>
       </tr>
     );
@@ -37,6 +40,7 @@ export function UserRow({ user, departments, isSelf }: { user: AdminUser; depart
       <td>{user.email}</td>
       <td>{ROLE_LABELS[user.role]}</td>
       <td>{department?.name ?? '-'}</td>
+      <td>{branch?.name ?? '-'}</td>
       <td>{user.isActive ? 'ใช้งาน' : 'ปิดใช้งาน'}</td>
       <td>
         {mode === 'confirm' ? (
@@ -71,13 +75,19 @@ export function UserRow({ user, departments, isSelf }: { user: AdminUser; depart
   );
 }
 
-type Fields = { displayName: string; role: Role; departmentId: string };
+type Fields = { displayName: string; role: Role; departmentId: string; branchId: string };
 
-function UserEditForm({ user, departments, isSelf, onDone }: { user: AdminUser; departments: Department[]; isSelf: boolean; onDone: () => void }) {
+function UserEditForm({ user, departments, branches = [], isSelf, onDone }: RowProps & { onDone: () => void }) {
   const { pending, error, run } = useAction();
-  const [fields, setFields] = useState<Fields>({ displayName: user.displayName, role: user.role, departmentId: user.departmentId?.toString() ?? '' });
+  const [fields, setFields] = useState<Fields>({
+    displayName: user.displayName,
+    role: user.role,
+    departmentId: user.departmentId?.toString() ?? '',
+    branchId: user.branchId?.toString() ?? '',
+  });
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
   const options = departments.filter((d) => d.isActive || d.id === user.departmentId);
+  const branchOptions = branches.filter((b) => b.isActive || b.id === user.branchId);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -87,6 +97,7 @@ function UserEditForm({ user, departments, isSelf, onDone }: { user: AdminUser; 
       // an admin's own role is not sent, so the Edge Function never sees a self-demotion
       ...(!isSelf && { role: fields.role }),
       departmentId: fields.departmentId ? Number(fields.departmentId) : null,
+      ...(branches.length > 0 && { branchId: fields.branchId ? Number(fields.branchId) : null }),
     });
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
@@ -126,6 +137,20 @@ function UserEditForm({ user, departments, isSelf, onDone }: { user: AdminUser; 
             </select>
           )}
         </Field>
+        {branches.length > 0 && (
+          <Field label="สาขา" error={errors.branchId}>
+            {(p) => (
+              <select {...p} value={fields.branchId} onChange={(e) => setFields((f) => ({ ...f, branchId: e.target.value }))}>
+                <option value="">ไม่ระบุ (ทีมกลาง)</option>
+                {branchOptions.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
       </div>
       <ActionError error={error} />
       <div className="actions">

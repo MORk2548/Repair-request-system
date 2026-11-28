@@ -30,6 +30,8 @@ export const createTicketSchema = z.object({
   categoryId: z.int(categoryRequired).positive(categoryRequired),
   priority: z.enum(PRIORITIES).default('normal'),
   equipmentId: z.int().positive().nullable().default(null),
+  // null takes the reporter's branch (ticket_default_branch in 0013_branches.sql)
+  branchId: z.int().positive().nullable().default(null),
   clientRequestId: z.uuid(),
 });
 export type CreateTicketInput = z.output<typeof createTicketSchema>;
@@ -45,6 +47,7 @@ export type Ticket = {
   description: string;
   categoryId: number;
   equipmentId: number | null;
+  branchId: number | null;
   priority: Priority;
   location: string;
   status: TicketStatus;

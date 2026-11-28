@@ -1,22 +1,35 @@
 'use client';
 
-import { saveCategory, saveDepartment, type Db } from '@repair/api';
-import { categorySchema, departmentSchema } from '@repair/core';
+import { BranchInUseError, DuplicateNameError, saveBranch, saveCategory, saveDepartment, type Db } from '@repair/api';
+import { branchSchema, categorySchema, departmentSchema } from '@repair/core';
 import { useState, type FormEvent } from 'react';
 import { Field, fieldErrors } from './Field';
 import { toast } from './Toast';
 import { ActionError, useAction } from './useAction';
 
-export type LookupKind = 'department' | 'category';
+export type LookupKind = 'department' | 'category' | 'branch';
 type Item = { id?: number | undefined; name: string; sortOrder?: number; isActive: boolean };
 
-const schemas = { department: departmentSchema, category: categorySchema };
+const schemas = { department: departmentSchema, category: categorySchema, branch: branchSchema };
+const NOUNS: Record<LookupKind, string> = { department: 'แผนก', category: 'หมวด', branch: 'สาขา' };
+
+// a refusal from the database that the admin can act on; anything else gets useAction's generic message
+const handleKnown = (setError: (m: string) => void) => (e: unknown) => {
+  if (e instanceof BranchInUseError) setError('สาขานี้ยังมีผู้ใช้ที่ใช้งานอยู่ ย้ายผู้ใช้ไปสาขาอื่นก่อนปิด');
+  else if (e instanceof DuplicateNameError) setError('มีสาขาชื่อนี้อยู่แล้ว');
+  else return false;
+  return true;
+};
 
 const save = (db: Db, kind: LookupKind, { id, name, sortOrder = 0, isActive }: Item) =>
-  kind === 'category' ? saveCategory(db, { id, name, sortOrder, isActive }) : saveDepartment(db, { id, name, isActive });
+  kind === 'category'
+    ? saveCategory(db, { id, name, sortOrder, isActive })
+    : kind === 'branch'
+      ? saveBranch(db, { id, name, isActive })
+      : saveDepartment(db, { id, name, isActive });
 
 export function LookupRow({ kind, item }: { kind: LookupKind; item: Item & { id: number } }) {
-  const { pending, error, run } = useAction();
+  const { pending, error, setError, run } = useAction();
   const [editing, setEditing] = useState(false);
   const columns = kind === 'category' ? 4 : 3;
 
@@ -41,7 +54,7 @@ export function LookupRow({ kind, item }: { kind: LookupKind; item: Item & { id:
             แก้ไข
           </button>
           <button type="button" className="button button-secondary" disabled={pending} aria-busy={pending} onClick={() =>
-              void run((db) => save(db, kind, { ...item, isActive: !item.isActive })).then(
+              void run((db) => save(db, kind, { ...item, isActive: !item.isActive }), handleKnown(setError)).then(
                 (ok) => ok && toast(`${item.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน'} ${item.name} แล้ว`),
               )
             }>
@@ -55,11 +68,11 @@ export function LookupRow({ kind, item }: { kind: LookupKind; item: Item & { id:
 }
 
 export function LookupForm({ kind, item, onDone }: { kind: LookupKind; item?: Item; onDone?: () => void }) {
-  const { pending, error, run } = useAction();
+  const { pending, error, setError, run } = useAction();
   const [name, setName] = useState(item?.name ?? '');
   const [sortOrder, setSortOrder] = useState(String(item?.sortOrder ?? 0));
   const [errors, setErrors] = useState<Partial<Record<'name' | 'sortOrder', string>>>({});
-  const label = kind === 'category' ? 'ชื่อหมวด' : 'ชื่อแผนก';
+  const label = `ชื่อ${NOUNS[kind]}`;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -67,8 +80,8 @@ export function LookupForm({ kind, item, onDone }: { kind: LookupKind; item?: It
     const parsed = schemas[kind].safeParse(value);
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
-    if (!(await run((db) => save(db, kind, value)))) return;
-    toast(`${item ? 'บันทึก' : 'เพิ่ม'}${kind === 'category' ? 'หมวด' : 'แผนก'} ${name.trim()} แล้ว`);
+    if (!(await run((db) => save(db, kind, value), handleKnown(setError)))) return;
+    toast(`${item ? 'บันทึก' : 'เพิ่ม'}${NOUNS[kind]} ${name.trim()} แล้ว`);
     if (!item) {
       setName('');
       setSortOrder('0');
@@ -77,7 +90,7 @@ export function LookupForm({ kind, item, onDone }: { kind: LookupKind; item?: It
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label={item ? `แก้ไข ${item.name}` : kind === 'category' ? 'เพิ่มหมวด' : 'เพิ่มแผนก'}>
+    <form onSubmit={submit} noValidate aria-label={item ? `แก้ไข ${item.name}` : `เพิ่ม${NOUNS[kind]}`}>
       <div className="row">
         <Field label={label} error={errors.name}>
           {(p) => <input {...p} value={name} onChange={(e) => setName(e.target.value)} />}

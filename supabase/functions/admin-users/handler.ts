@@ -44,7 +44,7 @@ export async function handle(request: { token: string | null; body: unknown }, d
       if (invited === 'email_taken') return fail(409, 'อีเมลนี้มีผู้ใช้แล้ว');
       let profile: Profile;
       try {
-        profile = await deps.upsertProfile({ id: invited.id, displayName: input.displayName, role: input.role, departmentId: input.departmentId });
+        profile = await deps.upsertProfile({ id: invited.id, displayName: input.displayName, role: input.role, departmentId: input.departmentId, branchId: input.branchId });
       } catch (e) {
         // an Auth user without a profile could sign in yet use nothing, and would block inviting the address again
         await deps.deleteUser(invited.id);

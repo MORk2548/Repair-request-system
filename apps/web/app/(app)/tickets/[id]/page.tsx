@@ -45,6 +45,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
             ticket.priority === 'urgent' ? <span className="priority priority-urgent">{PRIORITY_LABELS.urgent}</span> : PRIORITY_LABELS[ticket.priority],
           )}
           {item('หมวดหมู่', ticket.categoryName ?? '-')}
+          {ticket.branchName && item('สาขา', ticket.branchName)}
           {ticket.equipment && item('อุปกรณ์', `${ticket.equipment.assetTag} ${ticket.equipment.name}`)}
           {item('สถานที่', ticket.location)}
           {item('ผู้แจ้ง', name(ticket.reporterId))}

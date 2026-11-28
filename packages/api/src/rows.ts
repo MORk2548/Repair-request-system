@@ -18,6 +18,7 @@ export type Photo = { id: number; url: string };
 
 export type TicketDetail = Ticket & {
   categoryName: string | null;
+  branchName: string | null;
   equipment: { assetTag: string; name: string } | null;
   // display name by profile id, for the reporter, assignee, comment authors and event actors
   people: Record<string, string>;
@@ -33,6 +34,7 @@ export const toTicket = (r: Tables<'tickets'>): Ticket => ({
   description: r.description,
   categoryId: r.category_id,
   equipmentId: r.equipment_id,
+  branchId: r.branch_id,
   priority: r.priority,
   location: r.location,
   status: r.status,
@@ -66,6 +68,7 @@ export const toTicketEvent = (r: Tables<'ticket_events'>): TicketEvent => ({
 
 export type Category = { id: number; name: string; sortOrder: number; isActive: boolean };
 export type Department = { id: number; name: string; isActive: boolean };
+export type Branch = { id: number; name: string; isActive: boolean };
 export type Equipment = {
   id: number;
   assetTag: string;
@@ -76,17 +79,20 @@ export type Equipment = {
   monitorSerialNo: string | null;
   userName: string | null;
   departmentId: number | null;
+  branchId: number | null;
   installLocation: string | null;
   status: Tables<'equipment'>['status'];
 };
 export type Technician = { id: string; displayName: string };
-export type Profile = { id: string; displayName: string; role: Role };
+export type Profile = { id: string; displayName: string; role: Role; branchId: number | null };
 
-export type Account = Profile & { departmentName: string | null; createdAt: string };
+export type Account = Profile & { departmentName: string | null; branchName: string | null; createdAt: string };
 
 export const toCategory = (r: Tables<'categories'>): Category => ({ id: r.id, name: r.name, sortOrder: r.sort_order, isActive: r.is_active });
 
 export const toDepartment = (r: Tables<'departments'>): Department => ({ id: r.id, name: r.name, isActive: r.is_active });
+
+export const toBranch = (r: Tables<'branches'>): Branch => ({ id: r.id, name: r.name, isActive: r.is_active });
 
 export const toEquipment = (r: Tables<'equipment'>): Equipment => ({
   id: r.id,
@@ -98,18 +104,28 @@ export const toEquipment = (r: Tables<'equipment'>): Equipment => ({
   monitorSerialNo: r.monitor_serial_no,
   userName: r.user_name,
   departmentId: r.department_id,
+  branchId: r.branch_id,
   installLocation: r.install_location,
   status: r.status,
 });
 
 export const toAccount = (
-  r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'role' | 'created_at'> & { departments: Pick<Tables<'departments'>, 'name'> | null },
-): Account => ({ ...toProfile(r), departmentName: r.departments?.name ?? null, createdAt: r.created_at });
+  r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'role' | 'branch_id' | 'created_at'> & {
+    departments: Pick<Tables<'departments'>, 'name'> | null;
+    branches: Pick<Tables<'branches'>, 'name'> | null;
+  },
+): Account => ({
+  ...toProfile(r),
+  departmentName: r.departments?.name ?? null,
+  branchName: r.branches?.name ?? null,
+  createdAt: r.created_at,
+});
 
-export const toProfile = (r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'role'>): Profile => ({
+export const toProfile = (r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'role' | 'branch_id'>): Profile => ({
   id: r.id,
   displayName: r.display_name,
   role: r.role,
+  branchId: r.branch_id,
 });
 
 // views report every column nullable; technician_options only selects not-null profile columns

@@ -32,6 +32,12 @@ export class NotFoundError extends Error {
 export class InvalidRangeError extends Error {
   name = 'InvalidRangeError';
 }
+export class BranchInUseError extends Error {
+  name = 'BranchInUseError';
+}
+export class DuplicateNameError extends Error {
+  name = 'DuplicateNameError';
+}
 export class DuplicateAssetTagError extends Error {
   name = 'DuplicateAssetTagError';
 }
@@ -58,6 +64,7 @@ const DB_ERRORS = {
   forbidden: ForbiddenError,
   invalid_range: InvalidRangeError,
   not_found: NotFoundError,
+  branch_in_use: BranchInUseError,
 } as const;
 
 export function throwDbError(error: { message: string }): never {

@@ -236,3 +236,9 @@ test('one failed browser marks the recipient failed and push, email and the othe
     contacts[TECH] = { ...contacts[TECH]!, webPush: [] };
   }
 });
+
+test('a new ticket with a branch reaches only staff of that branch or without one', async () => {
+  deps.listStaffIds.mockResolvedValue({ adminIds: [ADMIN], technicianIds: [TECH], branchOf: { [ADMIN]: null, [TECH]: 2 } });
+  await handle({ secret: SECRET, body: { ...row, actor_id: REPORTER, action: 'created', to_status: 'new', assignee_id: null, branch_id: 1 } }, SECRET, deps);
+  expect(deps.saveInbox).toHaveBeenCalledWith('9', [ADMIN]);
+});

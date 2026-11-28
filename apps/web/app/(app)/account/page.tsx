@@ -27,6 +27,7 @@ export default async function AccountPage() {
           {item('อีเมล', user.email ?? '-')}
           {item('บทบาท', ROLE_LABELS[role])}
           {item('แผนก', account?.departmentName ?? '-')}
+          {item('สาขา', account?.branchName ?? '-')}
           {item('เป็นสมาชิกตั้งแต่', account ? formatThaiDateTime(account.createdAt) : '-')}
           {item('เข้าสู่ระบบล่าสุด', lastSignIn ? formatThaiDateTime(lastSignIn) : '-')}
         </dl>

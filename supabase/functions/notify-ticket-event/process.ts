@@ -20,7 +20,15 @@ export type Deps = {
 };
 
 // reporterId and assigneeId are the ticket's people when the event happened; the ticket may have moved on since
-export type TicketEvent = { id: string; ticketId: string; actorId: string | null; toStatus: TicketStatus; reporterId: string; assigneeId: string | null };
+export type TicketEvent = {
+  id: string;
+  ticketId: string;
+  actorId: string | null;
+  toStatus: TicketStatus;
+  reporterId: string;
+  assigneeId: string | null;
+  branchId?: number | null;
+};
 type ChannelCounts = { sent: number; failed: number; skipped: number };
 export type Counts = { push: ChannelCounts; email: ChannelCounts; web: ChannelCounts; inbox: ChannelCounts };
 type Outcome = keyof ChannelCounts;
@@ -107,7 +115,7 @@ export async function handle(
   if (!p.to_status) return { status: 200, body: { ignored: true } };
   try {
     const counts = await processEvent(
-      { id: String(p.id), ticketId: p.ticket_id, actorId: p.actor_id, toStatus: p.to_status, reporterId: p.reporter_id, assigneeId: p.assignee_id },
+      { id: String(p.id), ticketId: p.ticket_id, actorId: p.actor_id, toStatus: p.to_status, reporterId: p.reporter_id, assigneeId: p.assignee_id, branchId: p.branch_id },
       deps,
     );
     return { status: 200, body: counts };

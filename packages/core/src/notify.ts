@@ -1,13 +1,19 @@
 import { z } from 'zod';
 import { TICKET_STATUSES, type TicketStatus } from './status.ts';
 
-export type Staff = { adminIds: string[]; technicianIds: string[] };
-export type TicketPeople = { reporterId: string; assigneeId: string | null };
+// branchOf maps a staff id to their branch; a missing or null branch is the central team, who hear about every branch
+export type Staff = { adminIds: string[]; technicianIds: string[]; branchOf?: Readonly<Record<string, number | null>> };
+export type TicketPeople = { reporterId: string; assigneeId: string | null; branchId?: number | null };
 export type NotifyMessage = { title: string; body: string };
 
 // the assignee is on in_progress so a reporter's reopen (done -> in_progress) reaches the technician
+const inBranch = (t: TicketPeople, s: Staff) => (id: string) => {
+  const b = s.branchOf?.[id] ?? null;
+  return t.branchId == null || b === null || b === t.branchId;
+};
+
 const RECIPIENTS: Readonly<Record<TicketStatus, (t: TicketPeople, s: Staff) => (string | null)[]>> = {
-  new: (_, s) => [...s.adminIds, ...s.technicianIds],
+  new: (t, s) => [...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)),
   assigned: (t) => [t.assigneeId, t.reporterId],
   in_progress: (t) => [t.reporterId, t.assigneeId],
   done: (t, s) => [t.reporterId, ...s.adminIds],
@@ -44,5 +50,7 @@ export const ticketEventPayloadSchema = z.object({
   to_status: z.enum(TICKET_STATUSES).nullable(),
   reporter_id: z.guid(),
   assignee_id: z.guid().nullable(),
+  // events queued before 0013_branches.sql have no branch_id
+  branch_id: z.int().nullable().default(null),
 });
 export type TicketEventPayload = z.infer<typeof ticketEventPayloadSchema>;

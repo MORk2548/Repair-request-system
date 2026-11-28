@@ -27,6 +27,7 @@ const ticket = (status: TicketStatus, assigneeId: string | null = null): Ticket 
   description: 'ห้องประชุม 2',
   categoryId: 3,
   equipmentId: null,
+  branchId: null,
   priority: 'normal',
   location: 'ตึก A',
   status,

@@ -10,6 +10,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
   displayName: 'ช่างหนึ่ง',
   role: 'technician',
   departmentId: null,
+  branchId: null,
   isActive: true,
   ...over,
 });
@@ -34,7 +35,7 @@ beforeEach(() => {
 });
 
 const call = (body: unknown, token: string | null = 'jwt') => handle({ token, body }, deps);
-const create = { action: 'create', email: 'New@Test.local ', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2 };
+const create = { action: 'create', email: 'New@Test.local ', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, branchId: 3 };
 const authDeps = ['listUsers', 'listProfiles', 'inviteUser', 'upsertProfile', 'updateProfile', 'setBan', 'deleteUser'] as const;
 
 test('a request without a token gets 401', async () => {
@@ -74,11 +75,11 @@ test('list returns profiles joined with their emails', async () => {
 test('create invites the trimmed lower-case email, then writes the profile', async () => {
   const r = await call(create);
   expect(deps.inviteUser).toHaveBeenCalledWith('new@test.local', 'http://localhost:3000/auth/confirm');
-  expect(deps.upsertProfile).toHaveBeenCalledWith({ id: NEW, displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2 });
+  expect(deps.upsertProfile).toHaveBeenCalledWith({ id: NEW, displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, branchId: 3 });
   expect(deps.inviteUser.mock.invocationCallOrder[0]).toBeLessThan(deps.upsertProfile.mock.invocationCallOrder[0]!);
   expect(r).toEqual({
     status: 200,
-    body: { id: NEW, email: 'new@test.local', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, isActive: true },
+    body: { id: NEW, email: 'new@test.local', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, branchId: 3, isActive: true },
   });
 });
 
@@ -133,3 +134,4 @@ test('an update without isActive leaves the ban alone', async () => {
   expect(deps.updateProfile).toHaveBeenCalledWith(OTHER, { role: 'admin', departmentId: null });
   expect(deps.setBan).not.toHaveBeenCalled();
 });
+

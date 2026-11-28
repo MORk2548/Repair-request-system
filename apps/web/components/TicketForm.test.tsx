@@ -106,7 +106,7 @@ test('photo upload failure keeps the ticket and shows retry button', async () =>
 
 test('picking equipment fills the location, which stays editable', async () => {
   vi.mocked(listEquipment).mockResolvedValue([
-    { id: 7, assetTag: 'AC-0001', name: 'แอร์ห้องประชุมใหญ่', installLocation: 'อาคาร A ชั้น 2', model: null, serialNo: null, monitorModel: null, monitorSerialNo: null, userName: null, departmentId: null, status: 'active' },
+    { id: 7, assetTag: 'AC-0001', name: 'แอร์ห้องประชุมใหญ่', installLocation: 'อาคาร A ชั้น 2', model: null, serialNo: null, monitorModel: null, monitorSerialNo: null, userName: null, departmentId: null, branchId: null, status: 'active' },
   ]);
   vi.mocked(createTicket).mockResolvedValue(ticket);
   const user = setup();
@@ -135,4 +135,35 @@ test('a sixth photo is refused with a Thai message', async () => {
   await user.upload(input, png('6.png'));
   expect(screen.getByText('แนบรูปได้ไม่เกิน 5 รูป')).toBeTruthy();
   expect(screen.getAllByRole('button', { name: /^ลบรูป/ })).toHaveLength(5);
+});
+
+test('the branch starts at the reporter branch, follows picked equipment and is sent', async () => {
+  vi.mocked(createTicket).mockResolvedValue(ticket);
+  vi.mocked(listEquipment).mockResolvedValue([
+    { id: 9, assetTag: 'AC-0009', name: 'แอร์', installLocation: 'ห้อง 9', branchId: 2 } as Awaited<ReturnType<typeof listEquipment>>[number],
+  ]);
+  const branches = [
+    { id: 1, name: 'สำนักงานใหญ่', isActive: true },
+    { id: 2, name: 'สาขา 2', isActive: true },
+  ];
+  const user = userEvent.setup();
+  render(<TicketForm categories={categories} branches={branches} defaultBranchId={1} />);
+  expect((screen.getByLabelText('สาขา') as HTMLSelectElement).value).toBe('1');
+  await user.type(screen.getByLabelText('อุปกรณ์ (ไม่บังคับ)'), 'AC');
+  await user.click(await screen.findByRole('button', { name: /AC-0009/ }));
+  expect((screen.getByLabelText('สาขา') as HTMLSelectElement).value).toBe('2');
+  await fill(user);
+  await user.click(submitButton());
+  await waitFor(() => expect(createTicket).toHaveBeenCalled());
+  expect(vi.mocked(createTicket).mock.calls[0]![1]).toMatchObject({ branchId: 2, equipmentId: 9 });
+});
+
+test('without branches the form shows no branch field and sends no branch', async () => {
+  vi.mocked(createTicket).mockResolvedValue(ticket);
+  const user = setup();
+  expect(screen.queryByLabelText('สาขา')).toBeNull();
+  await fill(user);
+  await user.click(submitButton());
+  await waitFor(() => expect(createTicket).toHaveBeenCalled());
+  expect(vi.mocked(createTicket).mock.calls[0]![1].branchId).toBeNull();
 });

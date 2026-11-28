@@ -27,6 +27,7 @@ const detail = (over: Partial<TicketDetail> = {}): TicketDetail => ({
   description: 'ห้องประชุม 2 แอร์ไม่เย็น',
   categoryId: 1,
   equipmentId: 7,
+  branchId: null,
   priority: 'urgent',
   location: 'ตึก A ชั้น 3',
   status: 'assigned',
@@ -38,6 +39,7 @@ const detail = (over: Partial<TicketDetail> = {}): TicketDetail => ({
   createdAt: '2026-11-12T03:05:00Z',
   updatedAt: '2026-11-12T04:10:00Z',
   categoryName: 'เครื่องปรับอากาศ',
+  branchName: null,
   equipment: { assetTag: 'AC-01', name: 'แอร์ ห้อง 101' },
   people: { rep: 'ณัฐวุฒิ', 'tech-1': 'กิตติพงษ์', 'tech-2': 'อรทัย', admin: 'ผู้ดูแล' },
   photos: [{ id: 1, url: 'https://example.test/p1.jpg' }],
@@ -56,7 +58,7 @@ const technicians = [
 ];
 
 async function open(ticket: TicketDetail | null, me: { id: string; role: Role }) {
-  jest.mocked(useProfile).mockReturnValue({ userId: me.id, profile: { id: me.id, displayName: me.id, role: me.role } });
+  jest.mocked(useProfile).mockReturnValue({ userId: me.id, profile: { id: me.id, displayName: me.id, role: me.role, branchId: null } });
   jest.mocked(getTicket).mockResolvedValue(ticket);
   jest.mocked(listTechnicians).mockResolvedValue(technicians);
   const user = userEvent.setup();

@@ -1,6 +1,7 @@
 import {
   categorySchema,
   createUserSchema,
+  branchSchema,
   departmentSchema,
   equipmentSchema,
   updateUserSchema,
@@ -8,14 +9,15 @@ import {
   type AdminUsersRequest,
   type CategoryInput,
   type CreateUserInput,
+  type BranchInput,
   type DepartmentInput,
   type EquipmentInput,
   type UpdateUserInput,
 } from '@repair/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import type { Db } from './client';
-import { AdminError, DuplicateAssetTagError, throwDbError } from './errors';
-import { toCategory, toDepartment, toEquipment, type Category, type Department, type Equipment } from './rows';
+import { AdminError, DuplicateAssetTagError, DuplicateNameError, throwDbError } from './errors';
+import { toBranch, toCategory, toDepartment, toEquipment, type Branch, type Category, type Department, type Equipment } from './rows';
 
 const FALLBACK = 'ทำรายการไม่สำเร็จ กรุณาลองอีกครั้ง';
 
@@ -52,6 +54,18 @@ export async function saveDepartment(db: Db, { id, ...input }: WithId<Department
     .single();
   if (error) throwDbError(error);
   return toDepartment(data);
+}
+
+export async function saveBranch(db: Db, { id, ...input }: WithId<BranchInput>): Promise<Branch> {
+  const v = branchSchema.parse(input);
+  const row = { name: v.name, is_active: v.isActive };
+  const { data, error } = await (id === undefined ? db.from('branches').insert(row) : db.from('branches').update(row).eq('id', id))
+    .select()
+    .single();
+  // 23505: branch names are unique ignoring case and surrounding spaces
+  if (error?.code === '23505') throw new DuplicateNameError(error.message, { cause: error });
+  if (error) throwDbError(error);
+  return toBranch(data);
 }
 
 export async function saveCategory(db: Db, { id, ...input }: WithId<CategoryInput>): Promise<Category> {

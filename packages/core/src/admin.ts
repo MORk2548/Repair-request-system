@@ -6,6 +6,7 @@ export const EQUIPMENT_STATUSES = ['active', 'under_repair', 'retired'] as const
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];
 
 const departmentId = z.int().positive().nullable();
+const branchId = z.int().positive().nullable();
 const displayName = requiredText('ชื่อ', 1, 100);
 const optionalText = (label: string, max: number) =>
   z
@@ -20,6 +21,7 @@ export const createUserSchema = z.object({
   displayName,
   role: z.enum(ROLES, 'กรุณาเลือกบทบาท'),
   departmentId,
+  branchId: branchId.default(null),
 });
 export type CreateUserInput = z.output<typeof createUserSchema>;
 
@@ -29,6 +31,7 @@ export const updateUserSchema = z.object({
   displayName: displayName.optional(),
   role: z.enum(ROLES, 'กรุณาเลือกบทบาท').optional(),
   departmentId: departmentId.optional(),
+  branchId: branchId.optional(),
   isActive: z.boolean().optional(),
 });
 export type UpdateUserInput = z.output<typeof updateUserSchema>;
@@ -47,6 +50,7 @@ export type AdminUser = {
   displayName: string;
   role: Role;
   departmentId: number | null;
+  branchId: number | null;
   isActive: boolean;
 };
 
@@ -55,6 +59,12 @@ export const departmentSchema = z.object({
   isActive: z.boolean(),
 });
 export type DepartmentInput = z.output<typeof departmentSchema>;
+
+export const branchSchema = z.object({
+  name: requiredText('ชื่อสาขา', 1, 80),
+  isActive: z.boolean(),
+});
+export type BranchInput = z.output<typeof branchSchema>;
 
 export const categorySchema = z.object({
   name: requiredText('ชื่อหมวด', 1, 100),
