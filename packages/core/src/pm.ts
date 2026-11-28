@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { requiredText } from './ticket.ts';
 
 // Preventive maintenance: a plan checks one piece of equipment every N days, weeks or months from its start date.
 // pm_due_dates() in 0020_pm_plans.sql computes the same rounds; pm.db.test.ts keeps the two equal.
@@ -66,3 +67,19 @@ export const planSchema = z.object({
   isActive: z.boolean(),
 });
 export type PlanInput = z.input<typeof planSchema>;
+
+// record_inspection() in 0021_inspections.sql allows a round this many days before it is due
+export const PM_EARLY_DAYS = 7;
+
+export const INSPECTION_ERROR_MESSAGES = {
+  invalid_due_date: 'วันที่ไม่ตรงกับรอบของแผน',
+  too_early: `บันทึกผลล่วงหน้าได้ไม่เกิน ${PM_EARLY_DAYS} วัน`,
+  incomplete_results: 'กรุณาบันทึกผลให้ครบทุกข้อ',
+  already_recorded: 'รอบนี้บันทึกผลไปแล้ว',
+} as const;
+
+// the ticket a failed inspection opens; the description is written by the database from the failed items
+export const inspectionTicketSchema = z.object({
+  title: requiredText('อาการสำหรับใบแจ้งซ่อม', 3, 100),
+  categoryId: z.int('กรุณาเลือกหมวดหมู่').positive('กรุณาเลือกหมวดหมู่'),
+});

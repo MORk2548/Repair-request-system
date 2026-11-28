@@ -550,3 +550,5 @@ td .stack { min-width: 12rem; }
 @media (max-width: 760px) { .stat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .check-items { margin: 0; padding-left: 1.25rem; }
+.choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.choice-row > span { flex: 1 1 16rem; }

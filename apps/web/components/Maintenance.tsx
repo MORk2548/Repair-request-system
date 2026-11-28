@@ -11,6 +11,7 @@ import {
   type Plan,
 } from '@repair/api';
 import { PM_UNITS, PM_UNIT_LABELS, checkTypeSchema, formatThaiDate, planSchema, type PmUnit } from '@repair/core';
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Field, fieldErrors } from './Field';
 import { toast } from './Toast';
@@ -257,7 +258,15 @@ export function PlanRow({ plan, canEdit, ...lookups }: { plan: Plan; canEdit: bo
       <td className="nowrap">
         ทุก {plan.every} {PM_UNIT_LABELS[plan.unit]}
       </td>
-      <td className="nowrap">{plan.isActive ? formatThaiDate(plan.nextDue) : '-'}</td>
+      <td className="nowrap">
+        {plan.isActive ? (
+          <Link href={`/maintenance/inspect?plan=${plan.id}&due=${plan.nextDue}`} aria-label={`บันทึกผลรอบ ${formatThaiDate(plan.nextDue)} ของ ${plan.equipmentLabel}`}>
+            {formatThaiDate(plan.nextDue)}
+          </Link>
+        ) : (
+          '-'
+        )}
+      </td>
       <td>{plan.isActive ? 'ใช้งาน' : 'พักไว้'}</td>
       <td>
         {canEdit && (

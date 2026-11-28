@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { PM_UNITS, PM_UNIT_LABELS, checkTypeSchema, planSchema, pmNextDue, pmOccurrence, pmOccurrencesBetween } from '../src/index';
+import { INSPECTION_ERROR_MESSAGES, PM_UNITS, PM_UNIT_LABELS, checkTypeSchema, inspectionTicketSchema, planSchema, pmNextDue, pmOccurrence, pmOccurrencesBetween } from '../src/index';
 
 test('monthly rounds keep the start day and use the month end when the month is shorter', () => {
   const plan = { startDate: '2026-01-31', unit: 'month' as const, every: 1 };
@@ -43,4 +43,10 @@ test('units have Thai labels and the forms check their input in Thai', () => {
   expect(first(planSchema, { ...plan, every: 0 })).toBe('ความถี่ต้องเป็นจำนวนเต็ม 1–365');
   expect(first(planSchema, { ...plan, startDate: '' })).toBe('กรุณาเลือกวันเริ่ม');
   expect(first(planSchema, { ...plan, equipmentId: null })).toBe('กรุณาเลือกอุปกรณ์');
+});
+
+test('inspection refusals and the ticket of a failed check are explained in Thai', () => {
+  expect(INSPECTION_ERROR_MESSAGES.too_early).toBe('บันทึกผลล่วงหน้าได้ไม่เกิน 7 วัน');
+  expect(inspectionTicketSchema.safeParse({ title: 'ab', categoryId: 1 }).error?.issues[0]?.message).toBe('อาการสำหรับใบแจ้งซ่อมต้องมีอย่างน้อย 3 ตัวอักษร');
+  expect(inspectionTicketSchema.safeParse({ title: 'พัดลมเสีย', categoryId: 0 }).error?.issues[0]?.message).toBe('กรุณาเลือกหมวดหมู่');
 });

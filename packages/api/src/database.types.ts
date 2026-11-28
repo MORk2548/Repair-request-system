@@ -125,6 +125,50 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"inspections": {
+                  Row: {
+                    "due_date": string,"id": number,"inspected_at": string,"inspected_by": string,"note": string | null,"plan_id": number,"result": Database["public"]['Enums']["inspection_result"],"results": NonNullable<Json>,"ticket_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "due_date": string,"id"?: never,"inspected_at"?: string,"inspected_by": string,"note"?: string | null,"plan_id": number,"result": Database["public"]['Enums']["inspection_result"],"results": NonNullable<Json>,"ticket_id"?: string | null
+                  }
+                  Update: {
+                    "due_date"?: string,"id"?: never,"inspected_at"?: string,"inspected_by"?: string,"note"?: string | null,"plan_id"?: number,"result"?: Database["public"]['Enums']["inspection_result"],"results"?: NonNullable<Json>,"ticket_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inspections_inspected_by_fkey"
+      columns: ["inspected_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspections_inspected_by_fkey"
+      columns: ["inspected_by"]
+isOneToOne: false
+      referencedRelation: "technician_options"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspections_inspected_by_fkey"
+      columns: ["inspected_by"]
+isOneToOne: false
+      referencedRelation: "ticket_people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspections_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspections_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"maintenance_plans": {
                   Row: {
                     "assignee_id": string,"check_type_id": number,"created_at": string,"equipment_id": number,"every": number,"id": number,"is_active": boolean,"note": string | null,"start_date": string,"unit": Database["public"]['Enums']["pm_unit"],"updated_at": string
@@ -611,6 +655,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"record_inspection":
+{ Args: { "p_due_date": string,"p_note": string,"p_plan_id": number,"p_results": (boolean)[],"p_ticket": Json }; Returns: Json
+                           },
 "request_photo_purge":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -654,7 +701,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","intake_channel": "self"|"phone"|"walk_in"|"email","pm_unit": "day"|"week"|"month","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
+            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","inspection_result": "pass"|"fail","intake_channel": "self"|"phone"|"walk_in"|"email","pm_unit": "day"|"week"|"month","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -774,7 +821,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"intake_channel": ["self", "phone", "walk_in", "email"],"pm_unit": ["day", "week", "month"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
+            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"inspection_result": ["pass", "fail"],"intake_channel": ["self", "phone", "walk_in", "email"],"pm_unit": ["day", "week", "month"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
           }
         }
 } as const

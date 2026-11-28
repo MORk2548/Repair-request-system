@@ -964,12 +964,12 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 ### Task 26: บันทึกผลตรวจ PM (เว็บ)
 
-**Data shape:** `inspections(id, plan_id, due_date date, results jsonb [{item, ok}], result enum pass|fail, note ≤500, inspected_by, inspected_at, ticket_id null)` unique `(plan_id, due_date)` RPC `record_inspection(p_plan_id, p_due_date, p_results bool[], p_note, p_ticket jsonb null)`: ผู้รับผิดชอบแผนหรือ admin, `due_date` ต้องตรงรอบของแผน, ล่วงหน้าไม่เกิน 7 วัน (`PM_EARLY_DAYS`), ผลครบทุกข้อ, รอบละครั้ง (`already_recorded`), ถ้า fail และส่ง `p_ticket` (หัวข้อ, หมวด) สร้างใบแจ้งซ่อมผูกอุปกรณ์ สถานที่และสาขาตามอุปกรณ์ รายละเอียดคือรายการที่ไม่ผ่าน event `created` detail "สร้างจากผลตรวจ PM" ข้อความ error ทุกตัวเพิ่มใน `errors.ts`
+**Data shape:** `inspections(id, plan_id, due_date date, results jsonb [{item, ok}], result enum pass|fail, note ≤500, inspected_by, inspected_at, ticket_id null)` unique `(plan_id, due_date)` RPC `record_inspection(p_plan_id, p_due_date, p_results bool[], p_note, p_ticket jsonb null)`: ผู้รับผิดชอบแผนหรือ admin, `due_date` ต้องตรงรอบของแผน, ล่วงหน้าไม่เกิน 7 วัน (`PM_EARLY_DAYS`), ผลครบทุกข้อ, รอบละครั้ง (`already_recorded`), ถ้า fail และส่ง `p_ticket` (หัวข้อ, หมวด) สร้างใบแจ้งซ่อมผูกอุปกรณ์ สถานที่และสาขาตามอุปกรณ์ รายละเอียดคือ "ผลตรวจ PM <ประเภท> รอบ <วันที่> ไม่ผ่าน:" ตามด้วยรายการที่ไม่ผ่านและหมายเหตุ (ผู้แจ้งคือผู้บันทึกผล) ข้อความ error ทุกตัวเพิ่มใน `errors.ts`
 
 หน้า `/maintenance/inspect?plan=&due=` (เปิดจากปฏิทิน Task 27 และจากตารางแผน) ติ๊กผลรายข้อ, ถ้ามีข้อไม่ผ่านมีตัวเลือก "เปิดใบแจ้งซ่อม" รอบที่บันทึกแล้วแสดงผลรายข้อ ผู้บันทึก และเลขใบ
 
-- [ ] **Step 1: เทสต์** pgTAP (วันไม่ตรงรอบ, ล่วงหน้า 8 วัน, ซ้ำ, ช่างคนอื่น, fail+ticket), api, component
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: record PM inspections`
+- [x] **Step 1: เทสต์** pgTAP (วันไม่ตรงรอบ, ล่วงหน้า 8 วัน, ซ้ำ, ช่างคนอื่น, fail+ticket), api, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: record PM inspections`
 
 ---
 
