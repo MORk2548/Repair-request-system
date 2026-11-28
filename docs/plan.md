@@ -894,6 +894,8 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 - [ ] **Step 1: เทสต์** pgTAP (ไม่ใช่ admin ถูกปฏิเสธ, ผู้แจ้งปิดใช้งาน, ผู้แจ้งเห็นใบ, event detail), notify recipients, api `createTicketOnBehalf`, component
 - [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: open a ticket on behalf of a reporter`
+  - ทำแล้ว (WIP commit): migration `0014_on_behalf.sql` + pgTAP ผ่าน, core `intake.ts` + ข้อความถึงผู้แจ้งใน `notify.ts`/`email.ts` + ฟังก์ชันแจ้งเตือน (เทสต์ผ่าน), api `createTicketOnBehalf` และ `packages/api/test/onBehalf.test.ts` (ยังไม่ได้รัน)
+  - เหลือ: รัน `corepack pnpm gen:types` และ api test, หน้าเว็บ `/tickets/new` ของ admin (เลือกผู้แจ้ง + ช่องทาง), timeline แสดง `intakeNote`, แอปมือถือ, AGENTS.md
 
 ---
 

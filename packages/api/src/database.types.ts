@@ -299,14 +299,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "assignee_id": string | null,"branch_id": number | null,"category_id": number,"client_request_id": string,"created_at": string,"description": string,"equipment_id": number | null,"id": string,"location": string,"priority": Database["public"]['Enums']["ticket_priority"],"reporter_id": string,"resolution": string | null,"resolved_at": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"branch_id": number | null,"category_id": number,"client_request_id": string,"created_at": string,"description": string,"equipment_id": number | null,"id": string,"intake_channel": Database["public"]['Enums']["intake_channel"],"location": string,"priority": Database["public"]['Enums']["ticket_priority"],"reporter_id": string,"resolution": string | null,"resolved_at": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id": number,"client_request_id": string,"created_at"?: string,"description": string,"equipment_id"?: number | null,"id"?: string,"location": string,"priority"?: Database["public"]['Enums']["ticket_priority"],"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id": number,"client_request_id": string,"created_at"?: string,"description": string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location": string,"priority"?: Database["public"]['Enums']["ticket_priority"],"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id"?: number,"client_request_id"?: string,"created_at"?: string,"description"?: string,"equipment_id"?: number | null,"id"?: string,"location"?: string,"priority"?: Database["public"]['Enums']["ticket_priority"],"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id"?: number,"client_request_id"?: string,"created_at"?: string,"description"?: string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location"?: string,"priority"?: Database["public"]['Enums']["ticket_priority"],"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no"?: string,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -440,6 +440,34 @@ isOneToOne: false
 "claim_push_token":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"create_ticket_on_behalf":
+{ Args: { "p_channel": Database["public"]['Enums']["intake_channel"],"p_input": Json,"p_reporter_id": string }; Returns: {
+              "assignee_id": string | null,
+"branch_id": number | null,
+"category_id": number,
+"client_request_id": string,
+"created_at": string,
+"description": string,
+"equipment_id": number | null,
+"id": string,
+"intake_channel": Database["public"]['Enums']["intake_channel"],
+"location": string,
+"priority": Database["public"]['Enums']["ticket_priority"],
+"reporter_id": string,
+"resolution": string | null,
+"resolved_at": string | null,
+"status": Database["public"]['Enums']["ticket_status"],
+"ticket_no": string,
+"title": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tickets"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "current_app_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
@@ -470,6 +498,7 @@ isOneToOne: false
 "description": string,
 "equipment_id": number | null,
 "id": string,
+"intake_channel": Database["public"]['Enums']["intake_channel"],
 "location": string,
 "priority": Database["public"]['Enums']["ticket_priority"],
 "reporter_id": string,
@@ -509,6 +538,7 @@ isOneToOne: false
 "description": string,
 "equipment_id": number | null,
 "id": string,
+"intake_channel": Database["public"]['Enums']["intake_channel"],
 "location": string,
 "priority": Database["public"]['Enums']["ticket_priority"],
 "reporter_id": string,
@@ -528,7 +558,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
+            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired","intake_channel": "self"|"phone"|"walk_in"|"email","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -648,7 +678,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
+            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired"],"intake_channel": ["self", "phone", "walk_in", "email"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
           }
         }
 } as const

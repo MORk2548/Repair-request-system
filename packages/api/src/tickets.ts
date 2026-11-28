@@ -1,4 +1,13 @@
-import { createTicketSchema, overdueCutoff, resolutionSchema, type CreateTicketInput, type Ticket, type TicketStatus } from '@repair/core';
+import {
+  createTicketSchema,
+  onBehalfSchema,
+  overdueCutoff,
+  resolutionSchema,
+  type CreateTicketInput,
+  type OnBehalfInput,
+  type Ticket,
+  type TicketStatus,
+} from '@repair/core';
 import type { Db } from './client';
 import type { TablesInsert } from './database.types';
 import { throwDbError } from './errors';
@@ -31,6 +40,28 @@ export async function createTicket(db: Db, raw: CreateTicketInput): Promise<Tick
   if (error) throwDbError(error);
   const { data, error: selectError } = await db.from('tickets').select().eq('client_request_id', input.clientRequestId).single();
   if (selectError) throwDbError(selectError);
+  return toTicket(data);
+}
+
+// an admin records a ticket that reached them by phone, in person or by email; it belongs to the reporter
+export async function createTicketOnBehalf(db: Db, who: OnBehalfInput, raw: CreateTicketInput): Promise<Ticket> {
+  const { reporterId, channel } = onBehalfSchema.parse(who);
+  const input = createTicketSchema.parse(raw);
+  const { data, error } = await db.rpc('create_ticket_on_behalf', {
+    p_reporter_id: reporterId,
+    p_channel: channel,
+    p_input: {
+      client_request_id: input.clientRequestId,
+      title: input.title,
+      description: input.description,
+      location: input.location,
+      category_id: input.categoryId,
+      priority: input.priority,
+      equipment_id: input.equipmentId,
+      branch_id: input.branchId,
+    },
+  });
+  if (error) throwDbError(error);
   return toTicket(data);
 }
 

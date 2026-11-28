@@ -1,5 +1,5 @@
 import { STATUS_LABELS } from './display.ts';
-import { messageFor } from './notify.ts';
+import { messageFor, type Audience } from './notify.ts';
 import type { TicketStatus } from './status.ts';
 
 export type Email = { subject: string; text: string; html: string };
@@ -11,8 +11,13 @@ export const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => EN
 const FOOTER = 'อีเมลนี้ส่งอัตโนมัติ กรุณาอย่าตอบกลับ';
 
 // takes only id, number and title so a description, photo or comment can never reach an email
-export function buildEmail(toStatus: TicketStatus, t: { id: string; ticketNo: string; title: string }, baseUrl: string): Email {
-  const m = messageFor(toStatus, t.ticketNo);
+export function buildEmail(
+  toStatus: TicketStatus,
+  t: { id: string; ticketNo: string; title: string },
+  baseUrl: string,
+  audience: Audience = 'staff',
+): Email {
+  const m = messageFor(toStatus, t.ticketNo, audience);
   const link = `${baseUrl.replace(/\/+$/, '')}/tickets/${encodeURIComponent(t.id)}`;
   const status = STATUS_LABELS[toStatus];
   const text = [m.body, '', `เลขใบ: ${t.ticketNo}`, `หัวข้อ: ${t.title}`, `สถานะ: ${status}`, '', `ดูใบแจ้งซ่อม: ${link}`, '', FOOTER].join('\n');

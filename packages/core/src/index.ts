@@ -9,3 +9,4 @@ export * from './email.ts';
 export * from './theme.ts';
 export * from './password.ts';
 export * from './overdue.ts';
+export * from './intake.ts';

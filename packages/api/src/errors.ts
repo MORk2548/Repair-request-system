@@ -38,6 +38,9 @@ export class BranchInUseError extends Error {
 export class DuplicateNameError extends Error {
   name = 'DuplicateNameError';
 }
+export class ReporterInactiveError extends Error {
+  name = 'ReporterInactiveError';
+}
 export class WrongPasswordError extends Error {
   name = 'WrongPasswordError';
 }
@@ -68,6 +71,7 @@ const DB_ERRORS = {
   invalid_range: InvalidRangeError,
   not_found: NotFoundError,
   branch_in_use: BranchInUseError,
+  reporter_inactive: ReporterInactiveError,
 } as const;
 
 export function throwDbError(error: { message: string }): never {

@@ -13,7 +13,8 @@ const inBranch = (t: TicketPeople, s: Staff) => (id: string) => {
 };
 
 const RECIPIENTS: Readonly<Record<TicketStatus, (t: TicketPeople, s: Staff) => (string | null)[]>> = {
-  new: (t, s) => [...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)),
+  // the reporter is the actor of their own ticket and drops out; a ticket an admin opened for them reaches them
+  new: (t, s) => [...[...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)), t.reporterId],
   assigned: (t) => [t.assigneeId, t.reporterId],
   in_progress: (t) => [t.reporterId, t.assigneeId],
   done: (t, s) => [t.reporterId, ...s.adminIds],
@@ -37,10 +38,17 @@ const MESSAGES: Readonly<Record<TicketStatus, NotifyMessage>> = {
   cancelled: { title: 'ยกเลิกใบแจ้ง', body: 'ใบแจ้งซ่อมนี้ถูกยกเลิกแล้ว' },
 };
 
-export const messageFor = (toStatus: TicketStatus, ticketNo: string): NotifyMessage => ({
-  title: `${MESSAGES[toStatus].title} ${ticketNo}`,
-  body: MESSAGES[toStatus].body,
-});
+// what a reporter reads instead, where it differs from the staff message
+const REPORTER_MESSAGES: Readonly<Partial<Record<TicketStatus, NotifyMessage>>> = {
+  new: { title: 'เปิดงานแจ้งซ่อมให้คุณแล้ว', body: 'เจ้าหน้าที่เปิดใบแจ้งซ่อมแทนคุณแล้ว ติดตามสถานะได้ในระบบ' },
+};
+
+export type Audience = 'staff' | 'reporter';
+
+export const messageFor = (toStatus: TicketStatus, ticketNo: string, audience: Audience = 'staff'): NotifyMessage => {
+  const m = (audience === 'reporter' && REPORTER_MESSAGES[toStatus]) || MESSAGES[toStatus];
+  return { title: `${m.title} ${ticketNo}`, body: m.body };
+};
 
 // the body notify_ticket_event() (0007_notify.sql) posts for each ticket_events row
 export const ticketEventPayloadSchema = z.object({

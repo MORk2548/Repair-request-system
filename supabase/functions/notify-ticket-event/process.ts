@@ -1,5 +1,5 @@
 import { buildEmail, type Email } from '../../../packages/core/src/email.ts';
-import { messageFor, recipientsFor, ticketEventPayloadSchema, type Staff } from '../../../packages/core/src/notify.ts';
+import { messageFor, recipientsFor, ticketEventPayloadSchema, type Audience, type Staff } from '../../../packages/core/src/notify.ts';
 import type { TicketStatus } from '../../../packages/core/src/status.ts';
 
 export type PushMessage = { title: string; body: string; ticketId: string };
@@ -72,13 +72,23 @@ export async function processEvent(e: TicketEvent, deps: Deps): Promise<Counts> 
   const ticket = await deps.loadTicket(e.ticketId);
   if (!ticket) return counts;
   const staff = await deps.listStaffIds();
-  const push = { ...messageFor(e.toStatus, ticket.ticketNo), ticketId: ticket.id };
-  const mail = buildEmail(e.toStatus, ticket, deps.webBaseUrl);
+  // the reporter may read a different message than staff (a ticket an admin opened for them)
+  const messages = (audience: Audience) => ({
+    push: { ...messageFor(e.toStatus, ticket.ticketNo, audience), ticketId: ticket.id },
+    mail: buildEmail(e.toStatus, ticket, deps.webBaseUrl, audience),
+  });
+  const forStaff = messages('staff');
+  const forReporter = messages('reporter');
   const recipients = recipientsFor(e, e, staff);
   // the inbox row is independent of push and email: a failure here must not stop them, and the other way round
   const [inbox, results] = await Promise.all([
     recipients.length === 0 ? 'skipped' : attempt(() => deps.saveInbox(e.id, recipients), `inbox for event ${e.id}`),
-    Promise.allSettled(recipients.map((id) => notifyRecipient(e.id, id, push, mail, deps))),
+    Promise.allSettled(
+      recipients.map((id) => {
+        const m = id === e.reporterId ? forReporter : forStaff;
+        return notifyRecipient(e.id, id, m.push, m.mail, deps);
+      }),
+    ),
   ] as const);
   if (inbox !== 'skipped') counts.inbox[inbox] = recipients.length;
   for (const r of results) {

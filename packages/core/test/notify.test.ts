@@ -7,7 +7,7 @@ const to = (toStatus: (typeof TICKET_STATUSES)[number], actorId: string | null, 
   recipientsFor({ toStatus, actorId }, t, s).sort();
 
 test('new ticket notifies all admins and technicians except the actor', () =>
-  expect(recipientsFor({ toStatus: 'new', actorId: 'a1' }, { reporterId: 'r1', assigneeId: null }, { adminIds: ['a1', 'a2'], technicianIds: ['t1'] }).sort()).toEqual(['a2', 't1']));
+  expect(recipientsFor({ toStatus: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null }, { adminIds: ['a1', 'a2'], technicianIds: ['t1'] }).sort()).toEqual(['a1', 'a2', 't1']));
 
 test('assigned notifies technician and reporter', () =>
   expect(recipientsFor({ toStatus: 'assigned', actorId: 'a1' }, { reporterId: 'r1', assigneeId: 't1' }, { adminIds: ['a1'], technicianIds: ['t1', 't2'] }).sort()).toEqual(['r1', 't1']));
@@ -37,7 +37,7 @@ test('actor never notified of own action', () => {
 
 test('a null actor removes nobody and a null assignee is dropped', () => {
   expect(to('closed', null, { reporterId: 'r1', assigneeId: null })).toEqual(['a1', 'a2']);
-  expect(to('new', null)).toEqual(['a1', 'a2', 't1', 't2']);
+  expect(to('new', null)).toEqual(['a1', 'a2', 'r1', 't1', 't2']);
 });
 
 test('every status has a Thai message that names the ticket', () => {
