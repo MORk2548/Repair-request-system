@@ -208,3 +208,16 @@ test('"เสร็จงาน" refuses a bad cost and sends a good one', async
   await user.press(screen.getByRole('button', { name: 'ยืนยัน' }));
   expect(transitionTicket).toHaveBeenCalledWith({}, expect.objectContaining({ to: 'done', cost: 850 }));
 });
+
+test('"ขอแก้ไขใหม่" needs the symptom that is still there', async () => {
+  const user = await open(detail({ status: 'done', resolvedAt: '2026-11-20T03:00:00Z' }), { id: 'rep', role: 'reporter' });
+  expect(screen.getByText('27/11/2569 10:00')).toBeTruthy();
+  await user.press(screen.getByRole('button', { name: 'ขอแก้ไขใหม่' }));
+  await user.press(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(await screen.findByText('กรุณากรอกอาการที่ยังพบ')).toBeTruthy();
+  expect(transitionTicket).not.toHaveBeenCalled();
+  jest.mocked(transitionTicket).mockResolvedValue(detail({ status: 'in_progress' }));
+  await user.type(screen.getByLabelText('อาการที่ยังพบ'), 'ยังไม่เย็น');
+  await user.press(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 't-1', expectedVersion: 3, to: 'in_progress', reason: 'ยังไม่เย็น' });
+});

@@ -1,5 +1,5 @@
 import { listTickets, type Profile } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, TICKET_STATUSES, formatThaiDateTime, overdueLabel, type Ticket, type TicketStatus } from '@repair/core';
+import { CONFIRM_DAYS, PRIORITY_LABELS, STATUS_LABELS, TICKET_STATUSES, formatThaiDateTime, overdueLabel, type Ticket, type TicketStatus } from '@repair/core';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
@@ -71,6 +71,9 @@ function TicketList({ me }: { me: Profile }) {
   // a page that arrives after the filter changed belongs to the old list
   const generation = useRef(0);
 
+  // a reporter's list holds only their own tickets, so done ones there wait for their answer
+  const waiting = me.role === 'reporter' ? items.filter((t) => t.status === 'done').length : 0;
+
   const filter = useMemo(() => {
     if (me.role === 'technician') return view === 'queue' ? { status: 'new' as const } : { assigneeId: me.id };
     if (me.role !== 'admin' || status === 'all') return {};
@@ -128,6 +131,12 @@ function TicketList({ me }: { me: Profile }) {
         {me.role === 'technician' ? <Choices label="มุมมอง" options={VIEWS} value={view} onChange={setView} /> : null}
         {me.role === 'admin' ? <Choices label="สถานะ" options={STATUS_FILTERS} value={status} onChange={setStatus} /> : null}
         {failed ? <Alert>โหลดรายการไม่สำเร็จ ดึงลงเพื่อลองอีกครั้ง</Alert> : null}
+        {waiting > 0 ? (
+          <View style={styles.notice} accessibilityRole="summary">
+            <Text style={[styles.label, { color: colors.text }]}>มี {waiting} ใบรอยืนยันผลการซ่อม</Text>
+            <Text style={styles.hint}>ตรวจผลแล้วกด "ปิดงาน" หรือ "ขอแก้ไขใหม่" ภายใน {CONFIRM_DAYS} วัน หากไม่กด ระบบจะปิดงานให้อัตโนมัติ</Text>
+          </View>
+        ) : null}
       </View>
       <FlatList
         testID="ticket-list"

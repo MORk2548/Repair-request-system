@@ -1,13 +1,13 @@
 'use client';
 
 import { ForbiddenTransitionError, VersionConflictError, attachPhoto, reassignTicket, transitionTicket, type Db, type Technician } from '@repair/api';
-import { MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_MIME_TYPES, costSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
+import { MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_MIME_TYPES, costSchema, reopenReasonSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { createBrowserDb } from '../lib/supabase-browser';
 
-type Panel = { kind: 'idle' } | { kind: 'assign' } | { kind: 'done' } | { kind: 'reassign' } | { kind: 'cancel' } | { kind: 'conflict' };
-type Field = 'assignee' | 'resolution' | 'reason' | 'cost' | 'afterPhotos';
+type Panel = { kind: 'idle' } | { kind: 'assign' } | { kind: 'done' } | { kind: 'reopen' } | { kind: 'reassign' } | { kind: 'cancel' } | { kind: 'conflict' };
+type Field = 'assignee' | 'resolution' | 'reason' | 'cost' | 'afterPhotos' | 'symptom';
 const photoTypes: readonly string[] = PHOTO_MIME_TYPES;
 
 const idle: Panel = { kind: 'idle' };
@@ -31,6 +31,7 @@ export function StatusActions({
   const [resolution, setResolution] = useState('');
   const [reason, setReason] = useState('');
   const [cost, setCost] = useState('');
+  const [symptom, setSymptom] = useState('');
   const [afterPhotos, setAfterPhotos] = useState<File[]>([]);
 
   const base = { ticketId: ticket.id, expectedVersion: ticket.version };
@@ -65,6 +66,7 @@ export function StatusActions({
     if (a.kind === 'reassign') return open({ kind: 'reassign' });
     if (a.needs === 'assignee') return open({ kind: 'assign' });
     if (a.needs === 'resolution') return open({ kind: 'done' });
+    if (a.needs === 'reason') return open({ kind: 'reopen' });
     if (a.to === 'cancelled') return open({ kind: 'cancel' });
     void run((db) => transitionTicket(db, { ...base, to: a.to }));
   }
@@ -79,6 +81,8 @@ export function StatusActions({
     if (panel.kind === 'reassign' && reason.trim() === '') found.reason = 'กรุณากรอกเหตุผล';
     const parsedResolution = resolutionSchema.safeParse(resolution);
     const parsedCost = costSchema.safeParse(cost);
+    const parsedSymptom = reopenReasonSchema.safeParse(symptom);
+    if (panel.kind === 'reopen' && !parsedSymptom.success) found.symptom = parsedSymptom.error.issues[0]!.message;
     if (panel.kind === 'done') {
       if (!parsedResolution.success) found.resolution = parsedResolution.error.issues[0]!.message;
       if (!parsedCost.success) found.cost = parsedCost.error.issues[0]!.message;
@@ -101,6 +105,7 @@ export function StatusActions({
         await transitionTicket(db, { ...base, to: 'done', resolution: parsedResolution.data!, cost: parsedCost.data ?? null });
       });
     }
+    if (panel.kind === 'reopen') void run((db) => transitionTicket(db, { ...base, to: 'in_progress', reason: parsedSymptom.data! }));
     if (panel.kind === 'reassign') {
       // a technician who hands the ticket over can no longer see it, so refreshing would land on the not-found page
       const after = user.role === 'technician' ? () => router.push('/tickets') : undefined;
@@ -195,6 +200,13 @@ export function StatusActions({
                 {fieldError('reason')}
               </div>
             </>
+          )}
+          {panel.kind === 'reopen' && (
+            <div className="field">
+              <label htmlFor="symptom">อาการที่ยังพบ</label>
+              <textarea id="symptom" rows={3} value={symptom} onChange={(e) => setSymptom(e.target.value)} {...describe('symptom')} />
+              {fieldError('symptom')}
+            </div>
           )}
           {panel.kind === 'done' && (
             <div className="field">

@@ -1,6 +1,7 @@
 import { listTickets } from '@repair/api';
 import { STATUS_LABELS, TICKET_STATUSES, compareOpenFirst, type TicketStatus } from '@repair/core';
 import Link from 'next/link';
+import { AwaitingConfirmation } from '../../../components/AwaitingConfirmation';
 import { TicketTable } from '../../../components/TicketTable';
 import { getSession } from '../../../lib/session';
 
@@ -31,7 +32,11 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const status = role === 'admin' && TICKET_STATUSES.includes(rawStatus as TicketStatus) ? (rawStatus as TicketStatus) : undefined;
   const filter =
     tab === 'queue' ? { status: 'new' as const } : tab === 'mine' ? { assigneeId: user.id } : overdue ? { overdue } : status ? { status } : {};
-  const page = await listTickets(db, { ...filter, ...(cursor ? { cursor } : {}) });
+  const [page, done] = await Promise.all([
+    listTickets(db, { ...filter, ...(cursor ? { cursor } : {}) }),
+    // RLS gives a reporter only their own tickets
+    role === 'reporter' ? listTickets(db, { status: 'done', limit: 50 }) : null,
+  ]);
   const { nextCursor } = page;
   const now = new Date();
   // a technician works through open tickets first; ordering applies within the page, paging stays newest first
@@ -46,6 +51,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         <h1>{head.title}</h1>
         <p>{head.intro}</p>
       </header>
+      {done && <AwaitingConfirmation items={done.items} />}
       {tab && (
         <nav className="admin-tabs" aria-label="มุมมองใบแจ้งซ่อม">
           {TABS.map((t) => (

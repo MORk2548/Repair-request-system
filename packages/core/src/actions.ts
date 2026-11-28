@@ -2,7 +2,7 @@ import { canReassign, nextStatuses, type Role, type TicketStatus } from './statu
 import type { Ticket } from './ticket.ts';
 
 export type TicketAction =
-  | { kind: 'transition'; to: TicketStatus; label: string; needs?: 'assignee' | 'resolution' }
+  | { kind: 'transition'; to: TicketStatus; label: string; needs?: 'assignee' | 'resolution' | 'reason' }
   | { kind: 'take'; label: 'รับงาน' }
   | { kind: 'reassign'; label: 'ส่งต่อช่างคนอื่น' };
 
@@ -15,7 +15,7 @@ const TRANSITION_BUTTONS: Partial<Record<`${TicketStatus}>${TicketStatus}`, Pick
   'assigned>cancelled': { label: 'ยกเลิกใบแจ้ง' },
   'in_progress>done': { label: 'เสร็จงาน', needs: 'resolution' },
   'done>closed': { label: 'ปิดงาน' },
-  'done>in_progress': { label: 'ขอแก้ไขใหม่' },
+  'done>in_progress': { label: 'ขอแก้ไขใหม่', needs: 'reason' },
 };
 
 // mirrors the ownership checks in transition_ticket() and reassign_ticket(); the database still decides

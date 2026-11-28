@@ -1,5 +1,5 @@
 import { getTicket, listTechnicians, type Technician, type TicketDetail } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, confirmDeadline, eventLabel, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -126,6 +126,9 @@ export default function TicketScreen() {
             <Detail label="อัปเดตล่าสุด">{formatThaiDateTime(ticket.updatedAt)}</Detail>
             {ticket.resolvedAt ? <Detail label="วันที่แก้ไขเสร็จ">{formatThaiDateTime(ticket.resolvedAt)}</Detail> : null}
             {ticket.repairCost !== null ? <Detail label="ค่าใช้จ่าย">{formatBaht(ticket.repairCost)}</Detail> : null}
+            {ticket.status === 'done' && ticket.resolvedAt ? (
+              <Detail label="ยืนยันผลได้ถึง">{formatThaiDateTime(confirmDeadline(ticket.resolvedAt))}</Detail>
+            ) : null}
           </View>
 
           <Section title="รายละเอียด">
@@ -169,6 +172,10 @@ export default function TicketScreen() {
                 {e.action === 'created' && intakeNote(e.detail, name(e.actorId)) ? (
                   <Text style={{ color: colors.text }}>{intakeNote(e.detail, name(e.actorId))}</Text>
                 ) : null}
+                {e.action === 'status' && e.fromStatus === 'done' && e.toStatus === 'in_progress' && e.detail ? (
+                  <Text style={{ color: colors.text }}>อาการที่ยังพบ: {e.detail}</Text>
+                ) : null}
+                {e.action === 'status' && autoCloseNote(e.detail) ? <Text style={{ color: colors.text }}>{autoCloseNote(e.detail)}</Text> : null}
                 {e.action === 'reassigned' && e.detail ? <Text style={{ color: colors.text }}>เหตุผล: {e.detail}</Text> : null}
                 {e.action === 'status' && e.toStatus === 'done' && e.detail ? <Text style={{ color: colors.text }}>วิธีแก้ไข: {e.detail}</Text> : null}
               </View>

@@ -185,7 +185,7 @@ test('ForbiddenTransitionError shows "คุณไม่มีสิทธิ์
 test('any other failure shows the generic retry message', async () => {
   vi.mocked(transitionTicket).mockRejectedValue(new TypeError('Failed to fetch'));
   const user = setup(ticket('done', 'tech-1'), 'reporter');
-  await user.click(screen.getByRole('button', { name: 'ขอแก้ไขใหม่' }));
+  await user.click(screen.getByRole('button', { name: 'ปิดงาน' }));
   expect((await screen.findByRole('alert')).textContent).toBe('ทำรายการไม่สำเร็จ กรุณาลองอีกครั้ง');
 });
 
@@ -208,4 +208,16 @@ test('"เสร็จงาน" uploads after-repair photos first and sends the
   expect(attachPhoto).toHaveBeenCalledWith({}, 'ticket-1', expect.objectContaining({ name: 'after.png', mime: 'image/png' }), 'after');
   expect(vi.mocked(attachPhoto).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(transitionTicket).mock.invocationCallOrder[0]!);
   expect(vi.mocked(transitionTicket).mock.calls[0]![1]).toMatchObject({ to: 'done', cost: 1250.5 });
+});
+
+test('"ขอแก้ไขใหม่" asks for the symptom that is still there and sends it', async () => {
+  vi.mocked(transitionTicket).mockResolvedValue(ticket('in_progress', 'tech-1'));
+  const user = setup(ticket('done', 'tech-1'), 'reporter');
+  await user.click(screen.getByRole('button', { name: 'ขอแก้ไขใหม่' }));
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(screen.getByText('กรุณากรอกอาการที่ยังพบ')).toBeTruthy();
+  expect(transitionTicket).not.toHaveBeenCalled();
+  await user.type(screen.getByLabelText('อาการที่ยังพบ'), 'ยังไม่เย็น');
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 'ticket-1', expectedVersion: 4, to: 'in_progress', reason: 'ยังไม่เย็น' });
 });

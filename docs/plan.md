@@ -911,10 +911,10 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 ### Task 21: กรอบยืนยันผล 7 วัน
 
-ผู้แจ้งมีปุ่ม "ปิดงาน" และ "ขอแก้ไขใหม่" อยู่แล้ว (Task 4/7) งานนี้เพิ่ม: ใบ `done` ที่ไม่มีใครกดภายใน 7 วัน (`CONFIRM_DAYS` ใน core) ถูกปิดอัตโนมัติด้วย pg_cron `auto-close-done` ทุกชั่วโมง เรียก `auto_close_done_tickets()` (service role เท่านั้น) ซึ่งเขียน event `closed` ที่ `actor_id` null และ `detail` "ปิดอัตโนมัติ: ผู้แจ้งไม่ยืนยันผลภายใน 7 วัน"; "ขอแก้ไขใหม่" ต้องมีเหตุผล (ตรวจว่ามีแล้ว ถ้ายังให้เพิ่ม); หน้า `/tickets` ของผู้แจ้งมีแถบ "มี N ใบรอยืนยันผลการซ่อม" พร้อมเวลาที่เหลือ (`confirmDeadline(doneAt)`) ทั้งเว็บและแอป
+ผู้แจ้งมีปุ่ม "ปิดงาน" และ "ขอแก้ไขใหม่" อยู่แล้ว (Task 4/7) งานนี้เพิ่ม: ใบ `done` ที่ไม่มีใครกดภายใน 7 วัน (`CONFIRM_DAYS` ใน core) ถูกปิดอัตโนมัติด้วย pg_cron `auto-close-done` ทุกชั่วโมง เรียก `auto_close_done_tickets()` (service role เท่านั้น) ซึ่งเขียน event `closed` ที่ `actor_id` null และ `detail` "ปิดอัตโนมัติ: ผู้แจ้งไม่ยืนยันผลภายใน 7 วัน"; "ขอแก้ไขใหม่" ต้องมีเหตุผล (ยังไม่มี จึงเพิ่ม: `transition_ticket` ปฏิเสธ `reason_required` เมื่อไม่ส่ง `p_resolution` ตอน `done → in_progress` และเก็บเหตุผลใน detail ของ event; ช่อง "อาการที่ยังพบ"); หน้า `/tickets` ของผู้แจ้งมีแถบ "มี N ใบรอยืนยันผลการซ่อม" พร้อมเวลาที่เหลือ (`confirmDeadline(doneAt)`) ทั้งเว็บและแอป
 
-- [ ] **Step 1: เทสต์** pgTAP (ใบ done 8 วันถูกปิด, 6 วันไม่ถูก, client เรียกไม่ได้, `sync_equipment_status` ถูกเรียก), core deadline, component
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: auto-close tickets not confirmed within 7 days`
+- [x] **Step 1: เทสต์** pgTAP (ใบ done 8 วันถูกปิด, 6 วันไม่ถูก, client เรียกไม่ได้, `sync_equipment_status` ถูกเรียก), core deadline, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: auto-close tickets not confirmed within 7 days`
 
 ---
 

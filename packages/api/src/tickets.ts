@@ -2,6 +2,7 @@ import {
   createTicketSchema,
   onBehalfSchema,
   overdueCutoff,
+  reopenReasonSchema,
   resolutionSchema,
   type CreateTicketInput,
   type OnBehalfInput,
@@ -151,7 +152,16 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
 
 export async function transitionTicket(
   db: Db,
-  a: { ticketId: string; to: TicketStatus; expectedVersion: number; assigneeId?: string; resolution?: string; cost?: number | null },
+  a: {
+    ticketId: string;
+    to: TicketStatus;
+    expectedVersion: number;
+    assigneeId?: string;
+    resolution?: string;
+    cost?: number | null;
+    // why a done ticket goes back to in_progress; the RPC takes it in p_resolution
+    reason?: string;
+  },
 ): Promise<Ticket> {
   const { data, error } = await db.rpc('transition_ticket', {
     p_ticket_id: a.ticketId,
@@ -160,6 +170,7 @@ export async function transitionTicket(
     ...(a.assigneeId !== undefined && { p_assignee: a.assigneeId }),
     ...(a.resolution !== undefined && { p_resolution: resolutionSchema.parse(a.resolution) }),
     ...(a.cost != null && { p_cost: a.cost }),
+    ...(a.reason !== undefined && { p_resolution: reopenReasonSchema.parse(a.reason) }),
   });
   if (error) throwDbError(error);
   return toTicket(data);

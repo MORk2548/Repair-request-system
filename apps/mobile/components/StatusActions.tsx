@@ -1,13 +1,13 @@
 import { ForbiddenTransitionError, VersionConflictError, attachPhoto, reassignTicket, transitionTicket, type Db, type Technician } from '@repair/api';
-import { MAX_PHOTOS, costSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
+import { MAX_PHOTOS, costSchema, reopenReasonSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
 import { useRef, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { pickPhotos, preparePhoto, type PreparedPhoto } from '../lib/photos';
 import { db } from '../lib/supabase';
 import { Alert, Button, Choices, Field, useUi } from './ui';
 
-type Panel = 'idle' | 'assign' | 'done' | 'reassign' | 'cancel' | 'conflict';
-type FieldName = 'assignee' | 'resolution' | 'reason' | 'cost' | 'afterPhotos';
+type Panel = 'idle' | 'assign' | 'done' | 'reopen' | 'reassign' | 'cancel' | 'conflict';
+type FieldName = 'assignee' | 'resolution' | 'reason' | 'cost' | 'afterPhotos' | 'symptom';
 
 // the same panels and messages as the web StatusActions
 export function StatusActions({
@@ -33,6 +33,7 @@ export function StatusActions({
   const [resolution, setResolution] = useState('');
   const [reason, setReason] = useState('');
   const [cost, setCost] = useState('');
+  const [symptom, setSymptom] = useState('');
   const [afterPhotos, setAfterPhotos] = useState<PreparedPhoto[]>([]);
 
   const base = { ticketId: ticket.id, expectedVersion: ticket.version };
@@ -83,6 +84,7 @@ export function StatusActions({
     if (a.kind === 'reassign') return open('reassign');
     if (a.needs === 'assignee') return open('assign');
     if (a.needs === 'resolution') return open('done');
+    if (a.needs === 'reason') return open('reopen');
     if (a.to === 'cancelled') return open('cancel');
     void run((db) => transitionTicket(db, { ...base, to: a.to }));
   }
@@ -96,6 +98,8 @@ export function StatusActions({
     if (panel === 'done' && !parsedResolution.success) found.resolution = parsedResolution.error.issues[0]!.message;
     const parsedCost = costSchema.safeParse(cost);
     if (panel === 'done' && !parsedCost.success) found.cost = parsedCost.error.issues[0]!.message;
+    const parsedSymptom = reopenReasonSchema.safeParse(symptom);
+    if (panel === 'reopen' && !parsedSymptom.success) found.symptom = parsedSymptom.error.issues[0]!.message;
     setFieldErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -110,6 +114,7 @@ export function StatusActions({
         await transitionTicket(db, { ...base, to: 'done', resolution: parsedResolution.data, cost: parsedCost.data });
       });
     }
+    if (panel === 'reopen' && parsedSymptom.success) void run((db) => transitionTicket(db, { ...base, to: 'in_progress', reason: parsedSymptom.data }));
     // a technician who hands the ticket over can no longer see it
     if (panel === 'reassign' && assignee) {
       void run((db) => reassignTicket(db, { ...base, assigneeId: assignee, reason: reason.trim() }), user.role === 'technician' ? onLeave : onChanged);
@@ -160,6 +165,9 @@ export function StatusActions({
               )}
               <Field label="เหตุผล" value={reason} onChangeText={setReason} error={fieldErrors.reason} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
             </>
+          )}
+          {panel === 'reopen' && (
+            <Field label="อาการที่ยังพบ" value={symptom} onChangeText={setSymptom} error={fieldErrors.symptom} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
           )}
           {panel === 'done' && (
             <>
