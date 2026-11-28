@@ -1,5 +1,15 @@
-import { listBranches, listCategories, listEquipment, type Branch, type Category, type Equipment } from '@repair/api';
-import { MAX_PHOTOS, PRIORITIES, PRIORITY_LABELS, createTicketSchema, type Priority } from '@repair/core';
+import { adminListUsers, listBranches, listCategories, listEquipment, type Branch, type Category, type Equipment } from '@repair/api';
+import {
+  INTAKE_CHANNELS,
+  INTAKE_CHANNEL_LABELS,
+  MAX_PHOTOS,
+  PRIORITIES,
+  PRIORITY_LABELS,
+  createTicketSchema,
+  onBehalfSchema,
+  type IntakeChannel,
+  type Priority,
+} from '@repair/core';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
@@ -10,20 +20,42 @@ import { db } from '../../lib/supabase';
 import { useProfile } from '../../lib/useProfile';
 import { useTicketSubmit } from '../../lib/useTicketSubmit';
 
-type Fields = { title: string; description: string; categoryId: number | null; branchId: number | null; priority: Priority; location: string };
+type Fields = {
+  title: string;
+  description: string;
+  categoryId: number | null;
+  branchId: number | null;
+  priority: Priority;
+  location: string;
+  reporterId: string | null;
+  channel: IntakeChannel | null;
+};
+type Reporter = { id: string; displayName: string; branchId: number | null };
 type FieldErrors = Partial<Record<keyof Fields, string>>;
 
 const SEARCH_DELAY_MS = 300;
 const priorityOptions = PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }));
+const channelOptions = INTAKE_CHANNELS.map((c) => ({ value: c, label: INTAKE_CHANNEL_LABELS[c] }));
 
 export default function NewTicketScreen() {
   const { colors, styles } = useUi();
   const router = useRouter();
   const form = useTicketSubmit(() => router.back());
-  const { profile } = useProfile();
+  const { userId, profile } = useProfile();
+  const isAdmin = profile?.role === 'admin';
+  const [reporters, setReporters] = useState<Reporter[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [fields, setFields] = useState<Fields>({ title: '', description: '', categoryId: null, branchId: null, priority: 'normal', location: '' });
+  const [fields, setFields] = useState<Fields>({
+    title: '',
+    description: '',
+    categoryId: null,
+    branchId: null,
+    priority: 'normal',
+    location: '',
+    reporterId: null,
+    channel: null,
+  });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [equipmentQuery, setEquipmentQuery] = useState('');
   const [equipment, setEquipment] = useState<Equipment | null>(null);
@@ -37,6 +69,15 @@ export default function NewTicketScreen() {
     // without branches the field is hidden and the database uses the reporter's branch
     listBranches(db).then(setBranches, () => setBranches([]));
   }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    adminListUsers(db).then(
+      (users) =>
+        setReporters(users.filter((u) => u.isActive && u.id !== userId).map((u) => ({ id: u.id, displayName: u.displayName, branchId: u.branchId }))),
+      () => setLoadError(true),
+    );
+  }, [isAdmin, userId]);
 
   const defaultBranchId = profile?.branchId ?? null;
   useEffect(() => {
@@ -91,13 +132,14 @@ export default function NewTicketScreen() {
   function submit() {
     if (form.sending) return;
     const parsed = createTicketSchema.safeParse({ ...fields, equipmentId: equipment?.id ?? null, clientRequestId: form.clientRequestId });
-    if (!parsed.success) {
+    const who = isAdmin ? onBehalfSchema.safeParse({ reporterId: fields.reporterId ?? '', channel: fields.channel }) : null;
+    if (!parsed.success || (who && !who.success)) {
       const found: FieldErrors = {};
-      for (const issue of parsed.error.issues) found[issue.path[0] as keyof Fields] ??= issue.message;
+      for (const issue of [...(who?.error?.issues ?? []), ...(parsed.error?.issues ?? [])]) found[issue.path[0] as keyof Fields] ??= issue.message;
       return setErrors(found);
     }
     setErrors({});
-    void form.submit(parsed.data);
+    void form.submit(parsed.data, who?.data);
   }
 
   return (
@@ -106,6 +148,21 @@ export default function NewTicketScreen() {
       {/* on iOS the native header is translucent and floats over the screen; this makes the scroll view start below it */}
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
         <View pointerEvents={locked ? 'none' : 'auto'} style={{ gap: 12, opacity: locked ? 0.6 : 1 }}>
+          {isAdmin ? (
+            <>
+              <Choices
+                label="ผู้แจ้ง"
+                options={reporters.map((r) => ({ value: r.id, label: r.displayName }))}
+                value={fields.reporterId}
+                onChange={(reporterId) => {
+                  const branchId = reporters.find((r) => r.id === reporterId)?.branchId;
+                  setFields((f) => ({ ...f, reporterId, ...(branchId != null && { branchId }) }));
+                }}
+                error={errors.reporterId}
+              />
+              <Choices label="ช่องทางที่รับแจ้ง" options={channelOptions} value={fields.channel} onChange={(channel) => setFields((f) => ({ ...f, channel }))} error={errors.channel} />
+            </>
+          ) : null}
           <Field label="หัวข้อ" value={fields.title} onChangeText={set('title')} error={errors.title} editable={!locked} />
           <Field label="รายละเอียด" value={fields.description} onChangeText={set('description')} error={errors.description} multiline numberOfLines={4} style={{ minHeight: 100, textAlignVertical: 'top' }} editable={!locked} />
           {loadError ? <Alert>โหลดหมวดหมู่ไม่สำเร็จ กรุณากลับไปแล้วเปิดใหม่</Alert> : null}

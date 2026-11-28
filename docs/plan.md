@@ -888,14 +888,12 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 ### Task 19: เปิดงานแทนผู้แจ้ง (admin)
 
-**Data shape:** `tickets.intake_channel` enum `self` (default), `phone`, `walk_in`, `email` RPC `create_ticket_on_behalf(p_reporter_id, p_channel, p_input jsonb)` เฉพาะ admin ที่ active, ผู้แจ้งต้อง active, channel ห้ามเป็น `self`; ใบเป็นของผู้แจ้ง (ผู้แจ้งเห็นใน "ใบของฉัน"), สาขาเริ่มต้นตามผู้แจ้ง, event `created` ของใบเก็บ `actor_id` = admin และ `detail` = `เปิดงานแทนโดย <ชื่อ> (<ช่องทาง>)` ผู้แจ้งได้รับแจ้งเตือน "เปิดงานแจ้งซ่อมให้คุณแล้ว" (ผู้รับของ `new` เพิ่มผู้แจ้งเมื่อ actor ไม่ใช่ผู้แจ้ง) รูปอัปโหลดโดย admin ได้ (นโยบาย storage ให้ admin อัปโหลดใบใดก็ได้อยู่แล้ว — ตรวจ)
+**Data shape:** `tickets.intake_channel` enum `self` (default), `phone`, `walk_in`, `email` RPC `create_ticket_on_behalf(p_reporter_id, p_channel, p_input jsonb)` เฉพาะ admin ที่ active, ผู้แจ้งต้อง active, channel ห้ามเป็น `self`; ใบเป็นของผู้แจ้ง (ผู้แจ้งเห็นใน "ใบของฉัน"), สาขาเริ่มต้นตามผู้แจ้ง, event `created` ของใบเก็บ `actor_id` = admin และ `detail` = `เปิดงานแทนโดย <ชื่อ> (<ช่องทาง>)` ผู้แจ้งได้รับแจ้งเตือน "เปิดงานแจ้งซ่อมให้คุณแล้ว" (ผู้รับของ `new` เพิ่มผู้แจ้งเมื่อ actor ไม่ใช่ผู้แจ้ง; `messageFor`/`buildEmail` รับ audience `reporter`) event `created` เก็บรหัสช่องทางใน `detail` และ timeline แสดงด้วย `intakeNote` หน้า `/tickets/new` ของ admin จึงเป็น "เปิดงานแทนผู้แจ้ง" เสมอ รูปอัปโหลดโดย admin ได้ (นโยบาย storage ให้ admin อัปโหลดใบใดก็ได้อยู่แล้ว — ตรวจ)
 
 - core: `INTAKE_CHANNEL_LABELS`, `onBehalfSchema`; เว็บ `/tickets/new` ของ admin มีขั้นแรก "ผู้แจ้ง" (ค้นจากรายชื่อผู้ใช้ที่ active) และ "ช่องทางที่รับแจ้ง"; แอปเหมือนกันด้วยชิป
 
-- [ ] **Step 1: เทสต์** pgTAP (ไม่ใช่ admin ถูกปฏิเสธ, ผู้แจ้งปิดใช้งาน, ผู้แจ้งเห็นใบ, event detail), notify recipients, api `createTicketOnBehalf`, component
-- [ ] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: open a ticket on behalf of a reporter`
-  - ทำแล้ว (WIP commit): migration `0014_on_behalf.sql` + pgTAP ผ่าน, core `intake.ts` + ข้อความถึงผู้แจ้งใน `notify.ts`/`email.ts` + ฟังก์ชันแจ้งเตือน (เทสต์ผ่าน), api `createTicketOnBehalf` และ `packages/api/test/onBehalf.test.ts` (ยังไม่ได้รัน)
-  - เหลือ: รัน `corepack pnpm gen:types` และ api test, หน้าเว็บ `/tickets/new` ของ admin (เลือกผู้แจ้ง + ช่องทาง), timeline แสดง `intakeNote`, แอปมือถือ, AGENTS.md
+- [x] **Step 1: เทสต์** pgTAP (ไม่ใช่ admin ถูกปฏิเสธ, ผู้แจ้งปิดใช้งาน, ผู้แจ้งเห็นใบ, event detail), notify recipients, api `createTicketOnBehalf`, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: open a ticket on behalf of a reporter`
 
 ---
 

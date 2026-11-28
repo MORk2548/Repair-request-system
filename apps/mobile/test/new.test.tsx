@@ -1,10 +1,20 @@
-import { attachPhoto, createTicket, listBranches, listCategories, listEquipment } from '@repair/api';
+import { adminListUsers, attachPhoto, createTicket, createTicketOnBehalf, listBranches, listCategories, listEquipment } from '@repair/api';
+import { useProfile } from '../lib/useProfile';
 import type { Ticket } from '@repair/core';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import NewTicketScreen from '../app/tickets/new';
 
-jest.mock('@repair/api', () => ({ createTicket: jest.fn(), attachPhoto: jest.fn(), listEquipment: jest.fn(), listCategories: jest.fn(), listBranches: jest.fn() }));
+jest.mock('@repair/api', () => ({
+  createTicket: jest.fn(),
+  createTicketOnBehalf: jest.fn(),
+  adminListUsers: jest.fn(),
+  attachPhoto: jest.fn(),
+  listEquipment: jest.fn(),
+  listCategories: jest.fn(),
+  listBranches: jest.fn(),
+}));
+jest.mock('../lib/useProfile', () => ({ useProfile: jest.fn(() => ({ userId: null, profile: undefined })) }));
 jest.mock('../lib/supabase', () => ({ db: {} }));
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
@@ -41,6 +51,7 @@ beforeEach(() => {
   ]);
   jest.mocked(listEquipment).mockResolvedValue([]);
   jest.mocked(listBranches).mockResolvedValue([]);
+  jest.mocked(useProfile).mockReturnValue({ userId: null, profile: undefined });
   jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync).mockResolvedValue(granted);
   jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue(granted);
 });
@@ -172,4 +183,22 @@ test('a picked branch is sent with the ticket', async () => {
   await user.press(screen.getByRole('button', { name: 'ส่งใบแจ้งซ่อม' }));
   await waitFor(() => expect(createTicket).toHaveBeenCalled());
   expect(jest.mocked(createTicket).mock.calls[0]![1]).toMatchObject({ branchId: 2 });
+});
+
+test('an admin records a ticket for a picked reporter and channel', async () => {
+  jest.mocked(useProfile).mockReturnValue({ userId: 'me', profile: { id: 'me', displayName: 'แอดมิน', role: 'admin', branchId: null } });
+  jest.mocked(adminListUsers).mockResolvedValue([
+    { id: '5eed0000-0000-0000-0000-000000000005', email: 'n@x.test', displayName: 'ณัฐวุฒิ', role: 'reporter', departmentId: null, branchId: null, isActive: true },
+    { id: 'me', email: 'a@x.test', displayName: 'แอดมิน', role: 'admin', departmentId: null, branchId: null, isActive: true },
+  ]);
+  jest.mocked(createTicketOnBehalf).mockResolvedValue(ticket);
+  const user = await setup();
+  expect(screen.queryByRole('radio', { name: 'แอดมิน' })).toBeNull();
+  await user.press(await screen.findByRole('radio', { name: 'ณัฐวุฒิ' }));
+  await user.press(screen.getByRole('radio', { name: 'มาแจ้งด้วยตนเอง' }));
+  await fill(user);
+  await user.press(screen.getByRole('button', { name: 'ส่งใบแจ้งซ่อม' }));
+  await waitFor(() => expect(createTicketOnBehalf).toHaveBeenCalled());
+  expect(jest.mocked(createTicketOnBehalf).mock.calls[0]![1]).toEqual({ reporterId: '5eed0000-0000-0000-0000-000000000005', channel: 'walk_in' });
+  expect(createTicket).not.toHaveBeenCalled();
 });

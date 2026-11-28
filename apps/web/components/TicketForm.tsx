@@ -1,13 +1,16 @@
 'use client';
 
-import { attachPhoto, createTicket, listEquipment, type Branch, type Category, type Equipment } from '@repair/api';
+import { attachPhoto, createTicket, createTicketOnBehalf, listEquipment, type Branch, type Category, type Equipment } from '@repair/api';
 import {
   MAX_PHOTO_BYTES,
   MAX_PHOTOS,
   PHOTO_MIME_TYPES,
   PRIORITIES,
   PRIORITY_LABELS,
+  INTAKE_CHANNELS,
+  INTAKE_CHANNEL_LABELS,
   createTicketSchema,
+  onBehalfSchema,
   type Priority,
   type Ticket,
 } from '@repair/core';
@@ -16,15 +19,17 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { createBrowserDb } from '../lib/supabase-browser';
 
-type Fields = { title: string; description: string; categoryId: string; branchId: string; priority: Priority; location: string };
+type Fields = { title: string; description: string; categoryId: string; branchId: string; priority: Priority; location: string; reporterId: string; channel: string };
 type FieldErrors = Partial<Record<keyof Fields, string>>;
 
 const SEARCH_DELAY_MS = 300;
 const photoTypes: readonly string[] = PHOTO_MIME_TYPES;
 
-type Props = { categories: Category[]; branches?: Branch[]; defaultBranchId?: number | null };
+export type ReporterOption = { id: string; displayName: string; branchId: number | null };
+// reporters is given only to an admin, who then records the ticket for one of them
+type Props = { categories: Category[]; branches?: Branch[]; defaultBranchId?: number | null; reporters?: ReporterOption[] };
 
-export function TicketForm({ categories, branches = [], defaultBranchId = null }: Props) {
+export function TicketForm({ categories, branches = [], defaultBranchId = null, reporters }: Props) {
   const router = useRouter();
   const clientRequestId = useRef(crypto.randomUUID());
   const busy = useRef(false);
@@ -35,6 +40,8 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null }
     branchId: defaultBranchId === null ? '' : String(defaultBranchId),
     priority: 'normal',
     location: '',
+    reporterId: '',
+    channel: '',
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [equipmentQuery, setEquipmentQuery] = useState('');
@@ -65,6 +72,11 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null }
 
   const set = (name: keyof Fields) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setFields((f) => ({ ...f, [name]: e.target.value }));
+
+  function pickReporter(e: ChangeEvent<HTMLSelectElement>) {
+    const branchId = reporters?.find((r) => r.id === e.target.value)?.branchId;
+    setFields((f) => ({ ...f, reporterId: e.target.value, ...(branchId != null && { branchId: String(branchId) }) }));
+  }
 
   const describe = (name: keyof Fields) =>
     errors[name] ? { 'aria-invalid': true, 'aria-describedby': `${name}-error` } : {};
@@ -125,17 +137,20 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null }
       equipmentId: equipment?.id ?? null,
       clientRequestId: clientRequestId.current,
     });
-    if (!parsed.success) {
+    const who = reporters ? onBehalfSchema.safeParse({ reporterId: fields.reporterId, channel: fields.channel }) : null;
+    if (!parsed.success || (who && !who.success)) {
       const found: FieldErrors = {};
-      for (const issue of parsed.error.issues) found[issue.path[0] as keyof Fields] ??= issue.message;
+      for (const issue of [...(who?.error?.issues ?? []), ...(parsed.error?.issues ?? [])]) found[issue.path[0] as keyof Fields] ??= issue.message;
       return setErrors(found);
     }
     setErrors({});
+    const onBehalf = who?.data;
     void run(async () => {
       setSubmitError(false);
       let created: Ticket;
       try {
-        created = await createTicket(createBrowserDb(), parsed.data);
+        const db = createBrowserDb();
+        created = onBehalf ? await createTicketOnBehalf(db, onBehalf, parsed.data) : await createTicket(db, parsed.data);
       } catch {
         return setSubmitError(true);
       }
@@ -149,6 +164,34 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null }
   return (
     <form className="panel" onSubmit={submit} noValidate>
       <fieldset className="form-grid" disabled={ticket !== null}>
+        {reporters && (
+          <>
+            <div className="field">
+              <label htmlFor="reporterId">ผู้แจ้ง</label>
+              <select id="reporterId" value={fields.reporterId} onChange={pickReporter} {...describe('reporterId')}>
+                <option value="">เลือกผู้แจ้ง</option>
+                {reporters.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.displayName}
+                  </option>
+                ))}
+              </select>
+              {errors.reporterId && <p id="reporterId-error" className="field-error">{errors.reporterId}</p>}
+            </div>
+            <div className="field">
+              <label htmlFor="channel">ช่องทางที่รับแจ้ง</label>
+              <select id="channel" value={fields.channel} onChange={set('channel')} {...describe('channel')}>
+                <option value="">เลือกช่องทาง</option>
+                {INTAKE_CHANNELS.map((c) => (
+                  <option key={c} value={c}>
+                    {INTAKE_CHANNEL_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+              {errors.channel && <p id="channel-error" className="field-error">{errors.channel}</p>}
+            </div>
+          </>
+        )}
         <div className="field full">
           <label htmlFor="title">หัวข้อ</label>
           <input id="title" value={fields.title} onChange={set('title')} {...describe('title')} />

@@ -1,5 +1,5 @@
 import { getTicket, listTechnicians, type Technician, type TicketDetail } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime, overdueLabel } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -160,6 +160,9 @@ export default function TicketScreen() {
                 <Text style={{ color: colors.text }}>
                   <Text style={{ fontWeight: '700' }}>{eventLabel(e)}</Text> โดย {name(e.actorId)} <Text style={styles.hint}>{formatThaiDateTime(e.createdAt)}</Text>
                 </Text>
+                {e.action === 'created' && intakeNote(e.detail, name(e.actorId)) ? (
+                  <Text style={{ color: colors.text }}>{intakeNote(e.detail, name(e.actorId))}</Text>
+                ) : null}
                 {e.action === 'reassigned' && e.detail ? <Text style={{ color: colors.text }}>เหตุผล: {e.detail}</Text> : null}
                 {e.action === 'status' && e.toStatus === 'done' && e.detail ? <Text style={{ color: colors.text }}>วิธีแก้ไข: {e.detail}</Text> : null}
               </View>

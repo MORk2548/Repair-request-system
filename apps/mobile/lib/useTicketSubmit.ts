@@ -1,5 +1,5 @@
-import { attachPhoto, createTicket } from '@repair/api';
-import type { CreateTicketInput, Ticket } from '@repair/core';
+import { attachPhoto, createTicket, createTicketOnBehalf } from '@repair/api';
+import type { CreateTicketInput, OnBehalfInput, Ticket } from '@repair/core';
 import { useRef, useState } from 'react';
 import type { PreparedPhoto } from './photos';
 import { db } from './supabase';
@@ -38,12 +38,13 @@ export function useTicketSubmit(onDone: () => void) {
     }
   }
 
-  const submit = (input: CreateTicketInput) =>
+  // onBehalf: an admin records the ticket for a reporter
+  const submit = (input: CreateTicketInput, onBehalf?: OnBehalfInput) =>
     run(async () => {
       setSubmitError(false);
       let created: Ticket;
       try {
-        created = await createTicket(db, input);
+        created = onBehalf ? await createTicketOnBehalf(db, onBehalf, input) : await createTicket(db, input);
       } catch {
         return setSubmitError(true);
       }

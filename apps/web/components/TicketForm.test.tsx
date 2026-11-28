@@ -2,10 +2,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { Ticket } from '@repair/core';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { attachPhoto, createTicket, listEquipment } from '@repair/api';
+import { attachPhoto, createTicket, createTicketOnBehalf, listEquipment } from '@repair/api';
 import { TicketForm } from './TicketForm';
 
-vi.mock('@repair/api', () => ({ createTicket: vi.fn(), attachPhoto: vi.fn(), listEquipment: vi.fn() }));
+vi.mock('@repair/api', () => ({ createTicket: vi.fn(), createTicketOnBehalf: vi.fn(), attachPhoto: vi.fn(), listEquipment: vi.fn() }));
 vi.mock('../lib/supabase-browser', () => ({ createBrowserDb: () => ({}) }));
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -166,4 +166,37 @@ test('without branches the form shows no branch field and sends no branch', asyn
   await user.click(submitButton());
   await waitFor(() => expect(createTicket).toHaveBeenCalled());
   expect(vi.mocked(createTicket).mock.calls[0]![1].branchId).toBeNull();
+});
+
+const R1 = '5eed0000-0000-0000-0000-000000000005';
+const reporters = [{ id: R1, displayName: 'ณัฐวุฒิ ใจดี', branchId: 2 }];
+const branchList = [
+  { id: 1, name: 'สำนักงานใหญ่', isActive: true },
+  { id: 2, name: 'สาขา 2', isActive: true },
+];
+
+test('an admin must pick the reporter and channel before the ticket is sent', async () => {
+  const user = userEvent.setup();
+  render(<TicketForm categories={categories} reporters={reporters} />);
+  await fill(user);
+  await user.click(submitButton());
+  expect(screen.getByText('กรุณาเลือกผู้แจ้งจากรายชื่อ')).toBeTruthy();
+  expect(screen.getByText('กรุณาเลือกช่องทางที่รับแจ้ง')).toBeTruthy();
+  expect(createTicketOnBehalf).not.toHaveBeenCalled();
+});
+
+test('an admin records a ticket for the reporter, whose branch becomes the default', async () => {
+  vi.mocked(createTicketOnBehalf).mockResolvedValue(ticket);
+  const user = userEvent.setup();
+  render(<TicketForm categories={categories} branches={branchList} defaultBranchId={1} reporters={reporters} />);
+  await user.selectOptions(screen.getByLabelText('ผู้แจ้ง'), 'ณัฐวุฒิ ใจดี');
+  await user.selectOptions(screen.getByLabelText('ช่องทางที่รับแจ้ง'), 'โทรศัพท์');
+  expect((screen.getByLabelText('สาขา') as HTMLSelectElement).value).toBe('2');
+  await fill(user);
+  await user.click(submitButton());
+  await waitFor(() => expect(createTicketOnBehalf).toHaveBeenCalled());
+  const [, who, input] = vi.mocked(createTicketOnBehalf).mock.calls[0]!;
+  expect(who).toEqual({ reporterId: R1, channel: 'phone' });
+  expect(input).toMatchObject({ branchId: 2, title: 'แอร์ไม่เย็น' });
+  expect(createTicket).not.toHaveBeenCalled();
 });

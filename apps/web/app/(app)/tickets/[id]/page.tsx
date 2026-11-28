@@ -1,5 +1,5 @@
 import { getTicket, listTechnicians, markNotificationsRead } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime, intakeNote } from '@repair/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -98,6 +98,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
               <div className="when">
                 {name(e.actorId)} · <time dateTime={e.createdAt}>{formatThaiDateTime(e.createdAt)}</time>
               </div>
+              {e.action === 'created' && intakeNote(e.detail, name(e.actorId)) && <p className="note">{intakeNote(e.detail, name(e.actorId))}</p>}
               {e.action === 'reassigned' && e.detail && <p className="note">เหตุผล: {e.detail}</p>}
               {e.action === 'status' && e.toStatus === 'done' && e.detail && <p className="note">วิธีแก้ไข: {e.detail}</p>}
             </li>
