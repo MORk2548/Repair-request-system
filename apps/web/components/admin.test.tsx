@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminError, BranchInUseError, DuplicateAssetTagError, adminCreateUser, adminUpdateUser, saveBranch, saveCategory, saveEquipment } from '@repair/api';
+import { AdminError, BranchInUseError, DuplicateAssetTagError, adminCreateUser, adminSendPasswordReset, adminUpdateUser, saveBranch, saveCategory, saveEquipment } from '@repair/api';
 import type { AdminUser } from '@repair/core';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -14,6 +14,7 @@ vi.mock('@repair/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@repair/api')>()),
   adminCreateUser: vi.fn(),
   adminUpdateUser: vi.fn(),
+  adminSendPasswordReset: vi.fn(),
   saveBranch: vi.fn(),
   saveCategory: vi.fn(),
   saveDepartment: vi.fn(),
@@ -160,4 +161,31 @@ test('closing a branch that still has users explains why in Thai', async () => {
   inTable(<LookupRow kind="branch" item={{ id: 5, name: 'สาขา 2', isActive: true }} />);
   await u.click(screen.getByRole('button', { name: 'ปิดใช้งาน' }));
   expect((await screen.findByRole('alert')).textContent).toBe('สาขานี้ยังมีผู้ใช้ที่ใช้งานอยู่ ย้ายผู้ใช้ไปสาขาอื่นก่อนปิด');
+});
+
+test('an admin sends another user a password reset link', async () => {
+  vi.mocked(adminSendPasswordReset).mockResolvedValue({ email: user.email });
+  const u = userEvent.setup();
+  render(
+    <>
+      <table>
+        <tbody>
+          <UserRow user={user} departments={departments} isSelf={false} />
+        </tbody>
+      </table>
+      <Toaster />
+    </>,
+  );
+  await u.click(screen.getByRole('button', { name: 'ส่งลิงก์ตั้งรหัสผ่านใหม่ให้ ช่างหนึ่ง' }));
+  expect(adminSendPasswordReset).toHaveBeenCalledWith({}, U1);
+  expect((await screen.findByText('ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ tech@test.local แล้ว')).textContent).toBeTruthy();
+});
+
+test('deactivating a user with open work shows the reason from the Edge Function', async () => {
+  vi.mocked(adminUpdateUser).mockRejectedValue(new AdminError('ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0001 กรุณาส่งต่อก่อนปิดบัญชี', 409));
+  const u = userEvent.setup();
+  inTable(<UserRow user={user} departments={departments} isSelf={false} />);
+  await u.click(screen.getByRole('button', { name: 'ปิดใช้งาน' }));
+  await u.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0001 กรุณาส่งต่อก่อนปิดบัญชี');
 });

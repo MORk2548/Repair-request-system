@@ -38,6 +38,9 @@ export class BranchInUseError extends Error {
 export class DuplicateNameError extends Error {
   name = 'DuplicateNameError';
 }
+export class WrongPasswordError extends Error {
+  name = 'WrongPasswordError';
+}
 export class DuplicateAssetTagError extends Error {
   name = 'DuplicateAssetTagError';
 }

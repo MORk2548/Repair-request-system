@@ -41,6 +41,7 @@ export const adminUsersRequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('list') }),
   createUserSchema.extend({ action: z.literal('create') }),
   updateUserSchema.extend({ action: z.literal('update') }),
+  z.object({ action: z.literal('sendPasswordReset'), userId: z.guid() }),
 ]);
 export type AdminUsersRequest = z.output<typeof adminUsersRequestSchema>;
 

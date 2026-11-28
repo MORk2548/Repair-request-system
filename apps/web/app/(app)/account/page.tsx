@@ -1,6 +1,7 @@
 import { getAccount } from '@repair/api';
 import { ROLE_LABELS, formatThaiDateTime } from '@repair/core';
 import Link from 'next/link';
+import { ChangePasswordForm } from '../../../components/ChangePasswordForm';
 import { getSession } from '../../../lib/session';
 
 export default async function AccountPage() {
@@ -19,7 +20,7 @@ export default async function AccountPage() {
       <header className="page-head">
         <div className="eyebrow">บัญชีของฉัน</div>
         <h1>{account?.displayName ?? user.email}</h1>
-        <p>ข้อมูลบัญชีของคุณ หากต้องการแก้ไขชื่อ บทบาท หรือแผนก กรุณาติดต่อผู้ดูแลระบบ</p>
+        <p>ข้อมูลบัญชีของคุณ หากต้องการแก้ไขชื่อ บทบาท แผนก หรือสาขา กรุณาติดต่อผู้ดูแลระบบ</p>
       </header>
       <section className="panel">
         <dl className="detail-grid">
@@ -35,6 +36,7 @@ export default async function AccountPage() {
           <Link href="/settings">ตั้งค่าการแสดงผล</Link>
         </p>
       </section>
+      {user.email && <ChangePasswordForm email={user.email} />}
     </>
   );
 }

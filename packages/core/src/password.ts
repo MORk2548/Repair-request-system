@@ -23,15 +23,22 @@ export const PASSWORD_RULES: readonly PasswordRule[] = [
   { label: 'ไม่ใช่รหัสผ่านที่เดาง่าย เช่น Password1 หรือ Qwerty123', test: (p) => !WEAK_BASES.has(base(p)) },
 ];
 
+const newPassword = z
+  .string()
+  .max(72, 'รหัสผ่านยาวได้ไม่เกิน 72 ตัวอักษร')
+  .superRefine((p, ctx) => {
+    const broken = PASSWORD_RULES.find((r) => !r.test(p));
+    if (broken) ctx.addIssue({ code: 'custom', message: `รหัสผ่านต้อง${broken.label}` });
+  });
+const mismatch = { message: 'รหัสผ่านทั้งสองช่องไม่ตรงกัน', path: ['confirm'] };
+
 export const setPasswordSchema = z
-  .object({
-    password: z
-      .string()
-      .max(72, 'รหัสผ่านยาวได้ไม่เกิน 72 ตัวอักษร')
-      .superRefine((p, ctx) => {
-        const broken = PASSWORD_RULES.find((r) => !r.test(p));
-        if (broken) ctx.addIssue({ code: 'custom', message: `รหัสผ่านต้อง${broken.label}` });
-      }),
-    confirm: z.string(),
-  })
-  .refine((v) => v.password === v.confirm, { message: 'รหัสผ่านทั้งสองช่องไม่ตรงกัน', path: ['confirm'] });
+  .object({ password: newPassword, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, mismatch);
+
+// the current password is checked by signing in with it again (@repair/api changeMyPassword), not here
+export const changePasswordSchema = z
+  .object({ current: z.string().min(1, 'กรุณากรอกรหัสผ่านเดิม'), password: newPassword, confirm: z.string() })
+  .refine((v) => v.password !== v.current, { message: 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม', path: ['password'] })
+  .refine((v) => v.password === v.confirm, mismatch);
+export type ChangePasswordInput = z.output<typeof changePasswordSchema>;

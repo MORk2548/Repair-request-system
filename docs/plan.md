@@ -864,13 +864,13 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 
 - `/account` มีฟอร์ม "เปลี่ยนรหัสผ่าน": รหัสเดิม, รหัสใหม่ (ตาม `PASSWORD_RULES`), ยืนยัน ตรวจรหัสเดิมด้วย `signInWithPassword` ของอีเมลตัวเองก่อน แล้ว `updateUser` และ `signOut({ scope: 'others' })` ให้อุปกรณ์อื่นออกจากระบบ (`changeMyPassword` ใน `@repair/api`, schema `changePasswordSchema` ใน core) รหัสเดิมผิดแสดง "รหัสผ่านเดิมไม่ถูกต้อง"
 - `admin-users` action `sendPasswordReset` ส่งอีเมลตั้งรหัสใหม่ (`resetPasswordForEmail` ไปที่ `/auth/confirm` → `/set-password`); ปุ่ม "ส่งลิงก์ตั้งรหัสผ่านใหม่" ในแถวผู้ใช้
-- `admin-users` ปฏิเสธ: ลดบทบาทหรือปิด admin ที่ active คนสุดท้าย (`ต้องมีผู้ดูแลระบบที่ใช้งานอยู่อย่างน้อย 1 คน`), ปิดบัญชีที่ยังเป็นผู้รับผิดชอบใบ `assigned`/`in_progress` (`ผู้ใช้นี้ยังรับผิดชอบงาน RQ-… กรุณาส่งต่อก่อน`) หรือแผน PM ที่ใช้งานอยู่ (เพิ่มเมื่อ Task 25 เสร็จ)
+- `admin-users` ปฏิเสธ (409) การปิดบัญชีที่ยังเป็นผู้รับผิดชอบใบ `assigned`/`in_progress` หรือแผน PM ที่ใช้งานอยู่ (`ผู้ใช้นี้ยังรับผิดชอบงาน RQ-… และแผน PM N แผน กรุณาส่งต่อก่อนปิดบัญชี`; นับแผนเมื่อ Task 25 เสร็จ) กฎ "admin คนสุดท้าย" ของระบบเดิมไม่ต้องเพิ่ม เพราะผู้เรียกเป็น admin ที่ active เสมอและลดบทบาทหรือปิดบัญชีตัวเองไม่ได้อยู่แล้ว จึงยังเหลือ admin อย่างน้อยหนึ่งคนเสมอ
 
 **Files:** Modify `packages/core/src/{admin.ts,password.ts}` (+tests), `supabase/functions/admin-users/{handler.ts,handler.test.ts,index.ts}`, `packages/api/src/{account.ts,admin.ts}`, `apps/web/app/(app)/account/page.tsx`, Create `apps/web/components/ChangePasswordForm.tsx` (+test), Modify `apps/web/components/UserRow.tsx`
 
-- [ ] **Step 1: เทสต์ที่ล้มเหลว** handler: admin คนสุดท้าย, งานค้าง, reset; core schema; component: รหัสเดิมผิด, สำเร็จแล้วล้างฟอร์ม
-- [ ] **Step 2: ทำให้ผ่าน** และ api test ของ `changeMyPassword`
-- [ ] **Step 3: รัน และ Commit** `feat: change own password and safer account deactivation`
+- [x] **Step 1: เทสต์ที่ล้มเหลว** handler: งานค้าง, reset; core schema; component: รหัสเดิมผิด, สำเร็จแล้วล้างฟอร์ม
+- [x] **Step 2: ทำให้ผ่าน** และ api test ของ `changeMyPassword`
+- [x] **Step 3: รัน และ Commit** `feat: change own password and safer account deactivation`
 
 ---
 

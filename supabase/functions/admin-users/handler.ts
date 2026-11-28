@@ -12,12 +12,20 @@ export type Deps = {
   updateProfile(userId: string, patch: Omit<UpdateUserInput, 'userId'>): Promise<Profile | null>;
   setBan(userId: string, banned: boolean): Promise<void>;
   deleteUser(userId: string): Promise<void>;
+  // tickets the user is assigned and has not finished, and active PM plans they are responsible for
+  openWork(userId: string): Promise<{ ticketNos: string[]; planCount: number }>;
+  sendPasswordReset(email: string, redirectTo: string): Promise<void>;
   inviteRedirectTo: string;
 };
 
 export type Result = { status: number; body: unknown };
 
 const fail = (status: number, error: string): Result => ({ status, body: { error } });
+
+const openWorkMessage = ({ ticketNos, planCount }: { ticketNos: string[]; planCount: number }) => {
+  const parts = [ticketNos.length > 0 && `งาน ${ticketNos.join(', ')}`, planCount > 0 && `แผน PM ${planCount} แผน`].filter(Boolean);
+  return parts.length === 0 ? null : `ผู้ใช้นี้ยังรับผิดชอบ${parts.join(' และ')} กรุณาส่งต่อก่อนปิดบัญชี`;
+};
 
 export async function handle(request: { token: string | null; body: unknown }, deps: Deps): Promise<Result> {
   if (!request.token) return fail(401, 'กรุณาเข้าสู่ระบบ');
@@ -53,9 +61,20 @@ export async function handle(request: { token: string | null; body: unknown }, d
       return { status: 200, body: { ...profile, email: input.email } satisfies AdminUser };
     }
 
+    if (input.action === 'sendPasswordReset') {
+      const email = (await deps.listUsers()).find((u) => u.id === input.userId)?.email;
+      if (!email) return fail(404, 'ไม่พบผู้ใช้');
+      await deps.sendPasswordReset(email, deps.inviteRedirectTo);
+      return { status: 200, body: { email } };
+    }
+
     const { action: _, userId, ...patch } = input;
     if (userId === caller.id && (patch.isActive === false || (patch.role !== undefined && patch.role !== 'admin'))) {
       return fail(400, 'ไม่สามารถปิดบัญชีหรือเปลี่ยนบทบาทของตัวเองได้');
+    }
+    if (patch.isActive === false) {
+      const blocked = openWorkMessage(await deps.openWork(userId));
+      if (blocked) return fail(409, blocked);
     }
     const profile = await deps.updateProfile(userId, patch);
     if (!profile) return fail(404, 'ไม่พบผู้ใช้');

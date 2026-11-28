@@ -35,6 +35,10 @@ async function invokeAdminUsers<T>(db: Db, body: AdminUsersRequest): Promise<T> 
 
 export const adminListUsers = (db: Db): Promise<AdminUser[]> => invokeAdminUsers(db, { action: 'list' });
 
+// Auth emails the user a link to /auth/confirm (supabase/templates/recovery.html), which leads to /set-password
+export const adminSendPasswordReset = (db: Db, userId: string): Promise<{ email: string }> =>
+  invokeAdminUsers(db, { action: 'sendPasswordReset', userId });
+
 export const adminCreateUser = (db: Db, input: CreateUserInput): Promise<AdminUser> =>
   invokeAdminUsers(db, { action: 'create', ...createUserSchema.parse(input) });
 

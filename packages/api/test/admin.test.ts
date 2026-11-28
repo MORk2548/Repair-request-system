@@ -4,12 +4,15 @@ import {
   DuplicateAssetTagError,
   adminCreateUser,
   adminListUsers,
+  adminSendPasswordReset,
   adminUpdateUser,
+  createTicket,
   saveCategory,
   saveDepartment,
   saveEquipment,
+  transitionTicket,
 } from '../src/index';
-import { newUser, service, signIn, type TestUser } from './helpers';
+import { newCategory, newUser, service, signIn, ticketInput, type TestUser } from './helpers';
 
 let reporter: TestUser, admin: TestUser;
 const tag = crypto.randomUUID().slice(0, 8);
@@ -100,4 +103,18 @@ test('an admin cannot deactivate themself', async () => {
     status: 400,
     message: 'ไม่สามารถปิดบัญชีหรือเปลี่ยนบทบาทของตัวเองได้',
   });
+});
+
+test('a technician with an open ticket cannot be deactivated', async () => {
+  const tech = await newUser('technician');
+  const t = await createTicket(reporter.db, ticketInput(await newCategory()));
+  await transitionTicket(admin.db, { ticketId: t.id, to: 'assigned', expectedVersion: t.version, assigneeId: tech.id });
+  const err = await adminUpdateUser(admin.db, { userId: tech.id, isActive: false }).catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(AdminError);
+  expect((err as AdminError).message).toBe(`ผู้ใช้นี้ยังรับผิดชอบงาน ${t.ticketNo} กรุณาส่งต่อก่อนปิดบัญชี`);
+});
+
+test('adminSendPasswordReset sends a recovery email', async () => {
+  const u = await newUser('reporter');
+  expect(await adminSendPasswordReset(admin.db, u.id)).toEqual({ email: u.email });
 });

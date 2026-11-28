@@ -1,6 +1,6 @@
 'use client';
 
-import { adminUpdateUser, type Branch, type Department } from '@repair/api';
+import { adminSendPasswordReset, adminUpdateUser, type Branch, type Department } from '@repair/api';
 import { ROLES, ROLE_LABELS, updateUserSchema, type AdminUser, type Role } from '@repair/core';
 import { useState, type FormEvent } from 'react';
 import { Field, fieldErrors } from './Field';
@@ -65,6 +65,19 @@ export function UserRow({ user, departments, branches = [], isSelf }: RowProps) 
             {!isSelf && (
               <button type="button" className={user.isActive ? 'button button-danger' : 'button button-secondary'} onClick={() => setMode('confirm')}>
                 {user.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
+              </button>
+            )}
+            {!isSelf && user.isActive && (
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={pending}
+                aria-label={`ส่งลิงก์ตั้งรหัสผ่านใหม่ให้ ${user.displayName}`}
+                onClick={() =>
+                  void run((db) => adminSendPasswordReset(db, user.id)).then((ok) => ok && toast(`ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ${user.email} แล้ว`))
+                }
+              >
+                ส่งลิงก์ตั้งรหัสผ่านใหม่
               </button>
             )}
           </div>

@@ -7,6 +7,7 @@ export * from './photos';
 export * from './comments';
 export * from './lookups';
 export * from './admin';
+export * from './account';
 export * from './reports';
 export * from './notifications';
 export * from './webPush';
