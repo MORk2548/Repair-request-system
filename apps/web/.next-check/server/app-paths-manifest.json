@@ -1,9 +1,0 @@
-{
-  "/login/page": "app/login/page.js",
-  "/(app)/tickets/page": "app/(app)/tickets/page.js",
-  "/(app)/dashboard/page": "app/(app)/dashboard/page.js",
-  "/(app)/equipment/page": "app/(app)/equipment/page.js",
-  "/(app)/equipment/[id]/page": "app/(app)/equipment/[id]/page.js",
-  "/(app)/tickets/new/page": "app/(app)/tickets/new/page.js",
-  "/(app)/admin/lists/page": "app/(app)/admin/lists/page.js"
-}
