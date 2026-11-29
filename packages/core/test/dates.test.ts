@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bangkokMonthRange, dateRangeSchema } from '../src/index';
+import { bangkokMonthRange, bangkokToday, dateRangeSchema, formatThaiDate } from '../src/index';
 
 test('a late UTC evening is already the next month in Bangkok', () =>
   expect(bangkokMonthRange(new Date('2026-11-30T17:30:00Z'))).toEqual({ from: '2026-12-01', to: '2026-12-31' }));
@@ -19,3 +19,9 @@ test.each(['2026-02-30', '2026-13-01', '1/2/2026', '', '2026-1-1'])('rejects %s 
 test('rejects a missing date', () => expect(message(dateRangeSchema.safeParse({ from: '2026-01-01' }))).toBe('วันที่ไม่ถูกต้อง'));
 test('rejects from after to', () =>
   expect(message(dateRangeSchema.safeParse({ from: '2026-12-31', to: '2026-01-01' }))).toBe('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด'));
+
+test('bangkokToday rolls over at midnight Bangkok time and formatThaiDate uses the Buddhist year', () => {
+  expect(bangkokToday(new Date('2026-11-30T16:59:59Z'))).toBe('2026-11-30');
+  expect(bangkokToday(new Date('2026-11-30T17:00:00Z'))).toBe('2026-12-01');
+  expect(formatThaiDate('2026-12-01')).toBe('01/12/2569');
+});

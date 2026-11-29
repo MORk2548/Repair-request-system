@@ -32,6 +32,40 @@ export class NotFoundError extends Error {
 export class InvalidRangeError extends Error {
   name = 'InvalidRangeError';
 }
+export class BranchInUseError extends Error {
+  name = 'BranchInUseError';
+}
+export class DuplicateNameError extends Error {
+  name = 'DuplicateNameError';
+}
+export class InvalidCostError extends Error {
+  name = 'InvalidCostError';
+}
+export class ReporterInactiveError extends Error {
+  name = 'ReporterInactiveError';
+}
+export class WrongPasswordError extends Error {
+  name = 'WrongPasswordError';
+}
+export type InspectionErrorReason = 'invalid_due_date' | 'too_early' | 'incomplete_results' | 'already_recorded';
+export class InspectionError extends Error {
+  name = 'InspectionError';
+  constructor(
+    readonly reason: InspectionErrorReason,
+    options?: ErrorOptions,
+  ) {
+    super(reason, options);
+  }
+}
+export class CheckTypeInUseError extends Error {
+  name = 'CheckTypeInUseError';
+}
+export class DuplicatePlanError extends Error {
+  name = 'DuplicatePlanError';
+}
+export class DuplicateSerialError extends Error {
+  name = 'DuplicateSerialError';
+}
 export class DuplicateAssetTagError extends Error {
   name = 'DuplicateAssetTagError';
 }
@@ -58,6 +92,9 @@ const DB_ERRORS = {
   forbidden: ForbiddenError,
   invalid_range: InvalidRangeError,
   not_found: NotFoundError,
+  branch_in_use: BranchInUseError,
+  reporter_inactive: ReporterInactiveError,
+  invalid_cost: InvalidCostError,
 } as const;
 
 export function throwDbError(error: { message: string }): never {

@@ -54,6 +54,26 @@ const ICONS = {
     </>
   ),
   reports: <path d="M4 20h16M7 16.5V11M12 16.5V6M17 16.5v-8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />,
+  dashboard: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
+      <rect x="13.5" y="3.5" width="7" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
+      <rect x="13.5" y="11.5" width="7" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
+      <rect x="3.5" y="15.5" width="7" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
+    </>
+  ),
+  maintenance: (
+    <>
+      <path d="M9 5h10M9 12h10M9 19h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="m3.5 5 1.3 1.3L7 4M3.5 12l1.3 1.3L7 11M3.5 19l1.3 1.3L7 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </>
+  ),
 };
 
 export type NavLink = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };

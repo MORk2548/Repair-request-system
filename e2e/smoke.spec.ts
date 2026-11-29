@@ -62,7 +62,7 @@ test.describe('full ticket cycle', () => {
     ticketUrl = page.url();
 
     await expect(page.getByText('AC-0001 แอร์ห้องประชุมใหญ่')).toBeVisible();
-    await expect(page.getByRole('img', { name: /^รูปที่ 1 ของใบ RQ-/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^รูปก่อนซ่อม รูปที่ 1 ของใบ RQ-/ })).toBeVisible();
     await expect(statusBadge(page, 'ใหม่')).toBeVisible();
   });
 

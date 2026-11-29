@@ -1,10 +1,20 @@
-import { attachPhoto, createTicket, listCategories, listEquipment } from '@repair/api';
+import { adminListUsers, attachPhoto, createTicket, createTicketOnBehalf, listBranches, listCategories, listEquipment } from '@repair/api';
+import { useProfile } from '../lib/useProfile';
 import type { Ticket } from '@repair/core';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import NewTicketScreen from '../app/tickets/new';
 
-jest.mock('@repair/api', () => ({ createTicket: jest.fn(), attachPhoto: jest.fn(), listEquipment: jest.fn(), listCategories: jest.fn() }));
+jest.mock('@repair/api', () => ({
+  createTicket: jest.fn(),
+  createTicketOnBehalf: jest.fn(),
+  adminListUsers: jest.fn(),
+  attachPhoto: jest.fn(),
+  listEquipment: jest.fn(),
+  listCategories: jest.fn(),
+  listBranches: jest.fn(),
+}));
+jest.mock('../lib/useProfile', () => ({ useProfile: jest.fn(() => ({ userId: null, profile: undefined })) }));
 jest.mock('../lib/supabase', () => ({ db: {} }));
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
@@ -36,10 +46,12 @@ const picked = (...names: string[]) => ({ canceled: false as const, assets: name
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(listCategories).mockResolvedValue([
-    { id: 1, name: 'ไฟฟ้า', sortOrder: 1, isActive: true },
-    { id: 3, name: 'เครื่องปรับอากาศ', sortOrder: 3, isActive: true },
+    { id: 1, name: 'ไฟฟ้า', sortOrder: 1, isActive: true, color: '#2563EB' },
+    { id: 3, name: 'เครื่องปรับอากาศ', sortOrder: 3, isActive: true, color: '#2563EB' },
   ]);
   jest.mocked(listEquipment).mockResolvedValue([]);
+  jest.mocked(listBranches).mockResolvedValue([]);
+  jest.mocked(useProfile).mockReturnValue({ userId: null, profile: undefined });
   jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync).mockResolvedValue(granted);
   jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue(granted);
 });
@@ -131,7 +143,7 @@ test('draft text survives a failed createTicket (network error) and can be resub
 
 test('picking equipment fills the location, which stays editable', async () => {
   jest.mocked(listEquipment).mockResolvedValue([
-    { id: 7, assetTag: 'AC-0001', name: 'แอร์ห้องประชุมใหญ่', installLocation: 'อาคาร A ชั้น 2', model: null, serialNo: null, monitorModel: null, monitorSerialNo: null, userName: null, departmentId: null, status: 'active' },
+    { id: 7, assetTag: 'AC-0001', name: 'แอร์ห้องประชุมใหญ่', installLocation: 'อาคาร A ชั้น 2', model: null, serialNo: null, monitorModel: null, monitorSerialNo: null, userName: null, departmentId: null, branchId: null, typeId: null, brand: null, hostName: null, purchaseDate: null, warrantyExpiresOn: null, note: null, status: 'active' },
   ]);
   jest.mocked(createTicket).mockResolvedValue(ticket);
   const user = await setup();
@@ -157,4 +169,36 @@ test('camera permission denied shows a Thai message and does not open the camera
   await user.press(screen.getByRole('button', { name: 'ถ่ายรูป' }));
   expect(await screen.findByText('ไม่ได้รับอนุญาตให้ใช้กล้อง กรุณาเปิดสิทธิ์ในการตั้งค่าเครื่อง')).toBeTruthy();
   expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+});
+
+test('a picked branch is sent with the ticket', async () => {
+  jest.mocked(listBranches).mockResolvedValue([
+    { id: 1, name: 'สำนักงานใหญ่', isActive: true },
+    { id: 2, name: 'สาขา 2', isActive: true },
+  ]);
+  jest.mocked(createTicket).mockResolvedValue(ticket);
+  const user = await setup();
+  await user.press(await screen.findByRole('radio', { name: 'สาขา 2' }));
+  await fill(user);
+  await user.press(screen.getByRole('button', { name: 'ส่งใบแจ้งซ่อม' }));
+  await waitFor(() => expect(createTicket).toHaveBeenCalled());
+  expect(jest.mocked(createTicket).mock.calls[0]![1]).toMatchObject({ branchId: 2 });
+});
+
+test('an admin records a ticket for a picked reporter and channel', async () => {
+  jest.mocked(useProfile).mockReturnValue({ userId: 'me', profile: { id: 'me', displayName: 'แอดมิน', role: 'admin', branchId: null } });
+  jest.mocked(adminListUsers).mockResolvedValue([
+    { id: '5eed0000-0000-0000-0000-000000000005', email: 'n@x.test', displayName: 'ณัฐวุฒิ', role: 'reporter', departmentId: null, branchId: null, isActive: true },
+    { id: 'me', email: 'a@x.test', displayName: 'แอดมิน', role: 'admin', departmentId: null, branchId: null, isActive: true },
+  ]);
+  jest.mocked(createTicketOnBehalf).mockResolvedValue(ticket);
+  const user = await setup();
+  expect(screen.queryByRole('radio', { name: 'แอดมิน' })).toBeNull();
+  await user.press(await screen.findByRole('radio', { name: 'ณัฐวุฒิ' }));
+  await user.press(screen.getByRole('radio', { name: 'มาแจ้งด้วยตนเอง' }));
+  await fill(user);
+  await user.press(screen.getByRole('button', { name: 'ส่งใบแจ้งซ่อม' }));
+  await waitFor(() => expect(createTicketOnBehalf).toHaveBeenCalled());
+  expect(jest.mocked(createTicketOnBehalf).mock.calls[0]![1]).toEqual({ reporterId: '5eed0000-0000-0000-0000-000000000005', channel: 'walk_in' });
+  expect(createTicket).not.toHaveBeenCalled();
 });

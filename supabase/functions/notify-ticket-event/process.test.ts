@@ -236,3 +236,18 @@ test('one failed browser marks the recipient failed and push, email and the othe
     contacts[TECH] = { ...contacts[TECH]!, webPush: [] };
   }
 });
+
+test('a new ticket with a branch reaches only staff of that branch or without one', async () => {
+  deps.listStaffIds.mockResolvedValue({ adminIds: [ADMIN], technicianIds: [TECH], branchOf: { [ADMIN]: null, [TECH]: 2 } });
+  await handle({ secret: SECRET, body: { ...row, actor_id: REPORTER, action: 'created', to_status: 'new', assignee_id: null, branch_id: 1 } }, SECRET, deps);
+  expect(deps.saveInbox).toHaveBeenCalledWith('9', [ADMIN]);
+});
+
+test('a ticket an admin opened for a reporter tells the reporter so', async () => {
+  await processEvent(event({ toStatus: 'new', actorId: ADMIN, assigneeId: null }), deps);
+  const toReporter = deps.sendPush.mock.calls.find((c) => c[0] === 'tok-r')![1];
+  expect(toReporter.title).toBe('เปิดงานแจ้งซ่อมให้คุณแล้ว RQ-2611-0001');
+  const toTech = deps.sendPush.mock.calls.find((c) => c[0] === 'tok-t')![1];
+  expect(toTech.title).toBe('ใบแจ้งซ่อมใหม่ RQ-2611-0001');
+  expect(deps.sendEmail.mock.calls.find((c) => c[0] === 'r@x.test')![1].subject).toBe('[แจ้งซ่อม] เปิดงานแจ้งซ่อมให้คุณแล้ว RQ-2611-0001');
+});

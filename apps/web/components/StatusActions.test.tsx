@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ForbiddenTransitionError, VersionConflictError, reassignTicket, transitionTicket } from '@repair/api';
+import { ForbiddenTransitionError, VersionConflictError, attachPhoto, reassignTicket, transitionTicket } from '@repair/api';
 import type { Role, Ticket, TicketStatus } from '@repair/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { StatusActions } from './StatusActions';
@@ -9,6 +9,7 @@ vi.mock('@repair/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@repair/api')>()),
   transitionTicket: vi.fn(),
   reassignTicket: vi.fn(),
+  attachPhoto: vi.fn(),
 }));
 vi.mock('../lib/supabase-browser', () => ({ createBrowserDb: () => ({}) }));
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -27,6 +28,7 @@ const ticket = (status: TicketStatus, assigneeId: string | null = null): Ticket 
   description: 'ห้องประชุม 2',
   categoryId: 3,
   equipmentId: null,
+  branchId: null,
   priority: 'normal',
   location: 'ตึก A',
   status,
@@ -34,6 +36,7 @@ const ticket = (status: TicketStatus, assigneeId: string | null = null): Ticket 
   assigneeId,
   resolution: null,
   resolvedAt: null,
+  repairCost: null,
   version: 4,
   createdAt: '2026-11-10T03:00:00Z',
   updatedAt: '2026-11-10T03:00:00Z',
@@ -136,7 +139,7 @@ test('"เสร็จงาน" without a resolution shows "กรุณาก�
 
   await user.type(resolution, 'เปลี่ยนคอมเพรสเซอร์');
   await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
-  expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 'ticket-1', to: 'done', expectedVersion: 4, resolution: 'เปลี่ยนคอมเพรสเซอร์' });
+  expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 'ticket-1', to: 'done', expectedVersion: 4, resolution: 'เปลี่ยนคอมเพรสเซอร์', cost: null });
 });
 
 test('"ยกเลิกใบแจ้ง" asks for confirmation in the page before cancelling', async () => {
@@ -182,6 +185,39 @@ test('ForbiddenTransitionError shows "คุณไม่มีสิทธิ์
 test('any other failure shows the generic retry message', async () => {
   vi.mocked(transitionTicket).mockRejectedValue(new TypeError('Failed to fetch'));
   const user = setup(ticket('done', 'tech-1'), 'reporter');
-  await user.click(screen.getByRole('button', { name: 'ขอแก้ไขใหม่' }));
+  await user.click(screen.getByRole('button', { name: 'ปิดงาน' }));
   expect((await screen.findByRole('alert')).textContent).toBe('ทำรายการไม่สำเร็จ กรุณาลองอีกครั้ง');
+});
+
+test('"เสร็จงาน" uploads after-repair photos first and sends the cost', async () => {
+  vi.mocked(transitionTicket).mockResolvedValue(ticket('done', 'tech-1'));
+  vi.mocked(attachPhoto).mockResolvedValue({ id: 1 });
+  const user = setup(ticket('in_progress', 'tech-1'), 'technician');
+  await user.click(screen.getByRole('button', { name: 'เสร็จงาน' }));
+  await user.type(screen.getByLabelText('วิธีแก้ไข'), 'เปลี่ยนสาย');
+  await user.type(screen.getByLabelText('ค่าใช้จ่ายจริง (บาท)'), '12.345');
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(screen.getByText('ค่าใช้จ่ายต้องเป็นตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง')).toBeTruthy();
+  expect(transitionTicket).not.toHaveBeenCalled();
+
+  await user.clear(screen.getByLabelText('ค่าใช้จ่ายจริง (บาท)'));
+  await user.type(screen.getByLabelText('ค่าใช้จ่ายจริง (บาท)'), '1,250.50');
+  await user.upload(screen.getByLabelText('รูปหลังซ่อม'), new File(['x'], 'after.png', { type: 'image/png' }));
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  await waitFor(() => expect(transitionTicket).toHaveBeenCalled());
+  expect(attachPhoto).toHaveBeenCalledWith({}, 'ticket-1', expect.objectContaining({ name: 'after.png', mime: 'image/png' }), 'after');
+  expect(vi.mocked(attachPhoto).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(transitionTicket).mock.invocationCallOrder[0]!);
+  expect(vi.mocked(transitionTicket).mock.calls[0]![1]).toMatchObject({ to: 'done', cost: 1250.5 });
+});
+
+test('"ขอแก้ไขใหม่" asks for the symptom that is still there and sends it', async () => {
+  vi.mocked(transitionTicket).mockResolvedValue(ticket('in_progress', 'tech-1'));
+  const user = setup(ticket('done', 'tech-1'), 'reporter');
+  await user.click(screen.getByRole('button', { name: 'ขอแก้ไขใหม่' }));
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(screen.getByText('กรุณากรอกอาการที่ยังพบ')).toBeTruthy();
+  expect(transitionTicket).not.toHaveBeenCalled();
+  await user.type(screen.getByLabelText('อาการที่ยังพบ'), 'ยังไม่เย็น');
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 'ticket-1', expectedVersion: 4, to: 'in_progress', reason: 'ยังไม่เย็น' });
 });

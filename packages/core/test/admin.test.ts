@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createUserSchema, equipmentSchema, updateUserSchema } from '../src/index';
+import { branchSchema, categorySchema, createUserSchema, equipmentSchema, technicianEquipmentSchema, updateUserSchema } from '../src/index';
 
 const firstMessage = (r: { success: boolean; error?: { issues: { message: string }[] } }) => r.error?.issues[0]?.message;
 
@@ -28,4 +28,41 @@ test('equipmentSchema stores blank optional text as null', () => {
 
 test("updateUserSchema accepts the seed users' ids, which carry no RFC version digit", () => {
   expect(updateUserSchema.safeParse({ userId: '5eed0000-0000-0000-0000-000000000001', isActive: false }).success).toBe(true);
+});
+
+test('branchSchema trims the name and explains a missing or long one in Thai', () => {
+  expect(branchSchema.parse({ name: ' สาขา 2 ', isActive: true }).name).toBe('สาขา 2');
+  expect(firstMessage(branchSchema.safeParse({ name: ' ', isActive: true }))).toBe('กรุณากรอกชื่อสาขา');
+  expect(firstMessage(branchSchema.safeParse({ name: 'ก'.repeat(81), isActive: true }))).toBe('ชื่อสาขายาวได้ไม่เกิน 80 ตัวอักษร');
+});
+
+test('a new user has no branch unless one is given', () => {
+  const base = { email: 'a@b.test', displayName: 'ก', role: 'reporter', departmentId: null };
+  expect(createUserSchema.parse(base).branchId).toBeNull();
+  expect(createUserSchema.parse({ ...base, branchId: 2 }).branchId).toBe(2);
+  expect(updateUserSchema.parse({ userId: '5eed0000-0000-0000-0000-000000000001', branchId: null }).branchId).toBeNull();
+});
+
+test('a category color must be #RRGGBB and may be left out', () => {
+  expect(categorySchema.parse({ name: 'ไฟฟ้า', sortOrder: 1, isActive: true }).color).toBeUndefined();
+  expect(categorySchema.parse({ name: 'ไฟฟ้า', sortOrder: 1, isActive: true, color: '#0f766e' }).color).toBe('#0f766e');
+  expect(firstMessage(categorySchema.safeParse({ name: 'ไฟฟ้า', sortOrder: 1, isActive: true, color: 'red' }))).toBe('สีต้องอยู่ในรูปแบบ #RRGGBB');
+});
+
+test('equipmentSchema takes the register fields: type, brand, host name, dates and note', () => {
+  const base = { assetTag: '', name: 'pc', departmentId: null, status: 'defect' as const };
+  const v = equipmentSchema.parse({ ...base, typeId: 2, brand: ' Dell ', hostName: 'ACC-01', purchaseDate: '2025-01-15', warrantyExpiresOn: '', note: ' ', branchId: 3 });
+  expect(v).toMatchObject({ assetTag: '', typeId: 2, brand: 'Dell', hostName: 'ACC-01', purchaseDate: '2025-01-15', warrantyExpiresOn: null, note: null, branchId: 3, status: 'defect' });
+  expect(equipmentSchema.parse(base)).toMatchObject({ typeId: null, brand: null, purchaseDate: null });
+  expect(firstMessage(equipmentSchema.safeParse({ ...base, purchaseDate: '15/01/2025' }))).toBe('วันที่ต้องอยู่ในรูปแบบ ปปปป-ดด-วว (ค.ศ.)');
+  expect(firstMessage(equipmentSchema.safeParse({ ...base, purchaseDate: '2025-02-30' }))).toBe('วันที่ต้องอยู่ในรูปแบบ ปปปป-ดด-วว (ค.ศ.)');
+});
+
+test('technicianEquipmentSchema takes only where it is and who holds it', () => {
+  expect(technicianEquipmentSchema.parse({ installLocation: ' ห้อง 5 ', userName: '', departmentId: 2, note: 'ย้าย' })).toEqual({
+    installLocation: 'ห้อง 5',
+    userName: null,
+    departmentId: 2,
+    note: 'ย้าย',
+  });
 });

@@ -8,6 +8,15 @@ export function bangkokMonthRange(now: Date): { from: string; to: string } {
   return { from: `${p.year}-${p.month}-01`, to: `${p.year}-${p.month}-${lastDay}` };
 }
 
+// today's date in Bangkok as yyyy-MM-dd (UTC+7 all year)
+export const bangkokToday = (now: Date): string => new Date(now.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+
+// a yyyy-MM-dd day as dd/MM/yyyy in the Buddhist era
+export const formatThaiDate = (day: string): string => {
+  const [y, m, d] = day.split('-');
+  return `${d}/${m}/${Number(y) + 543}`;
+};
+
 const isRealDate = (s: string): boolean => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const [y, m, d] = s.split('-').map(Number) as [number, number, number];

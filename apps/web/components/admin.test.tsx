@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminError, DuplicateAssetTagError, adminCreateUser, adminUpdateUser, saveCategory, saveEquipment } from '@repair/api';
+import { AdminError, BranchInUseError, DuplicateAssetTagError, adminCreateUser, adminSendPasswordReset, adminUpdateUser, saveBranch, saveCategory, saveEquipment, updateEquipmentPlacement, DuplicateSerialError, type Equipment } from '@repair/api';
 import type { AdminUser } from '@repair/core';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { EquipmentForm } from './EquipmentRow';
+import { EquipmentForm, EquipmentRow } from './EquipmentRow';
 import { InviteUserForm } from './InviteUserForm';
 import { LookupRow } from './LookupRow';
 import { Toaster } from './Toast';
@@ -14,9 +14,12 @@ vi.mock('@repair/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@repair/api')>()),
   adminCreateUser: vi.fn(),
   adminUpdateUser: vi.fn(),
+  adminSendPasswordReset: vi.fn(),
+  saveBranch: vi.fn(),
   saveCategory: vi.fn(),
   saveDepartment: vi.fn(),
   saveEquipment: vi.fn(),
+  updateEquipmentPlacement: vi.fn(),
 }));
 vi.mock('../lib/supabase-browser', () => ({ createBrowserDb: () => ({}) }));
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -28,7 +31,7 @@ const departments = [
 ];
 
 const U1 = '00000000-0000-4000-8000-000000000001';
-const user: AdminUser = { id: U1, email: 'tech@test.local', displayName: 'ช่างหนึ่ง', role: 'technician', departmentId: 1, isActive: true };
+const user: AdminUser = { id: U1, email: 'tech@test.local', displayName: 'ช่างหนึ่ง', role: 'technician', departmentId: 1, branchId: null, isActive: true };
 
 const inTable = (row: ReactNode) =>
   render(
@@ -61,7 +64,7 @@ test('inviting a taken email shows the Edge Function message', async () => {
   await u.click(screen.getByRole('button', { name: 'ส่งคำเชิญ' }));
 
   expect((await screen.findByRole('alert')).textContent).toBe('อีเมลนี้มีผู้ใช้แล้ว');
-  expect(adminCreateUser).toHaveBeenCalledWith({}, { email: 'tech@test.local', displayName: 'ช่างสอง', role: 'technician', departmentId: null });
+  expect(adminCreateUser).toHaveBeenCalledWith({}, { email: 'tech@test.local', displayName: 'ช่างสอง', role: 'technician', departmentId: null, branchId: null });
   expect((screen.getByLabelText('ชื่อ') as HTMLInputElement).value).toBe('ช่างสอง');
 });
 
@@ -91,7 +94,7 @@ test('deactivating a user waits for the in-page confirmation', async () => {
 });
 
 test('switching a category off saves it with isActive false', async () => {
-  vi.mocked(saveCategory).mockResolvedValue({ id: 4, name: 'ประปา', sortOrder: 2, isActive: false });
+  vi.mocked(saveCategory).mockResolvedValue({ id: 4, name: 'ประปา', sortOrder: 2, isActive: false, color: '#0E7490' });
   const u = userEvent.setup();
   inTable(<LookupRow kind="category" item={{ id: 4, name: 'ประปา', sortOrder: 2, isActive: true }} />);
 
@@ -118,10 +121,104 @@ test('a duplicate asset tag is shown on the asset tag field', async () => {
 });
 
 test('a saved row confirms it in the page toast after its edit form closes', async () => {
-  vi.mocked(saveCategory).mockResolvedValue({ id: 4, name: 'ประปา', sortOrder: 2, isActive: false });
+  vi.mocked(saveCategory).mockResolvedValue({ id: 4, name: 'ประปา', sortOrder: 2, isActive: false, color: '#0E7490' });
   const u = userEvent.setup();
   render(<Toaster />);
   inTable(<LookupRow kind="category" item={{ id: 4, name: 'ประปา', sortOrder: 2, isActive: true }} />);
   await u.click(screen.getByRole('button', { name: 'ปิดใช้งาน' }));
   await waitFor(() => expect(screen.getByRole('status').textContent).toBe('ปิดใช้งาน ประปา แล้ว'));
+});
+
+const branches = [
+  { id: 5, name: 'สาขา 2', isActive: true },
+  { id: 6, name: 'สาขาเก่า', isActive: false },
+];
+
+test('the invite form sends the chosen branch', async () => {
+  vi.mocked(adminCreateUser).mockResolvedValue({ ...user, id: U1 });
+  const u = userEvent.setup();
+  render(<InviteUserForm departments={departments} branches={branches.filter((b) => b.isActive)} />);
+  await u.type(screen.getByLabelText('อีเมล'), 'new@test.local');
+  await u.type(screen.getByLabelText('ชื่อ'), 'ช่างสาม');
+  await u.selectOptions(screen.getByLabelText('สาขา'), 'สาขา 2');
+  await u.click(screen.getByRole('button', { name: 'ส่งคำเชิญ' }));
+  await waitFor(() => expect(adminCreateUser).toHaveBeenCalledWith({}, expect.objectContaining({ branchId: 5 })));
+});
+
+test('a user row shows the branch and the edit form changes it', async () => {
+  vi.mocked(adminUpdateUser).mockResolvedValue(user);
+  const u = userEvent.setup();
+  inTable(<UserRow user={{ ...user, branchId: 6 }} departments={departments} branches={branches} isSelf={false} />);
+  expect(screen.getByText('สาขาเก่า')).toBeTruthy();
+  await u.click(screen.getByRole('button', { name: 'แก้ไข' }));
+  await u.selectOptions(screen.getByLabelText('สาขา'), 'ไม่ระบุ (ทีมกลาง)');
+  await u.click(screen.getByRole('button', { name: 'บันทึก' }));
+  await waitFor(() => expect(adminUpdateUser).toHaveBeenCalledWith({}, expect.objectContaining({ userId: U1, branchId: null })));
+});
+
+test('closing a branch that still has users explains why in Thai', async () => {
+  vi.mocked(saveBranch).mockRejectedValue(new BranchInUseError('branch_in_use'));
+  const u = userEvent.setup();
+  inTable(<LookupRow kind="branch" item={{ id: 5, name: 'สาขา 2', isActive: true }} />);
+  await u.click(screen.getByRole('button', { name: 'ปิดใช้งาน' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('สาขานี้ยังมีผู้ใช้ที่ใช้งานอยู่ ย้ายผู้ใช้ไปสาขาอื่นก่อนปิด');
+});
+
+test('an admin sends another user a password reset link', async () => {
+  vi.mocked(adminSendPasswordReset).mockResolvedValue({ email: user.email });
+  const u = userEvent.setup();
+  render(
+    <>
+      <table>
+        <tbody>
+          <UserRow user={user} departments={departments} isSelf={false} />
+        </tbody>
+      </table>
+      <Toaster />
+    </>,
+  );
+  await u.click(screen.getByRole('button', { name: 'ส่งลิงก์ตั้งรหัสผ่านใหม่ให้ ช่างหนึ่ง' }));
+  expect(adminSendPasswordReset).toHaveBeenCalledWith({}, U1);
+  expect((await screen.findByText('ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ tech@test.local แล้ว')).textContent).toBeTruthy();
+});
+
+test('deactivating a user with open work shows the reason from the Edge Function', async () => {
+  vi.mocked(adminUpdateUser).mockRejectedValue(new AdminError('ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0001 กรุณาส่งต่อก่อนปิดบัญชี', 409));
+  const u = userEvent.setup();
+  inTable(<UserRow user={user} departments={departments} isSelf={false} />);
+  await u.click(screen.getByRole('button', { name: 'ปิดใช้งาน' }));
+  await u.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0001 กรุณาส่งต่อก่อนปิดบัญชี');
+});
+
+const pc: Equipment = {
+  id: 7, assetTag: 'AST-00007', name: 'front 01', typeId: null, brand: 'Dell', hostName: null, purchaseDate: null, warrantyExpiresOn: null,
+  note: null, model: 'OptiPlex', serialNo: 'SN1', monitorModel: null, monitorSerialNo: null, userName: 'พี่มณี', departmentId: 1,
+  branchId: null, installLocation: 'ห้อง 1', status: 'active',
+};
+
+test('a technician edits only where the equipment is and who holds it', async () => {
+  vi.mocked(updateEquipmentPlacement).mockResolvedValue(pc);
+  const u = userEvent.setup();
+  inTable(<EquipmentRow equipment={pc} canEditAll={false} departments={departments} />);
+  await u.click(screen.getByRole('button', { name: 'แก้ไข AST-00007' }));
+  expect(screen.queryByLabelText('ยี่ห้อ')).toBeNull();
+  await u.clear(screen.getByLabelText('สถานที่ติดตั้ง'));
+  await u.type(screen.getByLabelText('สถานที่ติดตั้ง'), 'ห้อง 9');
+  await u.click(screen.getByRole('button', { name: 'บันทึก' }));
+  await waitFor(() =>
+    expect(updateEquipmentPlacement).toHaveBeenCalledWith({}, 7, { installLocation: 'ห้อง 9', userName: 'พี่มณี', departmentId: 1, note: null }),
+  );
+  expect(saveEquipment).not.toHaveBeenCalled();
+});
+
+test('a duplicate serial number is shown on its field', async () => {
+  vi.mocked(saveEquipment).mockRejectedValue(new DuplicateSerialError('dup'));
+  const u = userEvent.setup();
+  render(<EquipmentForm departments={departments} />);
+  await u.type(screen.getByLabelText('ชื่ออุปกรณ์'), 'pc');
+  await u.type(screen.getByLabelText('หมายเลขเครื่อง (SN)'), 'SN1');
+  await u.click(screen.getByRole('button', { name: 'เพิ่มอุปกรณ์' }));
+  await waitFor(() => expect(screen.getByText('หมายเลขเครื่องนี้มีอยู่แล้ว')).toBeTruthy());
+  expect(saveEquipment).toHaveBeenCalledWith({}, expect.objectContaining({ assetTag: '', serialNo: 'SN1' }));
 });

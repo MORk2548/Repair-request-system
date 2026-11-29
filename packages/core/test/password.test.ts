@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { setPasswordSchema } from '../src/index';
+import { changePasswordSchema, setPasswordSchema } from '../src/index';
 
 const check = (password: string, confirm = password) => {
   const r = setPasswordSchema.safeParse({ password, confirm });
@@ -31,5 +31,18 @@ test('the confirmation must match', () => {
   expect(setPasswordSchema.safeParse({ password: 'Mango7Tree', confirm: 'Mango7Tre' }).error?.issues[0]).toMatchObject({
     path: ['confirm'],
     message: 'รหัสผ่านทั้งสองช่องไม่ตรงกัน',
+  });
+});
+
+test('changePasswordSchema needs the current password, follows the rules and refuses the same password again', () => {
+  const ok = { current: 'helpdesk-dev', password: 'Ward7plum', confirm: 'Ward7plum' };
+  expect(changePasswordSchema.parse(ok)).toEqual(ok);
+  const first = (v: object) => changePasswordSchema.safeParse(v).error?.issues[0];
+  expect(first({ ...ok, current: '' })).toMatchObject({ path: ['current'], message: 'กรุณากรอกรหัสผ่านเดิม' });
+  expect(first({ ...ok, password: 'short1A', confirm: 'short1A' })).toMatchObject({ path: ['password'], message: 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร' });
+  expect(first({ ...ok, confirm: 'Ward7plun' })).toMatchObject({ path: ['confirm'], message: 'รหัสผ่านทั้งสองช่องไม่ตรงกัน' });
+  expect(first({ current: 'Ward7plum', password: 'Ward7plum', confirm: 'Ward7plum' })).toMatchObject({
+    path: ['password'],
+    message: 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม',
   });
 });

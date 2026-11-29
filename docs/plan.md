@@ -25,7 +25,7 @@
 - **แจ้งเตือนทางอีเมล:** ส่งให้ผู้รับกลุ่มเดียวกับ push (ตามกติกาใน Task 8) ไปยังอีเมลที่ใช้ล็อกอิน ผ่าน Resend; เป็นอีเมลแจ้งสถานะเท่านั้น ผู้รับตอบกลับไม่ได้
 - **รับงานและส่งต่อ:** ช่างเห็นคิวใบ `new` ทั้งหมดและกด "รับงาน" ให้ตัวเองได้ ส่วน admin มอบหมายให้ช่างคนใดก็ได้; ช่างที่แก้ไม่ได้กด "ส่งต่อช่างคนอื่น" พร้อมเหตุผล (บังคับ) ใบกลับเป็น `assigned` ของช่างคนใหม่
 - **รายงาน:** admin มีหน้าสรุปตัวเลขหน้าเดียว (จำนวนใบตามสถานะ/หมวด/ช่าง และเวลาเฉลี่ยจากแจ้งถึงแก้เสร็จ เลือกช่วงวันที่ได้)
-- **ไม่ทำในแผนนี้ (YAGNI):** ทำงานออฟไลน์เต็มรูปแบบ, กราฟและการส่งออกรายงานเป็นไฟล์, SLA, ค่าใช้จ่ายและอะไหล่, LINE/SMS, การตั้งค่าเลือกรับ/ไม่รับอีเมลรายบุคคล, หลายภาษา (UI เป็นภาษาไทยอย่างเดียว)
+- **ไม่ทำในแผนนี้ (YAGNI):** ทำงานออฟไลน์เต็มรูปแบบ, SLA, อะไหล่, LINE/SMS, การตั้งค่าเลือกรับ/ไม่รับอีเมลรายบุคคล, หลายภาษา (UI เป็นภาษาไทยอย่างเดียว) (ค่าใช้จ่ายการซ่อมและการส่งออกรายงานเป็น CSV ย้ายเข้าแผนใน Task 20 และ 29)
 
 ## Flow การทำงาน (เทียบกับ flow chart)
 
@@ -808,6 +808,200 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 - [x] **Step 4: รัน** `corepack pnpm test`, `corepack pnpm test:db`, `corepack pnpm typecheck`, `corepack pnpm test:e2e` และลองในเบราว์เซอร์
 - [ ] **Step 5: ขึ้น cloud** `supabase db push --remote`, `supabase functions deploy purge-photos --remote`, สร้าง Vault secret `purge_function_url` (ผู้ใช้อนุมัติก่อน)
 - [x] **Step 6: Commit**
+
+---
+
+## ฟีเจอร์จากระบบ Repair Management System (Google Apps Script)
+
+ระบบ `MORk2548/Repair-Management-System` (Apps Script + Google Sheets) มีฟีเจอร์ที่ระบบนี้ยังไม่มี Task 16–29 แปลงมาเป็น TypeScript บนโครงเดิม (กฎใน `packages/core`, สิทธิ์และการเปลี่ยนแปลงใน RLS/RPC, การเรียกใน `packages/api`) ใช้เป็นข้อมูลอ้างอิงเท่านั้น ไม่คัดลอกโค้ด
+
+**ขอบเขตที่ผู้ใช้เลือก (2026-11-28):**
+- ไม่เพิ่มบทบาท Officer/Director งานของสองบทบาทนี้ให้ `admin` ทำ (Officer ของเดิม ≈ admin, Director ≈ admin แบบดูอย่างเดียว)
+- เพิ่มตาราง **สาขา** แยกจากแผนก
+- เว็บได้ทุกฟีเจอร์; แอปมือถือได้เฉพาะฟีเจอร์ของงานซ่อม (สาขาในฟอร์ม, ป้ายเกินกำหนด, เปิดงานแทน, ค่าใช้จ่ายและรูปหลังซ่อม, กรอบยืนยันผล 7 วัน) ส่วน ทะเบียนทรัพย์สิน, PM, ปฏิทิน, Dashboard, รายงาน ทำบนเว็บเท่านั้น
+- ข้ามส่วนที่ Supabase ทำแทนอยู่แล้ว: session และแฮชรหัสผ่านเอง, ล็อกบัญชีหลังล็อกอินผิด (Auth จำกัดความถี่ให้), อัปโหลด Drive แบบ chunk และล้างไฟล์ค้าง, สำรอง Spreadsheet รายวัน, ตรวจคอลัมน์ชีต, clasp
+- ไม่แตะ Web Push (Task 14) ฟีเจอร์ใหม่ที่ต้องแจ้งเตือนใช้ช่องทางเดิมผ่าน `ticket_events` เท่านั้น
+
+| ระบบเดิม | ในระบบนี้ | Task |
+|---|---|---|
+| สาขา (`Branches`, `branch` ในผู้ใช้/งาน/ทรัพย์สิน), อีเมลงานใหม่ถึงเจ้าหน้าที่สาขานั้น | ตาราง `branches`, `branch_id` ใน `profiles`/`tickets`/`equipment`, ผู้รับแจ้งเตือนใบใหม่ตามสาขา | 16 |
+| เปลี่ยนรหัสผ่านเองโดยกรอกรหัสเดิม, ออกจากระบบอุปกรณ์อื่น; admin ตั้งรหัสใหม่ให้; ห้ามลดบทบาท admin คนสุดท้าย; ปิดบัญชีไม่ได้ถ้ายังมีงานกำลังซ่อมหรือแผน PM | `/account` เปลี่ยนรหัสผ่าน, `admin-users` action ใหม่และกฎใหม่ | 17 |
+| ป้าย "รอรับงานเกิน 1 วัน", เรียงงานค้างก่อน, ตัวกรอง "เกินกำหนด" | `packages/core/src/overdue.ts` ใช้ทั้งเว็บและแอป | 18 |
+| เปิดงานแทนผู้แจ้ง (โทรศัพท์/มาแจ้งด้วยตนเอง/อีเมล) | RPC `create_ticket_on_behalf`, `tickets.intake_channel` | 19 |
+| ค่าใช้จ่ายจริงตอนปิดงาน, รูปหลังซ่อม | `tickets.repair_cost`, `ticket_attachments.kind` | 20 |
+| ผู้แจ้งยืนยันผลภายใน 7 วัน ไม่กดถือว่ายืนยัน | pg_cron ปิดใบ `done` ที่เกิน 7 วันอัตโนมัติ, แถบ "รอยืนยันผล" | 21 |
+| Dashboard 4 ตัวเลข, งานตามหมวด, งานรายเดือน 6 เดือน, สีหมวด | `/dashboard`, RPC `dashboard_summary()`, `categories.color` | 22 |
+| ทะเบียนทรัพย์สิน: ประเภท, ยี่ห้อ, ชื่อเครื่อง, วันซื้อ, วันหมดประกัน, สถานะชำรุด, ช่างเพิ่มและแก้บางช่องได้, ประวัติซ่อมและค่าใช้จ่ายรวม | ขยาย `equipment`, ตาราง `equipment_types`, `/equipment` | 23 |
+| นำเข้าทรัพย์สินจาก CSV, แบบฟอร์มนำเข้า, ข้ามแถวซ้ำพร้อมเลขบรรทัด | `packages/core/src/equipmentCsv.ts`, RPC `import_equipment` | 24 |
+| ประเภทการตรวจเช็ค (รายการตรวจทีละข้อ), แผน PM ทุก N วัน/สัปดาห์/เดือน | ตาราง `check_types`, `maintenance_plans`, `packages/core/src/pm.ts` | 25 |
+| บันทึกผลตรวจรายข้อ ล่วงหน้าไม่เกิน 7 วัน รอบละครั้ง ไม่ผ่านแล้วเปิดใบแจ้งซ่อมได้ทันที | ตาราง `inspections`, RPC `record_inspection` | 26 |
+| ปฏิทินงาน 3 ชั้น (งานซ่อม, PM, วันหมดประกัน) มุมมองเดือน/สัปดาห์/กำหนดการ | `/calendar`, RPC `calendar_data(from, to)` | 27 |
+| อีเมลเตือน PM ที่ครบหรือเกินกำหนดทุกเช้า | pg_cron + Edge Function `pm-reminders` | 28 |
+| รายงาน 3 แท็บ (งานซ่อมตามสาขาพร้อมค่าใช้จ่าย, PM ตามแผน, ทรัพย์สิน), ส่งออก CSV, พิมพ์ | ขยาย `/admin/reports` | 29 |
+
+---
+
+### Task 16: สาขา
+
+**Data shape:** `branches(id int identity, name text unique (lower), is_active bool)`; `profiles.branch_id`, `tickets.branch_id`, `equipment.branch_id` (int → branches, null ได้) ใบที่ผู้แจ้งไม่เลือกสาขาใช้สาขาของผู้แจ้ง (default ใน trigger ก่อน insert) RLS อ่านได้ทุกคนที่ active เหมือน `departments` เขียนได้เฉพาะ admin ปิดสาขาที่ยังมีผู้ใช้ที่ active อยู่ไม่ได้ (`branch_in_use`)
+
+- แจ้งเตือนใบใหม่ (`new`) ส่งถึง admin และช่างที่ไม่มีสาขา (ทีมกลาง) หรือสาขาตรงกับใบ: payload ของ trigger เพิ่ม `branch_id`, `listStaffIds()` คืนสาขาของแต่ละคน, `recipientsFor` กรองด้วย `staffForBranch`
+- seed: สาขา "สำนักงานใหญ่" และ "สาขา 2" ผู้แจ้ง seed อยู่สำนักงานใหญ่ ส่วน admin และช่างไม่มีสาขา (ทีมกลาง)
+
+**Files:**
+- Create: `supabase/migrations/0013_branches.sql`, `supabase/tests/branches.sql`
+- Modify: `supabase/seed.sql`, `packages/core/src/{admin.ts,notify.ts,ticket.ts}` (+ tests), `supabase/functions/notify-ticket-event/{process.ts,process.test.ts,index.ts}`, `supabase/functions/admin-users/handler.ts` (+test), `packages/api/src/{lookups.ts,admin.ts,rows.ts,tickets.ts,database.types.ts}`, `apps/web` (`/admin/lists` แท็บสาขา, ฟอร์มผู้ใช้, `TicketForm`, หน้ารายละเอียด), `apps/mobile/app/tickets/{new,[id]}.tsx`
+
+- [x] **Step 1: เทสต์ที่ล้มเหลว** pgTAP: ใบไม่ระบุสาขาได้สาขาผู้แจ้ง, ผู้แจ้งปิดสาขาไม่ได้, ปิดสาขาที่มีผู้ใช้ไม่ได้; core: `recipientsFor('new')` ได้เฉพาะช่างสาขาเดียวกันและทีมกลาง; process: payload ที่มี `branch_id`
+- [x] **Step 2: migration, core, function, api** `listBranches(db, { includeInactive })`, `saveBranch(db, input)`
+- [x] **Step 3: เว็บและแอป** แท็บ "สาขา" ใน `/admin/lists`, ช่องสาขาในฟอร์มผู้ใช้และฟอร์มแจ้งซ่อม (ค่าเริ่มต้นสาขาของผู้แจ้ง), แสดงสาขาในรายละเอียดใบ
+- [x] **Step 4: รัน** `corepack pnpm test`, `corepack pnpm test:db`, `corepack pnpm typecheck`
+- [x] **Step 5: Commit** `feat: branches`
+
+---
+
+### Task 17: รหัสผ่านและกฎการปิดบัญชี
+
+- `/account` มีฟอร์ม "เปลี่ยนรหัสผ่าน": รหัสเดิม, รหัสใหม่ (ตาม `PASSWORD_RULES`), ยืนยัน ตรวจรหัสเดิมด้วย `signInWithPassword` ของอีเมลตัวเองก่อน แล้ว `updateUser` และ `signOut({ scope: 'others' })` ให้อุปกรณ์อื่นออกจากระบบ (`changeMyPassword` ใน `@repair/api`, schema `changePasswordSchema` ใน core) รหัสเดิมผิดแสดง "รหัสผ่านเดิมไม่ถูกต้อง"
+- `admin-users` action `sendPasswordReset` ส่งอีเมลตั้งรหัสใหม่ (`resetPasswordForEmail` ไปที่ `/auth/confirm` → `/set-password`); ปุ่ม "ส่งลิงก์ตั้งรหัสผ่านใหม่" ในแถวผู้ใช้
+- `admin-users` ปฏิเสธ (409) การปิดบัญชีที่ยังเป็นผู้รับผิดชอบใบ `assigned`/`in_progress` หรือแผน PM ที่ใช้งานอยู่ (`ผู้ใช้นี้ยังรับผิดชอบงาน RQ-… และแผน PM N แผน กรุณาส่งต่อก่อนปิดบัญชี`; นับแผนเมื่อ Task 25 เสร็จ) กฎ "admin คนสุดท้าย" ของระบบเดิมไม่ต้องเพิ่ม เพราะผู้เรียกเป็น admin ที่ active เสมอและลดบทบาทหรือปิดบัญชีตัวเองไม่ได้อยู่แล้ว จึงยังเหลือ admin อย่างน้อยหนึ่งคนเสมอ
+
+**Files:** Modify `packages/core/src/{admin.ts,password.ts}` (+tests), `supabase/functions/admin-users/{handler.ts,handler.test.ts,index.ts}`, `packages/api/src/{account.ts,admin.ts}`, `apps/web/app/(app)/account/page.tsx`, Create `apps/web/components/ChangePasswordForm.tsx` (+test), Modify `apps/web/components/UserRow.tsx`
+
+- [x] **Step 1: เทสต์ที่ล้มเหลว** handler: งานค้าง, reset; core schema; component: รหัสเดิมผิด, สำเร็จแล้วล้างฟอร์ม
+- [x] **Step 2: ทำให้ผ่าน** และ api test ของ `changeMyPassword`
+- [x] **Step 3: รัน และ Commit** `feat: change own password and safer account deactivation`
+
+---
+
+### Task 18: ป้ายเกินกำหนดและเรียงงานค้าง
+
+`packages/core/src/overdue.ts`: `OVERDUE_RULES` ตารางเดียว (`new` เกิน 24 ชั่วโมง → "รอรับงานเกิน 1 วัน"), `overdueLabel(ticket, now)`, `compareOpenFirst(a, b, now)` (เปิดอยู่ก่อน → เกินกำหนดก่อน → ด่วนก่อน → เก่าก่อน) api `listTickets` รับ `overdue: true` (สถานะ `new` และ `created_at < now() - 1 day`)
+
+- เว็บ: ป้ายใน `TicketTable` และหน้ารายละเอียด, ตัวกรองสถานะของ admin มี "เกินกำหนด", แท็บ "งานของฉัน" และ "คิวใบใหม่" ของช่างเรียงตาม `compareOpenFirst` ภายในหน้าที่โหลด (การแบ่งหน้ายังเรียงใบล่าสุดก่อน)
+- แอป: ป้ายในรายการและรายละเอียด, ชิป "เกินกำหนด" ของ admin
+
+- [x] **Step 1: เทสต์** core (ขอบ 24 ชั่วโมงพอดี, ใบปิดแล้วไม่มีป้าย, ลำดับ), api (`overdue`), component เว็บและแอป
+- [x] **Step 2: ทำให้ผ่าน** **Step 3: รัน และ Commit** `feat: overdue badge and open-first ordering`
+
+---
+
+### Task 19: เปิดงานแทนผู้แจ้ง (admin)
+
+**Data shape:** `tickets.intake_channel` enum `self` (default), `phone`, `walk_in`, `email` RPC `create_ticket_on_behalf(p_reporter_id, p_channel, p_input jsonb)` เฉพาะ admin ที่ active, ผู้แจ้งต้อง active, channel ห้ามเป็น `self`; ใบเป็นของผู้แจ้ง (ผู้แจ้งเห็นใน "ใบของฉัน"), สาขาเริ่มต้นตามผู้แจ้ง, event `created` ของใบเก็บ `actor_id` = admin และ `detail` = `เปิดงานแทนโดย <ชื่อ> (<ช่องทาง>)` ผู้แจ้งได้รับแจ้งเตือน "เปิดงานแจ้งซ่อมให้คุณแล้ว" (ผู้รับของ `new` เพิ่มผู้แจ้งเมื่อ actor ไม่ใช่ผู้แจ้ง; `messageFor`/`buildEmail` รับ audience `reporter`) event `created` เก็บรหัสช่องทางใน `detail` และ timeline แสดงด้วย `intakeNote` หน้า `/tickets/new` ของ admin จึงเป็น "เปิดงานแทนผู้แจ้ง" เสมอ รูปอัปโหลดโดย admin ได้ (นโยบาย storage ให้ admin อัปโหลดใบใดก็ได้อยู่แล้ว — ตรวจ)
+
+- core: `INTAKE_CHANNEL_LABELS`, `onBehalfSchema`; เว็บ `/tickets/new` ของ admin มีขั้นแรก "ผู้แจ้ง" (ค้นจากรายชื่อผู้ใช้ที่ active) และ "ช่องทางที่รับแจ้ง"; แอปเหมือนกันด้วยชิป
+
+- [x] **Step 1: เทสต์** pgTAP (ไม่ใช่ admin ถูกปฏิเสธ, ผู้แจ้งปิดใช้งาน, ผู้แจ้งเห็นใบ, event detail), notify recipients, api `createTicketOnBehalf`, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: open a ticket on behalf of a reporter`
+
+---
+
+### Task 20: ค่าใช้จ่ายและรูปหลังซ่อม
+
+**Data shape:** `tickets.repair_cost numeric(12,2) check (>= 0)` ตั้งตอน `in_progress → done` ผ่าน `transition_ticket(..., p_cost)` (ไม่บังคับ); `ticket_attachments.kind` `before` (default) | `after` ช่างผู้รับผิดชอบหรือ admin แนบรูป `after` ได้ขณะใบเป็น `in_progress`/`done` ไม่เกิน 5 รูป (นับแยกจาก `before`) ประวัติใบแสดง "ค่าใช้จ่าย 1,250.00 บาท"
+
+- core: `costSchema` (ตัวเลข ≥ 0 ทศนิยม 2 ตำแหน่ง ข้อความไทย), `formatBaht`
+- เว็บและแอป: ช่อง "ค่าใช้จ่ายจริง (บาท)" และ "รูปหลังซ่อม" ในแผง "เสร็จงาน", หน้ารายละเอียดแยก "รูปก่อนซ่อม" / "รูปหลังซ่อม"
+
+- [x] **Step 1: เทสต์** pgTAP (cost ติดลบถูกปฏิเสธ, ผู้แจ้งแนบ after ไม่ได้, นับ 5 รูปแยกชนิด), core, api, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: repair cost and after-repair photos`
+
+---
+
+### Task 21: กรอบยืนยันผล 7 วัน
+
+ผู้แจ้งมีปุ่ม "ปิดงาน" และ "ขอแก้ไขใหม่" อยู่แล้ว (Task 4/7) งานนี้เพิ่ม: ใบ `done` ที่ไม่มีใครกดภายใน 7 วัน (`CONFIRM_DAYS` ใน core) ถูกปิดอัตโนมัติด้วย pg_cron `auto-close-done` ทุกชั่วโมง เรียก `auto_close_done_tickets()` (service role เท่านั้น) ซึ่งเขียน event `closed` ที่ `actor_id` null และ `detail` "ปิดอัตโนมัติ: ผู้แจ้งไม่ยืนยันผลภายใน 7 วัน"; "ขอแก้ไขใหม่" ต้องมีเหตุผล (ยังไม่มี จึงเพิ่ม: `transition_ticket` ปฏิเสธ `reason_required` เมื่อไม่ส่ง `p_resolution` ตอน `done → in_progress` และเก็บเหตุผลใน detail ของ event; ช่อง "อาการที่ยังพบ"); หน้า `/tickets` ของผู้แจ้งมีแถบ "มี N ใบรอยืนยันผลการซ่อม" พร้อมเวลาที่เหลือ (`confirmDeadline(doneAt)`) ทั้งเว็บและแอป
+
+- [x] **Step 1: เทสต์** pgTAP (ใบ done 8 วันถูกปิด, 6 วันไม่ถูก, client เรียกไม่ได้, `sync_equipment_status` ถูกเรียก), core deadline, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: auto-close tickets not confirmed within 7 days`
+
+---
+
+### Task 22: Dashboard (เว็บ)
+
+`/dashboard` (ทุกบทบาท, เมนูแรกใน `SideNav`): 4 การ์ด ทั้งหมด / รอรับงาน (`new`+`assigned`) / กำลังซ่อม / เสร็จสิ้น (`done`+`closed`), จำนวนตามหมวดพร้อมสีหมวด, จำนวนใบรายเดือน 6 เดือนล่าสุด (เวลาไทย) เป็นแท่ง CSS (ไม่มีไลบรารีกราฟ ตารางยังเป็นข้อมูลสำหรับ screen reader เหมือน `CountTable`) ข้อมูลจาก RPC `dashboard_summary()` ที่นับเฉพาะใบที่ผู้เรียกเห็น (`can_see_ticket`) `categories.color` (`#RRGGBB`, ค่าเริ่มต้นต่อหมวด) แก้ได้ใน `/admin/lists`
+
+- [x] **Step 1: เทสต์** pgTAP (ผู้แจ้งนับเฉพาะใบตัวเอง, เดือนตามเวลาไทย), api schema, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: dashboard`
+
+---
+
+### Task 23: ทะเบียนทรัพย์สิน (เว็บ)
+
+**Data shape:** `equipment_types(id, name unique, is_active)` seed 5 ประเภท (Desktop PC, Notebook, Monitor, Printer / Scanner, อุปกรณ์เครือข่าย); `equipment` เพิ่ม `type_id`, `brand`, `host_name`, `purchase_date date`, `warranty_expires_on date`, `note`, `branch_id` (Task 16), `updated_at`; enum `equipment_status` เพิ่ม `defect` (ชำรุด ไม่ถูก sync เปลี่ยนอัตโนมัติเหมือน `retired`) `serial_no` ห้ามซ้ำแบบไม่สนตัวพิมพ์ (unique index บน `lower(serial_no)` ที่ไม่ว่าง → `DuplicateSerialError`) รหัสทรัพย์สินออกอัตโนมัติ `AST-00001` เมื่อไม่กรอก (sequence)
+
+- สิทธิ์: admin เพิ่ม/แก้ทุกช่อง; ช่างเพิ่มได้ และแก้ได้เฉพาะ `install_location`, `user_name`, `department_id`, `note` (trigger `equipment_technician_columns` ปฏิเสธช่องอื่นด้วย `forbidden`); ผู้แจ้งไม่เห็นเมนู (แต่ยังอ่านแถวได้สำหรับ picker เหมือนเดิม)
+- `/equipment` (admin, ช่าง): ค้นหา, กรองประเภท/สถานะ/สาขา, ฟอร์มเพิ่ม/แก้ตามสิทธิ์, หน้า `/equipment/[id]` แสดงข้อมูลและประวัติการซ่อมทั้งหมดพร้อมค่าใช้จ่ายรวม (`getEquipmentHistory`) `/admin/equipment` เดิมย้ายมาที่นี่ (redirect)
+- picker ในฟอร์มแจ้งซ่อมค้นหา `brand`, `host_name` ด้วย และเติมสถานที่/สาขาของอุปกรณ์ให้
+
+- [x] **Step 1: เทสต์** pgTAP (ช่างแก้ช่องที่ห้าม, S/N ซ้ำ, รหัสอัตโนมัติ, defect ไม่ถูก sync), core schema, api, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: full equipment register`
+
+---
+
+### Task 24: นำเข้าทรัพย์สินจาก CSV (เว็บ)
+
+`packages/core/src/equipmentCsv.ts`: `EQUIPMENT_CSV_COLUMNS` (หัวคอลัมน์ภาษาไทยคงที่), `equipmentCsvTemplate()` (UTF-8 BOM), `parseEquipmentCsv(text)` → `{ rows, errors: [{ line, message }] }` (รองรับเครื่องหมายคำพูดและขึ้นบรรทัดในช่อง, วันที่ `yyyy-MM-dd` ค.ศ.) RPC `import_equipment(p_rows jsonb)` (admin) เพิ่มทีละแถวใน transaction เดียว ข้ามแถวที่ S/N มีแล้ว หรือไม่มี S/N แต่ชื่อและประเภทตรงกับที่มีแล้ว คืน `{ inserted, skipped: [{ line, reason }] }` นำเข้าไฟล์เดิมซ้ำจึงไม่เพิ่ม ปุ่ม "ดาวน์โหลดแบบฟอร์มนำเข้า" และ "นำเข้า CSV" ใน `/equipment` แสดงผลเป็นรายการเลขบรรทัด
+
+- [x] **Step 1: เทสต์** core (คำพูด, BOM, วันที่ผิด, ประเภทไม่มี), pgTAP (ซ้ำ, ไม่ใช่ admin), component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: import equipment from CSV`
+
+---
+
+### Task 25: แผนบำรุงรักษา (PM) (เว็บ)
+
+**Data shape:** `check_types(id, name unique, items text[] (1–30 ข้อ), is_active)` seed 2 ประเภท; `maintenance_plans(id, equipment_id, check_type_id, assignee_id → profiles (ช่างหรือ admin ที่ active), unit enum day|week|month, every int 1–365, start_date date, note, is_active, created_at, updated_at)` unique บางส่วน `(equipment_id, check_type_id) where is_active` ไม่มีการลบ (พักแผนแทน) ปิดประเภทการตรวจที่ยังมีแผนที่ใช้งานไม่ได้ RLS: admin อ่าน/เขียนทั้งหมด, ช่างอ่านเฉพาะแผนของตน, ผู้แจ้งไม่เห็น
+
+`packages/core/src/pm.ts`: `pmOccurrence(start, unit, every, k)` (รายเดือนยึดวันที่ของวันเริ่ม เดือนที่ไม่มีวันนั้นใช้วันสุดท้าย: 31 ม.ค. → 28/29 ก.พ. → 31 มี.ค.), `pmOccurrencesBetween(plan, from, to, limit)`, `pmNextDue(plan, today)`; ฟังก์ชัน SQL `pm_due_dates(start, unit, every, from, to)` คำนวณแบบเดียวกัน และ `packages/core/test/pm.parity.db.test.ts` เทียบผล core กับ SQL
+
+`/maintenance` แท็บ "ประเภทการตรวจเช็ค" และ "แผน PM" (คอลัมน์ "รอบถัดไป") Task 17 เพิ่มกฎปิดบัญชีที่ยังมีแผน PM
+
+- [x] **Step 1: เทสต์** core (ปลายเดือน, ปีอธิกสุรทิน, สัปดาห์), pgTAP (แผนซ้ำ, ช่างเห็นเฉพาะของตน, ปิดประเภทที่มีแผน), parity, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: preventive maintenance plans`
+
+---
+
+### Task 26: บันทึกผลตรวจ PM (เว็บ)
+
+**Data shape:** `inspections(id, plan_id, due_date date, results jsonb [{item, ok}], result enum pass|fail, note ≤500, inspected_by, inspected_at, ticket_id null)` unique `(plan_id, due_date)` RPC `record_inspection(p_plan_id, p_due_date, p_results bool[], p_note, p_ticket jsonb null)`: ผู้รับผิดชอบแผนหรือ admin, `due_date` ต้องตรงรอบของแผน, ล่วงหน้าไม่เกิน 7 วัน (`PM_EARLY_DAYS`), ผลครบทุกข้อ, รอบละครั้ง (`already_recorded`), ถ้า fail และส่ง `p_ticket` (หัวข้อ, หมวด) สร้างใบแจ้งซ่อมผูกอุปกรณ์ สถานที่และสาขาตามอุปกรณ์ รายละเอียดคือ "ผลตรวจ PM <ประเภท> รอบ <วันที่> ไม่ผ่าน:" ตามด้วยรายการที่ไม่ผ่านและหมายเหตุ (ผู้แจ้งคือผู้บันทึกผล) ข้อความ error ทุกตัวเพิ่มใน `errors.ts`
+
+หน้า `/maintenance/inspect?plan=&due=` (เปิดจากปฏิทิน Task 27 และจากตารางแผน) ติ๊กผลรายข้อ, ถ้ามีข้อไม่ผ่านมีตัวเลือก "เปิดใบแจ้งซ่อม" รอบที่บันทึกแล้วแสดงผลรายข้อ ผู้บันทึก และเลขใบ
+
+- [x] **Step 1: เทสต์** pgTAP (วันไม่ตรงรอบ, ล่วงหน้า 8 วัน, ซ้ำ, ช่างคนอื่น, fail+ticket), api, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: record PM inspections`
+
+---
+
+### Task 27: ปฏิทินงาน (เว็บ)
+
+`/calendar` (admin, ช่าง) RPC `calendar_data(p_from, p_to)` (ไม่เกิน 100 วัน) คืน 3 ชั้น: ใบแจ้งซ่อมตามวันที่แจ้ง (สถานะ, เกินกำหนด), รอบ PM ตามวันครบกำหนด (`due`/`overdue`/`done` พร้อมผล; ช่างเห็นเฉพาะแผนของตน), วันหมดประกันของอุปกรณ์ มุมมอง เดือน / สัปดาห์ / กำหนดการ เขียนเอง (grid CSS, ไม่ใช้ไลบรารี) เปิดปิดแต่ละชั้น ค้นหาข้อความ กรองสาขา สถานะ และผู้รับผิดชอบ PM คลิกใบไปหน้าใบ คลิก PM ไปหน้าบันทึกผล `packages/core/src/calendar.ts` จัดวันเป็นสัปดาห์ (เริ่มวันอาทิตย์ เวลาไทย) และสีของแต่ละชนิด
+
+- [x] **Step 1: เทสต์** pgTAP (ช่วงเกิน 100 วัน, ช่างเห็น PM ของตน), core (grid เดือนข้ามปี) หน้าเป็น server component จึงตรวจด้วยการเปิดจริงในเบราว์เซอร์แทน component test; ช่องหนึ่งแสดงไม่เกิน 4 รายการ ที่เหลือเป็นลิงก์ "+N รายการ" ไปมุมมองกำหนดการ
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: work calendar`
+
+---
+
+### Task 28: อีเมลเตือน PM ทุกเช้า
+
+pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `request_pm_reminders()` post ไป Vault `pm_reminders_function_url` ด้วย header `x-webhook-secret` (ไม่มี secret ไม่ทำอะไร) Edge Function `pm-reminders` (`verify_jwt = false`, `handler.ts` ไม่มี Deno import) อ่านรอบ PM ที่ครบกำหนดวันนี้หรือเกินกำหนดไม่เกิน 30 วันที่ยังไม่บันทึกผล (`pm_due_for_reminder()` service role) รวมเป็นอีเมลเดียวต่อผู้รับผิดชอบ (`buildPmReminderEmail` ใน core, escape HTML, หัวเรื่อง `[แจ้งซ่อม] งานตรวจเช็ค PM ที่ต้องทำ N รายการ`) idempotency key `pm:<วันที่>:<userId>` อีเมลปิดอยู่จนกว่าจะตั้ง `RESEND_API_KEY` และ `EMAIL_FROM` เหมือนเดิม
+
+- [x] **Step 1: เทสต์** core builder, handler (401, จัดกลุ่ม, ส่งล้มเหลวไม่ขวางคนอื่น), pgTAP (`pm_due_for_reminder` ไม่รวมรอบที่บันทึกแล้วและแผนที่พัก)
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: daily PM reminder email`
+- [ ] **ขึ้น cloud** `supabase db push --remote`, `supabase functions deploy pm-reminders --remote`, สร้าง Vault secret `pm_reminders_function_url` (ผู้ใช้อนุมัติก่อน)
+
+---
+
+### Task 29: รายงานขยาย, ส่งออก CSV และพิมพ์ (เว็บ)
+
+`/admin/reports` เป็น 3 แท็บ ใช้ช่วงวันที่และสาขาเดียวกัน (`?tab=&from=&to=&branch=`):
+- **งานซ่อม**: ตารางเดิม + ตามสาขา (จำนวน, งานค้าง, เกินกำหนด, ค่าใช้จ่ายรวม) และค่าใช้จ่ายรวมทั้งหมด (ขยาย `ticket_summary(p_from, p_to, p_branch_id)`)
+- **PM ตามแผน**: `pm_report(from, to, today)` (ไม่เกิน 366 วัน; `today` ไม่บังคับ ใช้ในเทสต์) รอบที่ครบกำหนดจนถึงวันนี้ แยกตามผู้รับผิดชอบ: ทั้งหมด, ตรวจแล้ว, ตรงเวลา, ผ่าน, ไม่ผ่าน, ค้าง, ร้อยละตามแผน รอบของแผนที่พักนับเฉพาะที่บันทึกแล้ว
+- **ทรัพย์สิน**: `equipment_report(from, to, branch)` ต่ออุปกรณ์: จำนวนงานซ่อม (ไม่นับยกเลิก), ค่าใช้จ่าย, ผล PM ผ่าน/ไม่ผ่าน เรียงจากซ่อมบ่อยที่สุด
+- ปุ่ม "ส่งออก CSV (สรุป)" และ "ส่งออก CSV (รายการ)" ต่อแท็บ (`packages/core/src/csv.ts` `toCsv(rows)` UTF-8 BOM, escape `" , \n`, กันสูตร: ข้อความขึ้นต้นด้วย `= + - @` ใส่ `'` นำหน้า) ปุ่ม "พิมพ์" กับ `@media print` ที่ซ่อนเมนูและปุ่ม
+
+- [x] **Step 1: เทสต์** core csv, pgTAP (สาขา, ค่าใช้จ่าย, PM ตรงเวลา, ไม่ใช่ admin), api, component
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: report tabs, CSV export and print`
 
 ---
 

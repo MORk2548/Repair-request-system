@@ -254,6 +254,10 @@ otp_expiry = 3600
 subject = "เชิญเข้าใช้ระบบแจ้งซ่อม"
 content_path = "./supabase/templates/invite.html"
 
+[auth.email.template.recovery]
+subject = "ตั้งรหัสผ่านใหม่ ระบบแจ้งซ่อม"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true
@@ -403,6 +407,10 @@ verify_jwt = false
 
 # called daily by pg_cron through request_photo_purge(), not by a user; it checks the x-webhook-secret header instead
 [functions.purge-photos]
+verify_jwt = false
+
+# called every morning by pg_cron through request_pm_reminders(); it checks the x-webhook-secret header instead
+[functions.pm-reminders]
 verify_jwt = false
 
 # [edge_runtime.secrets]

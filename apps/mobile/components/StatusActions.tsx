@@ -1,12 +1,13 @@
-import { ForbiddenTransitionError, VersionConflictError, reassignTicket, transitionTicket, type Db, type Technician } from '@repair/api';
-import { resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
+import { ForbiddenTransitionError, VersionConflictError, attachPhoto, reassignTicket, transitionTicket, type Db, type Technician } from '@repair/api';
+import { MAX_PHOTOS, costSchema, reopenReasonSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import { pickPhotos, preparePhoto, type PreparedPhoto } from '../lib/photos';
 import { db } from '../lib/supabase';
 import { Alert, Button, Choices, Field, useUi } from './ui';
 
-type Panel = 'idle' | 'assign' | 'done' | 'reassign' | 'cancel' | 'conflict';
-type FieldName = 'assignee' | 'resolution' | 'reason';
+type Panel = 'idle' | 'assign' | 'done' | 'reopen' | 'reassign' | 'cancel' | 'conflict';
+type FieldName = 'assignee' | 'resolution' | 'reason' | 'cost' | 'afterPhotos' | 'symptom';
 
 // the same panels and messages as the web StatusActions
 export function StatusActions({
@@ -31,6 +32,9 @@ export function StatusActions({
   const [assignee, setAssignee] = useState<string | null>(null);
   const [resolution, setResolution] = useState('');
   const [reason, setReason] = useState('');
+  const [cost, setCost] = useState('');
+  const [symptom, setSymptom] = useState('');
+  const [afterPhotos, setAfterPhotos] = useState<PreparedPhoto[]>([]);
 
   const base = { ticketId: ticket.id, expectedVersion: ticket.version };
   const actions = ticketActions(ticket, user);
@@ -53,6 +57,22 @@ export function StatusActions({
     }
   }
 
+  async function addAfterPhotos(source: 'camera' | 'library') {
+    const room = MAX_PHOTOS - afterPhotos.length;
+    const tooMany = `แนบรูปหลังซ่อมได้ไม่เกิน ${MAX_PHOTOS} รูป`;
+    if (room <= 0) return setFieldErrors((f) => ({ ...f, afterPhotos: tooMany }));
+    const picked = await pickPhotos(source, room);
+    if (typeof picked === 'string') return setFieldErrors((f) => ({ ...f, afterPhotos: picked }));
+    if (picked.length > room) return setFieldErrors((f) => ({ ...f, afterPhotos: tooMany }));
+    try {
+      const prepared = await Promise.all(picked.map((a, i) => preparePhoto(a, afterPhotos.length + i)));
+      setFieldErrors(({ afterPhotos: _, ...rest }) => rest);
+      setAfterPhotos((list) => [...list, ...prepared]);
+    } catch {
+      setFieldErrors((f) => ({ ...f, afterPhotos: 'เตรียมรูปไม่สำเร็จ กรุณาเลือกรูปอื่น' }));
+    }
+  }
+
   function open(next: Panel) {
     setFieldErrors({});
     setError(null);
@@ -64,6 +84,7 @@ export function StatusActions({
     if (a.kind === 'reassign') return open('reassign');
     if (a.needs === 'assignee') return open('assign');
     if (a.needs === 'resolution') return open('done');
+    if (a.needs === 'reason') return open('reopen');
     if (a.to === 'cancelled') return open('cancel');
     void run((db) => transitionTicket(db, { ...base, to: a.to }));
   }
@@ -75,11 +96,25 @@ export function StatusActions({
     if (panel === 'reassign' && reason.trim() === '') found.reason = 'กรุณากรอกเหตุผล';
     const parsedResolution = resolutionSchema.safeParse(resolution);
     if (panel === 'done' && !parsedResolution.success) found.resolution = parsedResolution.error.issues[0]!.message;
+    const parsedCost = costSchema.safeParse(cost);
+    if (panel === 'done' && !parsedCost.success) found.cost = parsedCost.error.issues[0]!.message;
+    const parsedSymptom = reopenReasonSchema.safeParse(symptom);
+    if (panel === 'reopen' && !parsedSymptom.success) found.symptom = parsedSymptom.error.issues[0]!.message;
     setFieldErrors(found);
     if (Object.keys(found).length > 0) return;
 
     if (panel === 'assign' && assignee) void run((db) => transitionTicket(db, { ...base, to: 'assigned', assigneeId: assignee }));
-    if (panel === 'done' && parsedResolution.success) void run((db) => transitionTicket(db, { ...base, to: 'done', resolution: parsedResolution.data }));
+    if (panel === 'done' && parsedResolution.success && parsedCost.success) {
+      void run(async (db) => {
+        // photos first, while the ticket is still in progress; each stored one leaves the list, so a retry sends only the rest
+        for (const p of afterPhotos) {
+          await attachPhoto(db, ticket.id, { data: p.data, mime: p.mime, size: p.size, name: p.name }, 'after');
+          setAfterPhotos((list) => list.filter((x) => x !== p));
+        }
+        await transitionTicket(db, { ...base, to: 'done', resolution: parsedResolution.data, cost: parsedCost.data });
+      });
+    }
+    if (panel === 'reopen' && parsedSymptom.success) void run((db) => transitionTicket(db, { ...base, to: 'in_progress', reason: parsedSymptom.data }));
     // a technician who hands the ticket over can no longer see it
     if (panel === 'reassign' && assignee) {
       void run((db) => reassignTicket(db, { ...base, assigneeId: assignee, reason: reason.trim() }), user.role === 'technician' ? onLeave : onChanged);
@@ -131,8 +166,31 @@ export function StatusActions({
               <Field label="เหตุผล" value={reason} onChangeText={setReason} error={fieldErrors.reason} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
             </>
           )}
+          {panel === 'reopen' && (
+            <Field label="อาการที่ยังพบ" value={symptom} onChangeText={setSymptom} error={fieldErrors.symptom} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
+          )}
           {panel === 'done' && (
-            <Field label="วิธีแก้ไข" value={resolution} onChangeText={setResolution} error={fieldErrors.resolution} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
+            <>
+              <Field label="วิธีแก้ไข" value={resolution} onChangeText={setResolution} error={fieldErrors.resolution} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
+              <Field label="ค่าใช้จ่ายจริง (บาท)" placeholder="ไม่บังคับ" keyboardType="decimal-pad" value={cost} onChangeText={setCost} error={fieldErrors.cost} />
+              <View style={styles.field}>
+                <Text style={styles.label}>รูปหลังซ่อม</Text>
+                <Text style={styles.hint}>ไม่บังคับ ไม่เกิน {MAX_PHOTOS} รูป</Text>
+                <View style={styles.row}>
+                  <Button kind="secondary" label="ถ่ายรูปหลังซ่อม" disabled={pending} onPress={() => void addAfterPhotos('camera')} />
+                  <Button kind="secondary" label="เลือกรูปหลังซ่อม" disabled={pending} onPress={() => void addAfterPhotos('library')} />
+                </View>
+                {fieldErrors.afterPhotos ? <Alert>{fieldErrors.afterPhotos}</Alert> : null}
+                <View style={styles.row}>
+                  {afterPhotos.map((p, i) => (
+                    <View key={p.uri} style={{ alignItems: 'center', gap: 4 }}>
+                      <Image source={{ uri: p.uri }} style={{ width: 72, height: 72, borderRadius: 8 }} accessibilityIgnoresInvertColors />
+                      <Button kind="secondary" label="ลบ" accessibilityLabel={`ลบรูป ${p.name}`} onPress={() => setAfterPhotos((list) => list.filter((_, j) => j !== i))} />
+                    </View>
+                  ))}
+                </View>
+              </View>
+            </>
           )}
           <View style={styles.row}>
             <Button label="ยืนยัน" disabled={pending} onPress={submit} />

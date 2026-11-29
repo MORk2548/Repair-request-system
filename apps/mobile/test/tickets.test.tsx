@@ -17,6 +17,7 @@ const ticket = (n: number): Ticket => ({
   description: 'x',
   categoryId: 1,
   equipmentId: null,
+  branchId: null,
   priority: 'urgent',
   location: 'ตึก A',
   status: 'new',
@@ -24,12 +25,13 @@ const ticket = (n: number): Ticket => ({
   assigneeId: null,
   resolution: null,
   resolvedAt: null,
+  repairCost: null,
   version: 1,
   createdAt: '2026-11-12T03:05:00Z',
   updatedAt: '2026-11-12T03:05:00Z',
 });
 
-const as = (role: Role) => jest.mocked(useProfile).mockReturnValue({ userId: 'me', profile: { id: 'me', displayName: 'ฉัน', role } });
+const as = (role: Role) => jest.mocked(useProfile).mockReturnValue({ userId: 'me', profile: { id: 'me', displayName: 'ฉัน', role, branchId: null } });
 const calls = () => jest.mocked(listTickets).mock.calls.map(([, opts]) => opts);
 
 beforeEach(() => {
@@ -97,4 +99,13 @@ test('admin sees every ticket and a status chip filters the list', async () => {
   await waitFor(() => expect(calls()).toEqual([{}, { status: 'done' }]));
   await fireEvent.press(screen.getByRole('radio', { name: 'ทั้งหมด' }));
   await waitFor(() => expect(calls().at(-1)).toEqual({}));
+});
+
+test('an admin picks เกินกำหนด to list new tickets waiting over a day, and the row says so', async () => {
+  as('admin');
+  jest.mocked(listTickets).mockResolvedValue({ items: [{ ...ticket(1), createdAt: '2020-01-01T00:00:00Z' }], nextCursor: null });
+  await render(<TicketsScreen />);
+  fireEvent.press(await screen.findByRole('radio', { name: 'เกินกำหนด' }));
+  await waitFor(() => expect(listTickets).toHaveBeenLastCalledWith({}, { overdue: true }));
+  expect(await screen.findByText('รอรับงานเกิน 1 วัน')).toBeTruthy();
 });

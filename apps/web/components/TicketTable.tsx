@@ -1,8 +1,8 @@
-import { PRIORITY_LABELS, STATUS_LABELS, formatThaiDateTime, type Ticket } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, formatThaiDateTime, overdueLabel, type Ticket } from '@repair/core';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-export function TicketTable({ items, empty }: { items: Ticket[]; empty: ReactNode }) {
+export function TicketTable({ items, empty, now = new Date() }: { items: Ticket[]; empty: ReactNode; now?: Date }) {
   if (items.length === 0) return <div className="panel empty">{empty}</div>;
   return (
     <div className="table-wrap ticket-table">
@@ -27,6 +27,7 @@ export function TicketTable({ items, empty }: { items: Ticket[]; empty: ReactNod
               <td className="ticket-subject">{t.title}</td>
               <td>
                 <span className={`status status-${t.status}`}>{STATUS_LABELS[t.status]}</span>
+                <OverdueBadge ticket={t} now={now} />
               </td>
               <td className="priority-cell">
                 {t.priority === 'urgent' ? <span className="priority priority-urgent">{PRIORITY_LABELS.urgent}</span> : PRIORITY_LABELS[t.priority]}
@@ -38,4 +39,9 @@ export function TicketTable({ items, empty }: { items: Ticket[]; empty: ReactNod
       </table>
     </div>
   );
+}
+
+export function OverdueBadge({ ticket, now }: { ticket: Pick<Ticket, 'status' | 'createdAt'>; now: Date }) {
+  const label = overdueLabel(ticket, now);
+  return label ? <span className="badge-overdue">{label}</span> : null;
 }

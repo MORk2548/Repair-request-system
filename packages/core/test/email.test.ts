@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, test } from 'vitest';
-import { buildEmail, escapeHtml } from '../src/index';
+import { buildEmail, buildPmReminderEmail, escapeHtml } from '../src/index';
 
 const t = { id: 'abc', ticketNo: 'RQ-2611-0001', title: '<script>alert(1)</script> & "x"' };
 
@@ -53,4 +53,21 @@ test('the body carries the message sentence, ticket number and Thai status label
     expect(part).toContain('อีเมลนี้ส่งอัตโนมัติ กรุณาอย่าตอบกลับ');
   }
   expect(m.html).toContain('lang="th"');
+});
+
+test('the PM reminder lists each round, oldest first, escapes HTML and links to the calendar', () => {
+  const mail = buildPmReminderEmail(
+    [
+      { dueDate: '2026-11-28', checkType: 'Backup', equipmentLabel: 'AST-00002 <server>', overdue: false },
+      { dueDate: '2026-11-20', checkType: 'ตรวจคอม', equipmentLabel: 'AST-00001 PC & จอ', overdue: true },
+    ],
+    'https://web.test/',
+  );
+  expect(mail.subject).toBe('[แจ้งซ่อม] งานตรวจเช็ค PM ที่ต้องทำ 2 รายการ');
+  expect(mail.text.indexOf('20/11/2569')).toBeLessThan(mail.text.indexOf('28/11/2569'));
+  expect(mail.text).toContain('20/11/2569 ตรวจคอม AST-00001 PC & จอ (เกินกำหนด)');
+  expect(mail.text).toContain('28/11/2569 Backup AST-00002 <server> (วันนี้)');
+  expect(mail.text).toContain('https://web.test/calendar');
+  expect(mail.html).toContain('AST-00002 &lt;server&gt;');
+  expect(mail.html).not.toContain('<server>');
 });

@@ -12,13 +12,14 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type ProfileRow = { id: string; display_name: string; role: Profile['role']; department_id: number | null; is_active: boolean };
-const PROFILE_COLUMNS = 'id, display_name, role, department_id, is_active';
+type ProfileRow = { id: string; display_name: string; role: Profile['role']; department_id: number | null; branch_id: number | null; is_active: boolean };
+const PROFILE_COLUMNS = 'id, display_name, role, department_id, branch_id, is_active';
 const toProfile = (r: ProfileRow): Profile => ({
   id: r.id,
   displayName: r.display_name,
   role: r.role,
   departmentId: r.department_id,
+  branchId: r.branch_id,
   isActive: r.is_active,
 });
 
@@ -53,7 +54,7 @@ const deps: Deps = {
     return { id: data.user.id };
   },
   async upsertProfile(p) {
-    const row = { id: p.id, display_name: p.displayName, role: p.role, department_id: p.departmentId };
+    const row = { id: p.id, display_name: p.displayName, role: p.role, department_id: p.departmentId, branch_id: p.branchId };
     return toProfile(must(await admin.from('profiles').upsert(row).select(PROFILE_COLUMNS).single()));
   },
   async updateProfile(userId, patch) {
@@ -61,6 +62,7 @@ const deps: Deps = {
       ...(patch.displayName !== undefined && { display_name: patch.displayName }),
       ...(patch.role !== undefined && { role: patch.role }),
       ...(patch.departmentId !== undefined && { department_id: patch.departmentId }),
+      ...(patch.branchId !== undefined && { branch_id: patch.branchId }),
       ...(patch.isActive !== undefined && { is_active: patch.isActive }),
     };
     const found = must(await admin.from('profiles').update(row).eq('id', userId).select(PROFILE_COLUMNS).maybeSingle());
@@ -71,6 +73,17 @@ const deps: Deps = {
   },
   async deleteUser(userId) {
     must(await admin.auth.admin.deleteUser(userId));
+  },
+  async openWork(userId) {
+    const tickets = must(
+      await admin.from('tickets').select('ticket_no').eq('assignee_id', userId).in('status', ['assigned', 'in_progress']).order('ticket_no'),
+    );
+    const { count, error } = await admin.from('maintenance_plans').select('id', { count: 'exact', head: true }).eq('assignee_id', userId).eq('is_active', true);
+    if (error) throw error;
+    return { ticketNos: tickets.map((t) => t.ticket_no as string), planCount: count ?? 0 };
+  },
+  async sendPasswordReset(email, redirectTo) {
+    must(await admin.auth.resetPasswordForEmail(email, { redirectTo }));
   },
   inviteRedirectTo: `${webBaseUrl}/auth/confirm`,
 };

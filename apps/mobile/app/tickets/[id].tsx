@@ -1,5 +1,5 @@
 import { getTicket, listTechnicians, type Technician, type TicketDetail } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, confirmDeadline, eventLabel, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -86,6 +86,7 @@ export default function TicketScreen() {
   }
 
   const name = (personId: string | null) => (personId ? (ticket.people[personId] ?? 'ไม่ทราบชื่อ') : '-');
+  const overdue = overdueLabel(ticket, new Date());
 
   return (
     <Screen edges={['bottom', 'left', 'right']}>
@@ -96,6 +97,7 @@ export default function TicketScreen() {
           <View style={{ gap: 4 }}>
             <Text style={{ fontSize: 20, fontWeight: '700', color: colors.text }}>{ticket.title}</Text>
             <Text style={{ fontSize: 16, color: statusColor(colors, ticket.status), fontWeight: '600' }}>{STATUS_LABELS[ticket.status]}</Text>
+            {overdue ? <Text style={{ color: colors.error, fontWeight: '700' }}>{overdue}</Text> : null}
           </View>
 
           {failed ? <Alert>โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาลองอีกครั้ง</Alert> : null}
@@ -115,6 +117,7 @@ export default function TicketScreen() {
               {PRIORITY_LABELS[ticket.priority]}
             </Detail>
             <Detail label="หมวดหมู่">{ticket.categoryName ?? '-'}</Detail>
+            {ticket.branchName && <Detail label="สาขา">{ticket.branchName}</Detail>}
             {ticket.equipment ? <Detail label="อุปกรณ์">{`${ticket.equipment.assetTag} ${ticket.equipment.name}`}</Detail> : null}
             <Detail label="สถานที่">{ticket.location}</Detail>
             <Detail label="ผู้แจ้ง">{name(ticket.reporterId)}</Detail>
@@ -122,6 +125,10 @@ export default function TicketScreen() {
             <Detail label="วันที่แจ้ง">{formatThaiDateTime(ticket.createdAt)}</Detail>
             <Detail label="อัปเดตล่าสุด">{formatThaiDateTime(ticket.updatedAt)}</Detail>
             {ticket.resolvedAt ? <Detail label="วันที่แก้ไขเสร็จ">{formatThaiDateTime(ticket.resolvedAt)}</Detail> : null}
+            {ticket.repairCost !== null ? <Detail label="ค่าใช้จ่าย">{formatBaht(ticket.repairCost)}</Detail> : null}
+            {ticket.status === 'done' && ticket.resolvedAt ? (
+              <Detail label="ยืนยันผลได้ถึง">{formatThaiDateTime(confirmDeadline(ticket.resolvedAt))}</Detail>
+            ) : null}
           </View>
 
           <Section title="รายละเอียด">
@@ -134,22 +141,27 @@ export default function TicketScreen() {
             </Section>
           ) : null}
 
-          {ticket.photos.length > 0 ? (
-            <Section title="รูปถ่าย">
-              <View style={styles.row}>
-                {ticket.photos.map((p, i) => (
-                  <Pressable
-                    key={p.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`รูปที่ ${i + 1} ของใบ ${ticket.ticketNo} (แตะเพื่อดูขนาดเต็ม)`}
-                    onPress={() => setViewing(p.url)}
-                  >
-                    <Image source={{ uri: p.url }} style={{ width: 96, height: 96, borderRadius: 8 }} accessibilityIgnoresInvertColors />
-                  </Pressable>
-                ))}
-              </View>
-            </Section>
-          ) : null}
+          {(['before', 'after'] as const).map((kind) => {
+            const photos = ticket.photos.filter((p) => p.kind === kind);
+            if (photos.length === 0) return null;
+            const heading = kind === 'before' ? 'รูปก่อนซ่อม' : 'รูปหลังซ่อม';
+            return (
+              <Section key={kind} title={heading}>
+                <View style={styles.row}>
+                  {photos.map((p, i) => (
+                    <Pressable
+                      key={p.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${heading} รูปที่ ${i + 1} ของใบ ${ticket.ticketNo} (แตะเพื่อดูขนาดเต็ม)`}
+                      onPress={() => setViewing(p.url)}
+                    >
+                      <Image source={{ uri: p.url }} style={{ width: 96, height: 96, borderRadius: 8 }} accessibilityIgnoresInvertColors />
+                    </Pressable>
+                  ))}
+                </View>
+              </Section>
+            );
+          })}
 
           <Section title="ประวัติ">
             {ticket.events.map((e) => (
@@ -157,6 +169,13 @@ export default function TicketScreen() {
                 <Text style={{ color: colors.text }}>
                   <Text style={{ fontWeight: '700' }}>{eventLabel(e)}</Text> โดย {name(e.actorId)} <Text style={styles.hint}>{formatThaiDateTime(e.createdAt)}</Text>
                 </Text>
+                {e.action === 'created' && intakeNote(e.detail, name(e.actorId)) ? (
+                  <Text style={{ color: colors.text }}>{intakeNote(e.detail, name(e.actorId))}</Text>
+                ) : null}
+                {e.action === 'status' && e.fromStatus === 'done' && e.toStatus === 'in_progress' && e.detail ? (
+                  <Text style={{ color: colors.text }}>อาการที่ยังพบ: {e.detail}</Text>
+                ) : null}
+                {e.action === 'status' && autoCloseNote(e.detail) ? <Text style={{ color: colors.text }}>{autoCloseNote(e.detail)}</Text> : null}
                 {e.action === 'reassigned' && e.detail ? <Text style={{ color: colors.text }}>เหตุผล: {e.detail}</Text> : null}
                 {e.action === 'status' && e.toStatus === 'done' && e.detail ? <Text style={{ color: colors.text }}>วิธีแก้ไข: {e.detail}</Text> : null}
               </View>

@@ -1,6 +1,7 @@
 import { listTickets } from '@repair/api';
-import { STATUS_LABELS, TICKET_STATUSES, type TicketStatus } from '@repair/core';
+import { STATUS_LABELS, TICKET_STATUSES, compareOpenFirst, type TicketStatus } from '@repair/core';
 import Link from 'next/link';
+import { AwaitingConfirmation } from '../../../components/AwaitingConfirmation';
 import { TicketTable } from '../../../components/TicketTable';
 import { getSession } from '../../../lib/session';
 
@@ -27,10 +28,20 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const { db, user, role } = await getSession();
 
   const tab = role === 'technician' ? (rawTab === 'queue' ? 'queue' : 'mine') : undefined;
+  const overdue = role === 'admin' && rawStatus === 'overdue';
   const status = role === 'admin' && TICKET_STATUSES.includes(rawStatus as TicketStatus) ? (rawStatus as TicketStatus) : undefined;
-  const filter = tab === 'queue' ? { status: 'new' as const } : tab === 'mine' ? { assigneeId: user.id } : status ? { status } : {};
-  const { items, nextCursor } = await listTickets(db, { ...filter, ...(cursor ? { cursor } : {}) });
-  const keep = { tab, status };
+  const filter =
+    tab === 'queue' ? { status: 'new' as const } : tab === 'mine' ? { assigneeId: user.id } : overdue ? { overdue } : status ? { status } : {};
+  const [page, done] = await Promise.all([
+    listTickets(db, { ...filter, ...(cursor ? { cursor } : {}) }),
+    // RLS gives a reporter only their own tickets
+    role === 'reporter' ? listTickets(db, { status: 'done', limit: 50 }) : null,
+  ]);
+  const { nextCursor } = page;
+  const now = new Date();
+  // a technician works through open tickets first; ordering applies within the page, paging stays newest first
+  const items = tab ? [...page.items].sort(compareOpenFirst(now)) : page.items;
+  const keep = { tab, status: overdue ? 'overdue' : status };
   const head = HEADS[role];
 
   return (
@@ -40,6 +51,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         <h1>{head.title}</h1>
         <p>{head.intro}</p>
       </header>
+      {done && <AwaitingConfirmation items={done.items} />}
       {tab && (
         <nav className="admin-tabs" aria-label="มุมมองใบแจ้งซ่อม">
           {TABS.map((t) => (
@@ -51,8 +63,11 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
       )}
       {role === 'admin' && (
         <nav className="admin-tabs" aria-label="กรองตามสถานะ">
-          <Link href="/tickets" aria-current={status ? undefined : 'page'}>
+          <Link href="/tickets" aria-current={status || overdue ? undefined : 'page'}>
             ทั้งหมด
+          </Link>
+          <Link href={href({ status: 'overdue' })} aria-current={overdue ? 'page' : undefined}>
+            เกินกำหนด
           </Link>
           {TICKET_STATUSES.map((s) => (
             <Link key={s} href={href({ status: s })} aria-current={s === status ? 'page' : undefined}>
@@ -63,6 +78,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
       )}
       <TicketTable
         items={items}
+        now={now}
         empty={
           tab === 'mine' ? (
             <>
@@ -71,6 +87,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
             </>
           ) : tab === 'queue' ? (
             <p>ไม่มีใบใหม่รอรับงาน</p>
+          ) : overdue ? (
+            <p>ไม่มีใบที่รอรับงานเกิน 1 วัน</p>
           ) : status ? (
             <p>ไม่มีใบแจ้งซ่อมในสถานะ "{STATUS_LABELS[status]}"</p>
           ) : (

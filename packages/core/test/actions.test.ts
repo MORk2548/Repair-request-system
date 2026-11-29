@@ -12,7 +12,7 @@ const labels = (status: TicketStatus, user: { id: string; role: Role }, assignee
 test('reporter on their own done ticket can close or reopen it', () => {
   expect(ticketActions(ticket('done', 't1'), reporter)).toEqual([
     { kind: 'transition', to: 'closed', label: 'ปิดงาน' },
-    { kind: 'transition', to: 'in_progress', label: 'ขอแก้ไขใหม่' },
+    { kind: 'transition', to: 'in_progress', label: 'ขอแก้ไขใหม่', needs: 'reason' },
   ]);
 });
 

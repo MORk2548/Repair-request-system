@@ -1,9 +1,19 @@
-import { createTicketSchema, resolutionSchema, type CreateTicketInput, type Ticket, type TicketStatus } from '@repair/core';
+import {
+  createTicketSchema,
+  onBehalfSchema,
+  overdueCutoff,
+  reopenReasonSchema,
+  resolutionSchema,
+  type CreateTicketInput,
+  type OnBehalfInput,
+  type Ticket,
+  type TicketStatus,
+} from '@repair/core';
 import type { Db } from './client';
 import type { TablesInsert } from './database.types';
 import { throwDbError } from './errors';
 import { quote } from './postgrest';
-import { toComment, toTicket, toTicketEvent, type TicketDetail } from './rows';
+import { toComment, toTicket, toTicketEvent, type PhotoKind, type TicketDetail } from './rows';
 
 const SIGNED_URL_SECONDS = 3600;
 
@@ -22,6 +32,7 @@ export async function createTicket(db: Db, raw: CreateTicketInput): Promise<Tick
     category_id: input.categoryId,
     priority: input.priority,
     equipment_id: input.equipmentId,
+    branch_id: input.branchId,
   };
   // ticket_no has no default because the set_ticket_no trigger fills it, so the generated type wrongly requires it
   const { error } = await db
@@ -30,6 +41,28 @@ export async function createTicket(db: Db, raw: CreateTicketInput): Promise<Tick
   if (error) throwDbError(error);
   const { data, error: selectError } = await db.from('tickets').select().eq('client_request_id', input.clientRequestId).single();
   if (selectError) throwDbError(selectError);
+  return toTicket(data);
+}
+
+// an admin records a ticket that reached them by phone, in person or by email; it belongs to the reporter
+export async function createTicketOnBehalf(db: Db, who: OnBehalfInput, raw: CreateTicketInput): Promise<Ticket> {
+  const { reporterId, channel } = onBehalfSchema.parse(who);
+  const input = createTicketSchema.parse(raw);
+  const { data, error } = await db.rpc('create_ticket_on_behalf', {
+    p_reporter_id: reporterId,
+    p_channel: channel,
+    p_input: {
+      client_request_id: input.clientRequestId,
+      title: input.title,
+      description: input.description,
+      location: input.location,
+      category_id: input.categoryId,
+      priority: input.priority,
+      equipment_id: input.equipmentId,
+      branch_id: input.branchId,
+    },
+  });
+  if (error) throwDbError(error);
   return toTicket(data);
 }
 
@@ -47,10 +80,18 @@ function decodeCursor(s: string): Cursor {
 
 export async function listTickets(
   db: Db,
-  { status, assigneeId, limit = 20, cursor }: { status?: TicketStatus; assigneeId?: string; limit?: number; cursor?: string },
+  {
+    status,
+    assigneeId,
+    overdue = false,
+    limit = 20,
+    cursor,
+  }: { status?: TicketStatus; assigneeId?: string; overdue?: boolean; limit?: number; cursor?: string },
 ): Promise<{ items: Ticket[]; nextCursor: string | null }> {
   let query = db.from('tickets').select().order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit + 1);
   if (status) query = query.eq('status', status);
+  // core OVERDUE_RULES has one rule, for new tickets
+  if (overdue) query = query.eq('status', 'new').lt('created_at', overdueCutoff('new', new Date())!);
   if (assigneeId) query = query.eq('assignee_id', assigneeId);
   if (cursor) {
     const c = decodeCursor(cursor);
@@ -67,7 +108,7 @@ export async function listTickets(
 export async function getTicket(db: Db, id: string): Promise<TicketDetail | null> {
   const { data, error } = await db
     .from('tickets')
-    .select('*, categories(name), equipment(asset_tag, name), ticket_attachments(id, storage_path, created_at), ticket_comments(*), ticket_events(*)')
+    .select('*, categories(name), branches(name), equipment(asset_tag, name), ticket_attachments(id, storage_path, kind, created_at), ticket_comments(*), ticket_events(*)')
     .eq('id', id)
     .order('created_at', { referencedTable: 'ticket_attachments' })
     .order('id', { referencedTable: 'ticket_attachments' })
@@ -81,7 +122,7 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
   if (error) throwDbError(error);
   if (!data) return null;
 
-  const { categories: category, equipment, ticket_attachments: attachments, ticket_comments: comments, ticket_events: events, ...row } = data;
+  const { categories: category, branches: branch, equipment, ticket_attachments: attachments, ticket_comments: comments, ticket_events: events, ...row } = data;
   let urls: string[] = [];
   if (attachments.length > 0) {
     const signed = await db.storage.from('ticket-photos').createSignedUrls(attachments.map((a) => a.storage_path), SIGNED_URL_SECONDS);
@@ -100,9 +141,10 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
   return {
     ...toTicket(row),
     categoryName: category?.name ?? null,
+    branchName: branch?.name ?? null,
     equipment: equipment && { assetTag: equipment.asset_tag, name: equipment.name },
     people: Object.fromEntries(people.data.map((p) => [p.id!, p.display_name!])),
-    photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]! })),
+    photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]!, kind: a.kind as PhotoKind })),
     comments: comments.map(toComment),
     events: events.map(toTicketEvent),
   };
@@ -110,7 +152,16 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
 
 export async function transitionTicket(
   db: Db,
-  a: { ticketId: string; to: TicketStatus; expectedVersion: number; assigneeId?: string; resolution?: string },
+  a: {
+    ticketId: string;
+    to: TicketStatus;
+    expectedVersion: number;
+    assigneeId?: string;
+    resolution?: string;
+    cost?: number | null;
+    // why a done ticket goes back to in_progress; the RPC takes it in p_resolution
+    reason?: string;
+  },
 ): Promise<Ticket> {
   const { data, error } = await db.rpc('transition_ticket', {
     p_ticket_id: a.ticketId,
@@ -118,6 +169,8 @@ export async function transitionTicket(
     p_expected_version: a.expectedVersion,
     ...(a.assigneeId !== undefined && { p_assignee: a.assigneeId }),
     ...(a.resolution !== undefined && { p_resolution: resolutionSchema.parse(a.resolution) }),
+    ...(a.cost != null && { p_cost: a.cost }),
+    ...(a.reason !== undefined && { p_resolution: reopenReasonSchema.parse(a.reason) }),
   });
   if (error) throwDbError(error);
   return toTicket(data);

@@ -53,6 +53,7 @@ export const ticketInput = (categoryId: number, over: Partial<CreateTicketInput>
   categoryId,
   priority: 'normal',
   equipmentId: null,
+  branchId: null,
   clientRequestId: crypto.randomUUID(),
   ...over,
 });

@@ -357,6 +357,8 @@ main { width: min(70rem, calc(100% - 3rem)); margin: 2.5rem auto 4rem; }
 
 .priority { padding: .2rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .priority-urgent { background: var(--danger-soft); color: var(--danger); }
+/* same pair as .priority-urgent, so it keeps 4.5:1 in both themes; the border tells it apart from the urgent pill */
+.badge-overdue { display: inline-block; margin: .25rem 0 0 .35rem; padding: .15rem .55rem; border: 1px solid currentColor; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-size: .75rem; font-weight: 700; white-space: nowrap; }
 
 .pager { display: flex; justify-content: center; align-items: center; gap: 1.25rem; margin-top: 1.25rem; }
 .pager a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .5rem; }
@@ -538,4 +540,47 @@ td .stack { min-width: 12rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   .button:active:not(:disabled) { transform: none; }
+}
+
+/* Dashboard: four counts in a row, two on phones */
+.stat-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.stat-card { display: grid; gap: .35rem; }
+.stat-label { color: var(--muted); font-size: .875rem; }
+.stat-value { font-size: 2rem; line-height: 1.1; }
+@media (max-width: 760px) { .stat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.check-items { margin: 0; padding-left: 1.25rem; }
+.choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.choice-row > span { flex: 1 1 16rem; }
+
+/* Work calendar: a month or week grid of days, each with small links; colors reuse the checked status pairs */
+.cal-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.cal-nav > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.calendar { table-layout: fixed; min-width: 46rem; }
+.calendar th { text-align: center; }
+.calendar td { height: 7rem; vertical-align: top; padding: .35rem; overflow: hidden; }
+.calendar td.cal-other { background: var(--surface-soft); }
+.calendar td.cal-other .cal-day { color: var(--muted); }
+.cal-today .cal-day, h2.cal-today { color: var(--primary-dark); font-weight: 800; }
+.cal-day { font-size: .875rem; font-weight: 600; margin-bottom: .25rem; }
+.cal-items { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
+.cal-item { display: block; max-width: 100%; padding: .15rem .4rem; border-radius: .4rem; font-size: .75rem; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; word-break: break-word; text-decoration: none; }
+.cal-more { font-size: .75rem; }
+.cal-late { background: var(--danger-soft); color: var(--danger); }
+.cal-pm-overdue { background: var(--warning-soft); color: var(--warning); box-shadow: inset 0 0 0 1px currentColor; }
+.cal-pm-due { background: var(--surface-soft); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.cal-pm-done { background: var(--success-soft); color: var(--success); }
+.cal-warranty { background: var(--assigned-soft); color: var(--assigned); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.cal-list { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.cal-list h2 { font-size: 1rem; margin: 0 0 .5rem; }
+.cal-list .cal-item { font-size: .875rem; }
+
+/* Printing a report: only the content, no sidebar, menus or buttons; colors kept for the bars */
+@media print {
+  .sidebar, .skip-link, .no-print, .sidebar-menu { display: none !important; }
+  .app-shell { display: block; }
+  main { padding: 0; }
+  .panel, .summary, .table-wrap { box-shadow: none; break-inside: avoid; }
+  .bar, .status { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

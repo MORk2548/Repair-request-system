@@ -1,13 +1,20 @@
 import { z } from 'zod';
 import { TICKET_STATUSES, type TicketStatus } from './status.ts';
 
-export type Staff = { adminIds: string[]; technicianIds: string[] };
-export type TicketPeople = { reporterId: string; assigneeId: string | null };
+// branchOf maps a staff id to their branch; a missing or null branch is the central team, who hear about every branch
+export type Staff = { adminIds: string[]; technicianIds: string[]; branchOf?: Readonly<Record<string, number | null>> };
+export type TicketPeople = { reporterId: string; assigneeId: string | null; branchId?: number | null };
 export type NotifyMessage = { title: string; body: string };
 
 // the assignee is on in_progress so a reporter's reopen (done -> in_progress) reaches the technician
+const inBranch = (t: TicketPeople, s: Staff) => (id: string) => {
+  const b = s.branchOf?.[id] ?? null;
+  return t.branchId == null || b === null || b === t.branchId;
+};
+
 const RECIPIENTS: Readonly<Record<TicketStatus, (t: TicketPeople, s: Staff) => (string | null)[]>> = {
-  new: (_, s) => [...s.adminIds, ...s.technicianIds],
+  // the reporter is the actor of their own ticket and drops out; a ticket an admin opened for them reaches them
+  new: (t, s) => [...[...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)), t.reporterId],
   assigned: (t) => [t.assigneeId, t.reporterId],
   in_progress: (t) => [t.reporterId, t.assigneeId],
   done: (t, s) => [t.reporterId, ...s.adminIds],
@@ -31,10 +38,17 @@ const MESSAGES: Readonly<Record<TicketStatus, NotifyMessage>> = {
   cancelled: { title: 'ยกเลิกใบแจ้ง', body: 'ใบแจ้งซ่อมนี้ถูกยกเลิกแล้ว' },
 };
 
-export const messageFor = (toStatus: TicketStatus, ticketNo: string): NotifyMessage => ({
-  title: `${MESSAGES[toStatus].title} ${ticketNo}`,
-  body: MESSAGES[toStatus].body,
-});
+// what a reporter reads instead, where it differs from the staff message
+const REPORTER_MESSAGES: Readonly<Partial<Record<TicketStatus, NotifyMessage>>> = {
+  new: { title: 'เปิดงานแจ้งซ่อมให้คุณแล้ว', body: 'เจ้าหน้าที่เปิดใบแจ้งซ่อมแทนคุณแล้ว ติดตามสถานะได้ในระบบ' },
+};
+
+export type Audience = 'staff' | 'reporter';
+
+export const messageFor = (toStatus: TicketStatus, ticketNo: string, audience: Audience = 'staff'): NotifyMessage => {
+  const m = (audience === 'reporter' && REPORTER_MESSAGES[toStatus]) || MESSAGES[toStatus];
+  return { title: `${m.title} ${ticketNo}`, body: m.body };
+};
 
 // the body notify_ticket_event() (0007_notify.sql) posts for each ticket_events row
 export const ticketEventPayloadSchema = z.object({
@@ -44,5 +58,7 @@ export const ticketEventPayloadSchema = z.object({
   to_status: z.enum(TICKET_STATUSES).nullable(),
   reporter_id: z.guid(),
   assignee_id: z.guid().nullable(),
+  // events queued before 0013_branches.sql have no branch_id
+  branch_id: z.int().nullable().default(null),
 });
 export type TicketEventPayload = z.infer<typeof ticketEventPayloadSchema>;

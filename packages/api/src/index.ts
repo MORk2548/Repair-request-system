@@ -1,12 +1,14 @@
 export type { Db } from './client';
 export type { Database } from './database.types';
 export * from './errors';
-export type { Account, Category, Comment, Department, Equipment, Notification, Photo, Profile, Technician, TicketDetail, TicketEvent } from './rows';
+export type { Account, Branch, Category, Comment, Department, Equipment, EquipmentType, Notification, Photo, PhotoKind, Profile, Technician, TicketDetail, TicketEvent } from './rows';
 export * from './tickets';
 export * from './photos';
 export * from './comments';
 export * from './lookups';
 export * from './admin';
+export * from './account';
 export * from './reports';
 export * from './notifications';
 export * from './webPush';
+export * from './maintenance';

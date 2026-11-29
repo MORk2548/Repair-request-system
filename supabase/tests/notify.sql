@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -50,6 +50,11 @@ select is(
   array['{"to_status": "new", "secret": "test-secret", "url": "http://kong:8000/functions/v1/notify-ticket-event"}'::jsonb],
   'creating a ticket queues one post to the function with the secret header'
 );
+select ok(
+  (select pg_catalog.convert_from(body, 'UTF8')::jsonb ? 'branch_id' from net.http_request_queue
+   where pg_catalog.convert_from(body, 'UTF8')::jsonb ->> 'ticket_id' = (select id::text from public.tickets where client_request_id = '20000000-0000-0000-0000-000000000002')
+   limit 1),
+  'the payload carries the ticket''s branch_id');
 
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
 select public.transition_ticket((select id from public.tickets where client_request_id = '20000000-0000-0000-0000-000000000002'), 'assigned', 1, '00000000-0000-0000-0000-00000000000c');

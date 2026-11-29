@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(49);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -109,9 +109,12 @@ select throws_ok(
   'P0001', 'forbidden_transition', 'an invisible ticket gives forbidden_transition before the version check');
 
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select throws_ok(
+  $$select public.transition_ticket('10000000-0000-0000-0000-000000000001', 'in_progress', 4)$$,
+  'P0001', 'reason_required', 'a reopen needs the reporter''s reason');
 select results_eq(
   $$select status::text, resolution, resolved_at, version
-    from public.transition_ticket('10000000-0000-0000-0000-000000000001', 'in_progress', 4)$$,
+    from public.transition_ticket('10000000-0000-0000-0000-000000000001', 'in_progress', 4, null, '  fan still loud ')$$,
   $$values ('in_progress', 'fixed the fan', null::timestamptz, 5)$$,
   'reopen clears resolved_at and keeps the resolution');
 
@@ -123,8 +126,8 @@ select results_eq(
     ('assigned', 'new', 'assigned', null::text, '00000000-0000-0000-0000-00000000000e'::uuid),
     ('status', 'assigned', 'in_progress', null, '00000000-0000-0000-0000-00000000000c'),
     ('status', 'in_progress', 'done', 'fixed the fan', '00000000-0000-0000-0000-00000000000c'),
-    ('status', 'done', 'in_progress', 'fixed the fan', '00000000-0000-0000-0000-00000000000a')$$,
-  'each successful call writes one event; reopen records the previous resolution');
+    ('status', 'done', 'in_progress', 'fan still loud', '00000000-0000-0000-0000-00000000000a')$$,
+  'each successful call writes one event; a reopen records the reason');
 
 -- technician self-assign on ticket 2
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
@@ -239,11 +242,11 @@ select throws_ok(
 
 reset role;
 select ok(
-  not has_function_privilege('anon', 'public.transition_ticket(uuid, public.ticket_status, int, uuid, text)', 'execute')
+  not has_function_privilege('anon', 'public.transition_ticket(uuid, public.ticket_status, int, uuid, text, numeric)', 'execute')
   and not has_function_privilege('anon', 'public.reassign_ticket(uuid, int, uuid, text)', 'execute'),
   'anon cannot execute the transition RPCs');
 select ok(
-  has_function_privilege('authenticated', 'public.transition_ticket(uuid, public.ticket_status, int, uuid, text)', 'execute')
+  has_function_privilege('authenticated', 'public.transition_ticket(uuid, public.ticket_status, int, uuid, text, numeric)', 'execute')
   and has_function_privilege('authenticated', 'public.reassign_ticket(uuid, int, uuid, text)', 'execute'),
   'authenticated can execute the transition RPCs');
 select ok(

@@ -10,6 +10,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
   displayName: 'ช่างหนึ่ง',
   role: 'technician',
   departmentId: null,
+  branchId: null,
   isActive: true,
   ...over,
 });
@@ -29,12 +30,14 @@ beforeEach(() => {
     updateProfile: vi.fn(async (id, patch) => ({ ...profile({ id }), ...patch }) as Profile),
     setBan: vi.fn(async () => {}),
     deleteUser: vi.fn(async () => {}),
+    openWork: vi.fn(async () => ({ ticketNos: [], planCount: 0 })),
+    sendPasswordReset: vi.fn(async () => {}),
     inviteRedirectTo: 'http://localhost:3000/auth/confirm',
   };
 });
 
 const call = (body: unknown, token: string | null = 'jwt') => handle({ token, body }, deps);
-const create = { action: 'create', email: 'New@Test.local ', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2 };
+const create = { action: 'create', email: 'New@Test.local ', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, branchId: 3 };
 const authDeps = ['listUsers', 'listProfiles', 'inviteUser', 'upsertProfile', 'updateProfile', 'setBan', 'deleteUser'] as const;
 
 test('a request without a token gets 401', async () => {
@@ -74,11 +77,11 @@ test('list returns profiles joined with their emails', async () => {
 test('create invites the trimmed lower-case email, then writes the profile', async () => {
   const r = await call(create);
   expect(deps.inviteUser).toHaveBeenCalledWith('new@test.local', 'http://localhost:3000/auth/confirm');
-  expect(deps.upsertProfile).toHaveBeenCalledWith({ id: NEW, displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2 });
+  expect(deps.upsertProfile).toHaveBeenCalledWith({ id: NEW, displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, branchId: 3 });
   expect(deps.inviteUser.mock.invocationCallOrder[0]).toBeLessThan(deps.upsertProfile.mock.invocationCallOrder[0]!);
   expect(r).toEqual({
     status: 200,
-    body: { id: NEW, email: 'new@test.local', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, isActive: true },
+    body: { id: NEW, email: 'new@test.local', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, branchId: 3, isActive: true },
   });
 });
 
@@ -132,4 +135,38 @@ test('an update without isActive leaves the ban alone', async () => {
   await call({ action: 'update', userId: OTHER, role: 'admin', departmentId: null });
   expect(deps.updateProfile).toHaveBeenCalledWith(OTHER, { role: 'admin', departmentId: null });
   expect(deps.setBan).not.toHaveBeenCalled();
+});
+
+test('a user who still has open tickets or active PM plans cannot be deactivated', async () => {
+  deps.openWork.mockResolvedValue({ ticketNos: ['RQ-2611-0001', 'RQ-2611-0004'], planCount: 0 });
+  expect(await call({ action: 'update', userId: OTHER, isActive: false })).toEqual({
+    status: 409,
+    body: { error: 'ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0001, RQ-2611-0004 กรุณาส่งต่อก่อนปิดบัญชี' },
+  });
+  deps.openWork.mockResolvedValue({ ticketNos: ['RQ-2611-0001'], planCount: 2 });
+  expect((await call({ action: 'update', userId: OTHER, isActive: false })).body).toEqual({
+    error: 'ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0001 และแผน PM 2 แผน กรุณาส่งต่อก่อนปิดบัญชี',
+  });
+  deps.openWork.mockResolvedValue({ ticketNos: [], planCount: 1 });
+  expect((await call({ action: 'update', userId: OTHER, isActive: false })).body).toEqual({
+    error: 'ผู้ใช้นี้ยังรับผิดชอบแผน PM 1 แผน กรุณาส่งต่อก่อนปิดบัญชี',
+  });
+  expect(deps.updateProfile).not.toHaveBeenCalled();
+  expect(deps.setBan).not.toHaveBeenCalled();
+});
+
+test('only deactivation checks open work', async () => {
+  await call({ action: 'update', userId: OTHER, displayName: 'ชื่อใหม่' });
+  await call({ action: 'update', userId: OTHER, isActive: true });
+  expect(deps.openWork).not.toHaveBeenCalled();
+});
+
+test('sendPasswordReset emails the user a link to /auth/confirm', async () => {
+  expect(await call({ action: 'sendPasswordReset', userId: OTHER })).toEqual({ status: 200, body: { email: 'tech@test.local' } });
+  expect(deps.sendPasswordReset).toHaveBeenCalledWith('tech@test.local', 'http://localhost:3000/auth/confirm');
+});
+
+test('sendPasswordReset for an unknown user is 404', async () => {
+  expect((await call({ action: 'sendPasswordReset', userId: NEW })).status).toBe(404);
+  expect(deps.sendPasswordReset).not.toHaveBeenCalled();
 });

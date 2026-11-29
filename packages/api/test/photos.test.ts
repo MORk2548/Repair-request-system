@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { PhotoInvalidError, PhotoLimitError, attachPhoto, createTicket, getTicket } from '../src/index';
+import { PhotoInvalidError, PhotoLimitError, ReasonRequiredError, attachPhoto, createTicket, getTicket, transitionTicket } from '../src/index';
 import { newCategory, newUser, objectsIn, ticketInput, type TestUser } from './helpers';
 
 let reporter: TestUser, otherReporter: TestUser;
@@ -72,4 +72,40 @@ test('an upload whose attachment insert fails is removed', async () => {
   expect(rejected).toHaveLength(1);
   expect(rejected[0]!.reason).toBeInstanceOf(PhotoLimitError);
   expect(await objectsIn(ticketId)).toHaveLength(5);
+});
+
+test('the assignee adds after-repair photos and records a cost when finishing', async () => {
+  const [tech, admin] = await Promise.all([newUser('technician'), newUser('admin')]);
+  const t = await createTicket(reporter.db, ticketInput(categoryId));
+  await attachPhoto(reporter.db, t.id, png('before.png'));
+  const a = await transitionTicket(admin.db, { ticketId: t.id, to: 'assigned', expectedVersion: t.version, assigneeId: tech.id });
+  const b = await transitionTicket(tech.db, { ticketId: t.id, to: 'in_progress', expectedVersion: a.version });
+  await expect(attachPhoto(reporter.db, t.id, png('sneaky.png'), 'after')).rejects.toThrow();
+  await attachPhoto(tech.db, t.id, png('after.png'), 'after');
+  const done = await transitionTicket(tech.db, { ticketId: t.id, to: 'done', expectedVersion: b.version, resolution: 'เปลี่ยนสาย', cost: 1250.5 });
+  expect(done.repairCost).toBe(1250.5);
+  const detail = await getTicket(reporter.db, t.id);
+  expect(detail?.photos.map((p) => p.kind)).toEqual(['before', 'after']);
+  expect(detail?.repairCost).toBe(1250.5);
+});
+
+test('after photos have their own limit of five', async () => {
+  const admin = await newUser('admin');
+  const t = await createTicket(reporter.db, ticketInput(categoryId));
+  for (let i = 0; i < 5; i++) await attachPhoto(reporter.db, t.id, png(`b${i}.png`));
+  const a = await transitionTicket(admin.db, { ticketId: t.id, to: 'assigned', expectedVersion: t.version, assigneeId: (await newUser('technician')).id });
+  await transitionTicket(admin.db, { ticketId: t.id, to: 'in_progress', expectedVersion: a.version });
+  for (let i = 0; i < 5; i++) await attachPhoto(admin.db, t.id, png(`a${i}.png`), 'after');
+  await expect(attachPhoto(admin.db, t.id, png('a5.png'), 'after')).rejects.toBeInstanceOf(PhotoLimitError);
+});
+
+test('sending a done ticket back needs a reason, which the timeline keeps', async () => {
+  const [tech, admin] = await Promise.all([newUser('technician'), newUser('admin')]);
+  const t = await createTicket(reporter.db, ticketInput(categoryId));
+  const a = await transitionTicket(admin.db, { ticketId: t.id, to: 'assigned', expectedVersion: t.version, assigneeId: tech.id });
+  const b = await transitionTicket(tech.db, { ticketId: t.id, to: 'in_progress', expectedVersion: a.version });
+  const c = await transitionTicket(tech.db, { ticketId: t.id, to: 'done', expectedVersion: b.version, resolution: 'เปลี่ยนสาย' });
+  await expect(transitionTicket(reporter.db, { ticketId: t.id, to: 'in_progress', expectedVersion: c.version })).rejects.toBeInstanceOf(ReasonRequiredError);
+  await transitionTicket(reporter.db, { ticketId: t.id, to: 'in_progress', expectedVersion: c.version, reason: 'ยังดับอยู่' });
+  expect((await getTicket(reporter.db, t.id))?.events.at(-1)).toMatchObject({ fromStatus: 'done', toStatus: 'in_progress', detail: 'ยังดับอยู่' });
 });

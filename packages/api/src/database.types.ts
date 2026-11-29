@@ -23,16 +23,44 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "categories": {
+            "branches": {
                   Row: {
-                    "id": number,"is_active": boolean,"name": string,"sort_order": number
+                    "id": number,"is_active": boolean,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: never,"is_active"?: boolean,"name": string,"sort_order"?: number
+                    "id"?: never,"is_active"?: boolean,"name": string
                   }
                   Update: {
-                    "id"?: never,"is_active"?: boolean,"name"?: string,"sort_order"?: number
+                    "id"?: never,"is_active"?: boolean,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"categories": {
+                  Row: {
+                    "color": string,"id": number,"is_active": boolean,"name": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color"?: string,"id"?: never,"is_active"?: boolean,"name": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "color"?: string,"id"?: never,"is_active"?: boolean,"name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"check_types": {
+                  Row: {
+                    "id": number,"is_active": boolean,"items": (string)[],"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"is_active"?: boolean,"items": (string)[],"name": string
+                  }
+                  Update: {
+                    "id"?: never,"is_active"?: boolean,"items"?: (string)[],"name"?: string
                   }
                   Relationships: [
                     
@@ -53,21 +81,135 @@ export type Database = {
                   ]
                 },"equipment": {
                   Row: {
-                    "asset_tag": string,"department_id": number | null,"id": number,"install_location": string | null,"model": string | null,"monitor_model": string | null,"monitor_serial_no": string | null,"name": string,"serial_no": string | null,"status": Database["public"]['Enums']["equipment_status"],"user_name": string | null
+                    "asset_tag": string,"branch_id": number | null,"brand": string | null,"department_id": number | null,"host_name": string | null,"id": number,"install_location": string | null,"model": string | null,"monitor_model": string | null,"monitor_serial_no": string | null,"name": string,"note": string | null,"purchase_date": string | null,"serial_no": string | null,"status": Database["public"]['Enums']["equipment_status"],"type_id": number | null,"updated_at": string,"user_name": string | null,"warranty_expires_on": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_tag": string,"department_id"?: number | null,"id"?: never,"install_location"?: string | null,"model"?: string | null,"monitor_model"?: string | null,"monitor_serial_no"?: string | null,"name": string,"serial_no"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"user_name"?: string | null
+                    "asset_tag": string,"branch_id"?: number | null,"brand"?: string | null,"department_id"?: number | null,"host_name"?: string | null,"id"?: never,"install_location"?: string | null,"model"?: string | null,"monitor_model"?: string | null,"monitor_serial_no"?: string | null,"name": string,"note"?: string | null,"purchase_date"?: string | null,"serial_no"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"type_id"?: number | null,"updated_at"?: string,"user_name"?: string | null,"warranty_expires_on"?: string | null
                   }
                   Update: {
-                    "asset_tag"?: string,"department_id"?: number | null,"id"?: never,"install_location"?: string | null,"model"?: string | null,"monitor_model"?: string | null,"monitor_serial_no"?: string | null,"name"?: string,"serial_no"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"user_name"?: string | null
+                    "asset_tag"?: string,"branch_id"?: number | null,"brand"?: string | null,"department_id"?: number | null,"host_name"?: string | null,"id"?: never,"install_location"?: string | null,"model"?: string | null,"monitor_model"?: string | null,"monitor_serial_no"?: string | null,"name"?: string,"note"?: string | null,"purchase_date"?: string | null,"serial_no"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"type_id"?: number | null,"updated_at"?: string,"user_name"?: string | null,"warranty_expires_on"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "equipment_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "equipment_department_id_fkey"
       columns: ["department_id"]
 isOneToOne: false
       referencedRelation: "departments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_type_id_fkey"
+      columns: ["type_id"]
+isOneToOne: false
+      referencedRelation: "equipment_types"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"equipment_types": {
+                  Row: {
+                    "id": number,"is_active": boolean,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"is_active"?: boolean,"name": string
+                  }
+                  Update: {
+                    "id"?: never,"is_active"?: boolean,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"inspections": {
+                  Row: {
+                    "due_date": string,"id": number,"inspected_at": string,"inspected_by": string,"note": string | null,"plan_id": number,"result": Database["public"]['Enums']["inspection_result"],"results": NonNullable<Json>,"ticket_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "due_date": string,"id"?: never,"inspected_at"?: string,"inspected_by": string,"note"?: string | null,"plan_id": number,"result": Database["public"]['Enums']["inspection_result"],"results": NonNullable<Json>,"ticket_id"?: string | null
+                  }
+                  Update: {
+                    "due_date"?: string,"id"?: never,"inspected_at"?: string,"inspected_by"?: string,"note"?: string | null,"plan_id"?: number,"result"?: Database["public"]['Enums']["inspection_result"],"results"?: NonNullable<Json>,"ticket_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inspections_inspected_by_fkey"
+      columns: ["inspected_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspections_inspected_by_fkey"
+      columns: ["inspected_by"]
+isOneToOne: false
+      referencedRelation: "technician_options"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspections_inspected_by_fkey"
+      columns: ["inspected_by"]
+isOneToOne: false
+      referencedRelation: "ticket_people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspections_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspections_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"maintenance_plans": {
+                  Row: {
+                    "assignee_id": string,"check_type_id": number,"created_at": string,"equipment_id": number,"every": number,"id": number,"is_active": boolean,"note": string | null,"start_date": string,"unit": Database["public"]['Enums']["pm_unit"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id": string,"check_type_id": number,"created_at"?: string,"equipment_id": number,"every": number,"id"?: never,"is_active"?: boolean,"note"?: string | null,"start_date": string,"unit": Database["public"]['Enums']["pm_unit"],"updated_at"?: string
+                  }
+                  Update: {
+                    "assignee_id"?: string,"check_type_id"?: number,"created_at"?: string,"equipment_id"?: number,"every"?: number,"id"?: never,"is_active"?: boolean,"note"?: string | null,"start_date"?: string,"unit"?: Database["public"]['Enums']["pm_unit"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_plans_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_plans_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "technician_options"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_plans_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "ticket_people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_plans_check_type_id_fkey"
+      columns: ["check_type_id"]
+isOneToOne: false
+      referencedRelation: "check_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_plans_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
       referencedColumns: ["id"]
     }
                   ]
@@ -111,17 +253,23 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"department_id": number | null,"display_name": string,"expo_push_token": string | null,"id": string,"is_active": boolean,"role": Database["public"]['Enums']["app_role"]
+                    "branch_id": number | null,"created_at": string,"department_id": number | null,"display_name": string,"expo_push_token": string | null,"id": string,"is_active": boolean,"role": Database["public"]['Enums']["app_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"department_id"?: number | null,"display_name": string,"expo_push_token"?: string | null,"id": string,"is_active"?: boolean,"role": Database["public"]['Enums']["app_role"]
+                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name": string,"expo_push_token"?: string | null,"id": string,"is_active"?: boolean,"role": Database["public"]['Enums']["app_role"]
                   }
                   Update: {
-                    "created_at"?: string,"department_id"?: number | null,"display_name"?: string,"expo_push_token"?: string | null,"id"?: string,"is_active"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
+                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name"?: string,"expo_push_token"?: string | null,"id"?: string,"is_active"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
                   }
                   Relationships: [
                     {
+      foreignKeyName: "profiles_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "profiles_department_id_fkey"
       columns: ["department_id"]
 isOneToOne: false
@@ -145,14 +293,14 @@ isOneToOne: false
                   ]
                 },"ticket_attachments": {
                   Row: {
-                    "created_at": string,"file_name": string,"id": number,"storage_path": string,"ticket_id": string,"uploader_id": string
+                    "created_at": string,"file_name": string,"id": number,"kind": string,"storage_path": string,"ticket_id": string,"uploader_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"file_name": string,"id"?: never,"storage_path": string,"ticket_id": string,"uploader_id"?: string
+                    "created_at"?: string,"file_name": string,"id"?: never,"kind"?: string,"storage_path": string,"ticket_id": string,"uploader_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"file_name"?: string,"id"?: never,"storage_path"?: string,"ticket_id"?: string,"uploader_id"?: string
+                    "created_at"?: string,"file_name"?: string,"id"?: never,"kind"?: string,"storage_path"?: string,"ticket_id"?: string,"uploader_id"?: string
                   }
                   Relationships: [
                     {
@@ -273,14 +421,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "assignee_id": string | null,"category_id": number,"client_request_id": string,"created_at": string,"description": string,"equipment_id": number | null,"id": string,"location": string,"priority": Database["public"]['Enums']["ticket_priority"],"reporter_id": string,"resolution": string | null,"resolved_at": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"branch_id": number | null,"category_id": number,"client_request_id": string,"created_at": string,"description": string,"equipment_id": number | null,"id": string,"intake_channel": Database["public"]['Enums']["intake_channel"],"location": string,"priority": Database["public"]['Enums']["ticket_priority"],"repair_cost": number | null,"reporter_id": string,"resolution": string | null,"resolved_at": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"category_id": number,"client_request_id": string,"created_at"?: string,"description": string,"equipment_id"?: number | null,"id"?: string,"location": string,"priority"?: Database["public"]['Enums']["ticket_priority"],"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id": number,"client_request_id": string,"created_at"?: string,"description": string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location": string,"priority"?: Database["public"]['Enums']["ticket_priority"],"repair_cost"?: number | null,"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "assignee_id"?: string | null,"category_id"?: number,"client_request_id"?: string,"created_at"?: string,"description"?: string,"equipment_id"?: number | null,"id"?: string,"location"?: string,"priority"?: Database["public"]['Enums']["ticket_priority"],"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id"?: number,"client_request_id"?: string,"created_at"?: string,"description"?: string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location"?: string,"priority"?: Database["public"]['Enums']["ticket_priority"],"repair_cost"?: number | null,"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no"?: string,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -300,6 +448,12 @@ isOneToOne: false
       columns: ["assignee_id"]
 isOneToOne: false
       referencedRelation: "ticket_people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "tickets_category_id_fkey"
@@ -399,7 +553,13 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "can_see_ticket":
+            "auto_close_done_tickets":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"calendar_data":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"can_see_ticket":
 { Args: { "p_ticket_id": string }; Returns: boolean
                            },
 "can_see_ticket_row":
@@ -408,37 +568,20 @@ isOneToOne: false
 "claim_push_token":
 { Args: { "p_token": string }; Returns: undefined
                            },
-"current_app_role":
-{ Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
-                           },
-"delete_ticket":
-{ Args: { "p_ticket_id": string }; Returns: (string)[]
-                           },
-"expired_closed_photos":
-{ Args: { "p_days": number,"p_limit": number }; Returns: {
-              "id": number,"storage_path": string
-            }[]
-                           },
-"generate_ticket_no":
-{ Args: { "at": string }; Returns: string
-                           },
-"is_active_technician":
-{ Args: { "p_user": string }; Returns: boolean
-                           },
-"is_attached_photo":
-{ Args: { "p_path": string }; Returns: boolean
-                           },
-"reassign_ticket":
-{ Args: { "p_assignee": string,"p_expected_version": number,"p_reason": string,"p_ticket_id": string }; Returns: {
+"create_ticket_on_behalf":
+{ Args: { "p_channel": Database["public"]['Enums']["intake_channel"],"p_input": Json,"p_reporter_id": string }; Returns: {
               "assignee_id": string | null,
+"branch_id": number | null,
 "category_id": number,
 "client_request_id": string,
 "created_at": string,
 "description": string,
 "equipment_id": number | null,
 "id": string,
+"intake_channel": Database["public"]['Enums']["intake_channel"],
 "location": string,
 "priority": Database["public"]['Enums']["ticket_priority"],
+"repair_cost": number | null,
 "reporter_id": string,
 "resolution": string | null,
 "resolved_at": string | null,
@@ -454,7 +597,85 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"current_app_role":
+{ Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"dashboard_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"delete_ticket":
+{ Args: { "p_ticket_id": string }; Returns: (string)[]
+                           },
+"equipment_history":
+{ Args: { "p_equipment_id": number }; Returns: Json
+                           },
+"equipment_report":
+{ Args: { "p_branch_id"?: number,"p_from": string,"p_to": string }; Returns: Json
+                           },
+"expired_closed_photos":
+{ Args: { "p_days": number,"p_limit": number }; Returns: {
+              "id": number,"storage_path": string
+            }[]
+                           },
+"generate_ticket_no":
+{ Args: { "at": string }; Returns: string
+                           },
+"import_equipment":
+{ Args: { "p_rows": Json }; Returns: Json
+                           },
+"is_active_technician":
+{ Args: { "p_user": string }; Returns: boolean
+                           },
+"is_attached_photo":
+{ Args: { "p_path": string }; Returns: boolean
+                           },
+"pm_due_dates":
+{ Args: { "p_every": number,"p_from": string,"p_start": string,"p_to": string,"p_unit": Database["public"]['Enums']["pm_unit"] }; Returns: string[]
+                           },
+"pm_due_for_reminder":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "assignee_id": string,"check_type": string,"due_date": string,"equipment_label": string,"overdue": boolean,"plan_id": number
+            }[]
+                           },
+"pm_report":
+{ Args: { "p_from": string,"p_to": string,"p_today"?: string }; Returns: Json
+                           },
+"reassign_ticket":
+{ Args: { "p_assignee": string,"p_expected_version": number,"p_reason": string,"p_ticket_id": string }; Returns: {
+              "assignee_id": string | null,
+"branch_id": number | null,
+"category_id": number,
+"client_request_id": string,
+"created_at": string,
+"description": string,
+"equipment_id": number | null,
+"id": string,
+"intake_channel": Database["public"]['Enums']["intake_channel"],
+"location": string,
+"priority": Database["public"]['Enums']["ticket_priority"],
+"repair_cost": number | null,
+"reporter_id": string,
+"resolution": string | null,
+"resolved_at": string | null,
+"status": Database["public"]['Enums']["ticket_status"],
+"ticket_no": string,
+"title": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tickets"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"record_inspection":
+{ Args: { "p_due_date": string,"p_note": string,"p_plan_id": number,"p_results": (boolean)[],"p_ticket": Json }; Returns: Json
+                           },
 "request_photo_purge":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"request_pm_reminders":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "save_web_push_subscription":
@@ -463,20 +684,26 @@ isOneToOne: false
 "sync_equipment_status":
 { Args: { "p_equipment_id": number }; Returns: undefined
                            },
+"ticket_rows":
+{ Args: { "p_branch_id"?: number,"p_from": string,"p_to": string }; Returns: Json
+                           },
 "ticket_summary":
-{ Args: { "p_from": string,"p_to": string }; Returns: Json
+{ Args: { "p_branch_id"?: number,"p_from": string,"p_to": string }; Returns: Json
                            },
 "transition_ticket":
-{ Args: { "p_assignee"?: string,"p_expected_version": number,"p_resolution"?: string,"p_ticket_id": string,"p_to": Database["public"]['Enums']["ticket_status"] }; Returns: {
+{ Args: { "p_assignee"?: string,"p_cost"?: number,"p_expected_version": number,"p_resolution"?: string,"p_ticket_id": string,"p_to": Database["public"]['Enums']["ticket_status"] }; Returns: {
               "assignee_id": string | null,
+"branch_id": number | null,
 "category_id": number,
 "client_request_id": string,
 "created_at": string,
 "description": string,
 "equipment_id": number | null,
 "id": string,
+"intake_channel": Database["public"]['Enums']["intake_channel"],
 "location": string,
 "priority": Database["public"]['Enums']["ticket_priority"],
+"repair_cost": number | null,
 "reporter_id": string,
 "resolution": string | null,
 "resolved_at": string | null,
@@ -494,7 +721,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
+            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","inspection_result": "pass"|"fail","intake_channel": "self"|"phone"|"walk_in"|"email","pm_unit": "day"|"week"|"month","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -614,7 +841,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
+            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"inspection_result": ["pass", "fail"],"intake_channel": ["self", "phone", "walk_in", "email"],"pm_unit": ["day", "week", "month"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
           }
         }
 } as const

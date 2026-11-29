@@ -47,6 +47,10 @@ from seed_users u join public.departments d on d.name = u.department;
 
 drop table seed_users;
 
+-- reporters sit at head office; admin and technicians have no branch, so they are the central team for every branch
+insert into public.branches (name) values ('สำนักงานใหญ่'), ('สาขา 2');
+update public.profiles set branch_id = (select id from public.branches where name = 'สำนักงานใหญ่') where role = 'reporter';
+
 insert into public.categories (name, sort_order) values
   ('ไฟฟ้า', 1),
   ('ประปา', 2),
@@ -54,6 +58,14 @@ insert into public.categories (name, sort_order) values
   ('เฟอร์นิเจอร์', 4),
   ('เครือข่าย', 5),
   ('อื่น ๆ', 99);
+update public.categories set color = case name
+  when 'ไฟฟ้า' then '#B45309'
+  when 'ประปา' then '#0E7490'
+  when 'เครื่องปรับอากาศ' then '#1D4ED8'
+  when 'เฟอร์นิเจอร์' then '#047857'
+  when 'เครือข่าย' then '#7C3AED'
+  else '#475569'
+end;
 
 insert into public.equipment (asset_tag, name, serial_no, department_id, install_location)
 select e.asset_tag, e.name, e.serial_no, d.id, e.install_location
@@ -75,3 +87,5 @@ select vault.create_secret('local-dev-notify-secret', 'notify_webhook_secret');
 
 -- Wires request_photo_purge() (0012_ticket_delete_photo_purge.sql), which pg_cron runs daily, to the local purge-photos function.
 select vault.create_secret('http://kong:8000/functions/v1/purge-photos', 'purge_function_url');
+-- Wires request_pm_reminders() (0023_pm_reminders.sql), which pg_cron runs every morning, to the local pm-reminders function.
+select vault.create_secret('http://kong:8000/functions/v1/pm-reminders', 'pm_reminders_function_url');

@@ -1,4 +1,4 @@
-type CountRow = { key: string; label: string; count: number; tone?: string };
+type CountRow = { key: string; label: string; count: number; tone?: string; color?: string };
 
 // A table with a bar beside each count: the numbers stay readable as text (and to screen readers), the bars only
 // show the proportions. Status keeps its workflow order; the other tables read best largest first.
@@ -22,7 +22,12 @@ export function CountTable({ caption, heading, rows, total, sorted = false }: { 
               <td>
                 <div className="bar-cell">
                   <span className="bar-track" aria-hidden="true">
-                    {r.count > 0 && <span className={`bar${r.tone ? ` bar-${r.tone}` : ''}`} style={{ width: `${(r.count / max) * 100}%` }} />}
+                    {r.count > 0 && (
+                      <span
+                        className={`bar${r.tone ? ` bar-${r.tone}` : ''}`}
+                        style={{ width: `${(r.count / max) * 100}%`, ...(r.color && { background: r.color }) }}
+                      />
+                    )}
                   </span>
                   <span className="bar-value">
                     {r.count}

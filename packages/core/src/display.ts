@@ -26,6 +26,7 @@ export const ROLE_LABELS: Readonly<Record<Role, string>> = {
 export const EQUIPMENT_STATUS_LABELS: Readonly<Record<EquipmentStatus, string>> = {
   active: 'ใช้งาน',
   under_repair: 'กำลังซ่อม',
+  defect: 'ชำรุด',
   retired: 'ปลดระวาง',
 };
 
@@ -48,3 +49,11 @@ export function formatThaiDateTime(iso: string): string {
   const d = new Date(new Date(iso).getTime() + BANGKOK_OFFSET_MS);
   return `${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)}/${d.getUTCFullYear() + 543} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
 }
+
+const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'] as const;
+
+// a yyyy-MM month (as dashboard_summary returns it) as "พ.ย. 2569"
+export const thaiMonthLabel = (month: string): string => {
+  const [year, m] = month.split('-').map(Number) as [number, number];
+  return `${THAI_MONTHS[m - 1]} ${year + 543}`;
+};

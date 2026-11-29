@@ -1,14 +1,20 @@
+import { TICKET_STATUSES } from '@repair/core';
+import { z } from 'zod';
 import type { Db } from './client';
 import { throwDbError } from './errors';
 import { quote } from './postgrest';
 import {
   toAccount,
+  toBranch,
+  toEquipmentType,
   toCategory,
   toDepartment,
   toEquipment,
   toProfile,
   toTechnician,
   type Account,
+  type Branch,
+  type EquipmentType,
   type Category,
   type Department,
   type Equipment,
@@ -35,6 +41,66 @@ export async function listDepartments(db: Db, { includeInactive = false }: ListO
   return data.map(toDepartment);
 }
 
+export async function listBranches(db: Db, { includeInactive = false }: ListOptions = {}): Promise<Branch[]> {
+  let query = db.from('branches').select().order('name');
+  if (!includeInactive) query = query.eq('is_active', true);
+  const { data, error } = await query;
+  if (error) throwDbError(error);
+  return data.map(toBranch);
+}
+
+export async function listEquipmentTypes(db: Db, { includeInactive = false }: ListOptions = {}): Promise<EquipmentType[]> {
+  let query = db.from('equipment_types').select().order('name');
+  if (!includeInactive) query = query.eq('is_active', true);
+  const { data, error } = await query;
+  if (error) throwDbError(error);
+  return data.map(toEquipmentType);
+}
+
+export async function getEquipment(db: Db, id: number): Promise<Equipment | null> {
+  const { data, error } = await db.from('equipment').select().eq('id', id).maybeSingle();
+  if (error) throwDbError(error);
+  return data && toEquipment(data);
+}
+
+const historySchema = z
+  .object({
+    tickets: z.array(
+      z.object({
+        id: z.string(),
+        ticket_no: z.string(),
+        title: z.string(),
+        status: z.enum(TICKET_STATUSES),
+        created_at: z.string(),
+        resolved_at: z.string().nullable(),
+        repair_cost: z.number().nullable(),
+        assignee_name: z.string().nullable(),
+      }),
+    ),
+    total_cost: z.number(),
+  })
+  .transform((h) => ({
+    totalCost: h.total_cost,
+    tickets: h.tickets.map((t) => ({
+      id: t.id,
+      ticketNo: t.ticket_no,
+      title: t.title,
+      status: t.status,
+      createdAt: t.created_at,
+      resolvedAt: t.resolved_at,
+      repairCost: t.repair_cost,
+      assigneeName: t.assignee_name,
+    })),
+  }));
+export type EquipmentHistory = z.output<typeof historySchema>;
+
+// every ticket of the equipment, for admins and technicians, newest first; cancelled ones do not count toward the cost
+export async function getEquipmentHistory(db: Db, id: number): Promise<EquipmentHistory> {
+  const { data, error } = await db.rpc('equipment_history', { p_equipment_id: id });
+  if (error) throwDbError(error);
+  return historySchema.parse(data);
+}
+
 // PostgREST rewrites every * in an ilike pattern to %, so a literal * cannot be expressed there; an escaped regex can
 const escapeRegex = (s: string) => s.replace(/[!-/:-@[-`{-~]/g, '\\$&');
 
@@ -45,7 +111,9 @@ export async function listEquipment(db: Db, { q, includeInactive = false }: List
   const text = q?.trim();
   if (text) {
     const pattern = quote(escapeRegex(text));
-    query = query.or(`asset_tag.imatch.${pattern},name.imatch.${pattern},serial_no.imatch.${pattern}`).limit(20);
+    query = query
+      .or(`asset_tag.imatch.${pattern},name.imatch.${pattern},serial_no.imatch.${pattern},host_name.imatch.${pattern},brand.imatch.${pattern}`)
+      .limit(20);
   }
   const { data, error } = await query;
   if (error) throwDbError(error);
@@ -53,7 +121,7 @@ export async function listEquipment(db: Db, { q, includeInactive = false }: List
 }
 
 export async function getProfile(db: Db, id: string): Promise<Profile | null> {
-  const { data, error } = await db.from('profiles').select('id, display_name, role').eq('id', id).maybeSingle();
+  const { data, error } = await db.from('profiles').select('id, display_name, role, branch_id').eq('id', id).maybeSingle();
   if (error) throwDbError(error);
   return data && toProfile(data);
 }
@@ -61,7 +129,7 @@ export async function getProfile(db: Db, id: string): Promise<Profile | null> {
 export async function getAccount(db: Db, id: string): Promise<Account | null> {
   const { data, error } = await db
     .from('profiles')
-    .select('id, display_name, role, created_at, departments(name)')
+    .select('id, display_name, role, branch_id, created_at, departments(name), branches(name)')
     .eq('id', id)
     .maybeSingle();
   if (error) throwDbError(error);

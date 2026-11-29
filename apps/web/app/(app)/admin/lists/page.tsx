@@ -1,18 +1,48 @@
-import { listCategories, listDepartments } from '@repair/api';
+import { listBranches, listCategories, listDepartments, listEquipmentTypes } from '@repair/api';
 import { LookupForm, LookupRow } from '../../../../components/LookupRow';
 import { getSession } from '../../../../lib/session';
 
 export default async function AdminListsPage() {
   const { db } = await getSession();
-  const [departments, categories] = await Promise.all([listDepartments(db, { includeInactive: true }), listCategories(db, { includeInactive: true })]);
+  const [departments, categories, branches, equipmentTypes] = await Promise.all([
+    listDepartments(db, { includeInactive: true }),
+    listCategories(db, { includeInactive: true }),
+    listBranches(db, { includeInactive: true }),
+    listEquipmentTypes(db, { includeInactive: true }),
+  ]);
 
   return (
     <div className="stack">
       <header className="page-head">
         <div className="eyebrow">ผู้ดูแลระบบ</div>
-        <h1>แผนกและหมวด</h1>
+        <h1>สาขา แผนก หมวด และประเภทอุปกรณ์</h1>
         <p>รายการที่ปิดใช้งานจะไม่แสดงให้เลือกในฟอร์ม แต่ใบแจ้งซ่อมเดิมยังแสดงชื่อได้ จึงไม่มีการลบ</p>
       </header>
+
+      <section className="stack" aria-labelledby="branches">
+        <h2 id="branches">สาขา</h2>
+        <div className="panel">
+          <LookupForm kind="branch" />
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ชื่อ</th>
+                <th>สถานะ</th>
+                <th>
+                  <span className="visually-hidden">จัดการ</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {branches.map((b) => (
+                <LookupRow key={b.id} kind="branch" item={b} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section className="stack" aria-labelledby="departments">
         <h2 id="departments">แผนก</h2>
@@ -59,6 +89,31 @@ export default async function AdminListsPage() {
             <tbody>
               {categories.map((c) => (
                 <LookupRow key={c.id} kind="category" item={c} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="stack" aria-labelledby="equipment-types">
+        <h2 id="equipment-types">ประเภทอุปกรณ์</h2>
+        <div className="panel">
+          <LookupForm kind="equipmentType" />
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ชื่อ</th>
+                <th>สถานะ</th>
+                <th>
+                  <span className="visually-hidden">จัดการ</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {equipmentTypes.map((c) => (
+                <LookupRow key={c.id} kind="equipmentType" item={c} />
               ))}
             </tbody>
           </table>

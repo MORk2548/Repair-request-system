@@ -38,6 +38,28 @@ test('createTicket twice with same clientRequestId returns the same ticket', asy
   expect((await listTickets(reporter.db, {})).items).toHaveLength(1);
 });
 
+test('createTicket keeps a chosen branch and otherwise takes the reporter branch', async () => {
+  const { data, error } = await service.from('branches').insert([{ name: `tk-a-${crypto.randomUUID()}` }, { name: `tk-b-${crypto.randomUUID()}` }]).select('id');
+  if (error) throw error;
+  const [a, b] = data.map((r) => r.id) as [number, number];
+  const linked = await service.from('profiles').update({ branch_id: a }).eq('id', reporter.id);
+  if (linked.error) throw linked.error;
+  expect((await createTicket(reporter.db, ticketInput(categoryId))).branchId).toBe(a);
+  expect((await createTicket(reporter.db, ticketInput(categoryId, { branchId: b }))).branchId).toBe(b);
+  const unlinked = await service.from('profiles').update({ branch_id: null }).eq('id', reporter.id);
+  if (unlinked.error) throw unlinked.error;
+});
+
+test('listTickets overdue returns only new tickets waiting more than a day', async () => {
+  const old = await createTicket(reporter.db, ticketInput(categoryId));
+  const fresh = await createTicket(reporter.db, ticketInput(categoryId));
+  const backdated = await service.from('tickets').update({ created_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq('id', old.id);
+  if (backdated.error) throw backdated.error;
+  const ids = (await listTickets(admin.db, { overdue: true, limit: 100 })).items.map((t) => t.id);
+  expect(ids).toContain(old.id);
+  expect(ids).not.toContain(fresh.id);
+});
+
 test('a retried createTicket does not use up a ticket number', async () => {
   const input = ticketInput(categoryId);
   const first = await createTicket(reporter.db, input);

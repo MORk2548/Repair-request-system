@@ -4,12 +4,15 @@ import {
   DuplicateAssetTagError,
   adminCreateUser,
   adminListUsers,
+  adminSendPasswordReset,
   adminUpdateUser,
+  createTicket,
   saveCategory,
   saveDepartment,
   saveEquipment,
+  transitionTicket,
 } from '../src/index';
-import { newUser, service, signIn, type TestUser } from './helpers';
+import { newCategory, newUser, service, signIn, ticketInput, type TestUser } from './helpers';
 
 let reporter: TestUser, admin: TestUser;
 const tag = crypto.randomUUID().slice(0, 8);
@@ -80,9 +83,9 @@ test('adminListUsers returns profiles with emails for an admin and 403 for a rep
 
 test('adminCreateUser invites a user and refuses the same email again', async () => {
   const email = `invite-${tag}@test.local`;
-  const created = await adminCreateUser(admin.db, { email, displayName: 'ผู้ถูกเชิญ', role: 'technician', departmentId: null });
+  const created = await adminCreateUser(admin.db, { email, displayName: 'ผู้ถูกเชิญ', role: 'technician', departmentId: null, branchId: null });
   expect(created).toMatchObject({ email, displayName: 'ผู้ถูกเชิญ', role: 'technician', isActive: true });
-  const err = await adminCreateUser(admin.db, { email, displayName: 'ซ้ำ', role: 'reporter', departmentId: null }).catch((e: unknown) => e);
+  const err = await adminCreateUser(admin.db, { email, displayName: 'ซ้ำ', role: 'reporter', departmentId: null, branchId: null }).catch((e: unknown) => e);
   expect(err).toBeInstanceOf(AdminError);
   expect(err).toMatchObject({ status: 409, message: 'อีเมลนี้มีผู้ใช้แล้ว' });
 });
@@ -100,4 +103,30 @@ test('an admin cannot deactivate themself', async () => {
     status: 400,
     message: 'ไม่สามารถปิดบัญชีหรือเปลี่ยนบทบาทของตัวเองได้',
   });
+});
+
+test('a technician with an open ticket cannot be deactivated', async () => {
+  const tech = await newUser('technician');
+  const t = await createTicket(reporter.db, ticketInput(await newCategory()));
+  await transitionTicket(admin.db, { ticketId: t.id, to: 'assigned', expectedVersion: t.version, assigneeId: tech.id });
+  const err = await adminUpdateUser(admin.db, { userId: tech.id, isActive: false }).catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(AdminError);
+  expect((err as AdminError).message).toBe(`ผู้ใช้นี้ยังรับผิดชอบงาน ${t.ticketNo} กรุณาส่งต่อก่อนปิดบัญชี`);
+});
+
+test('adminSendPasswordReset sends a recovery email', async () => {
+  const u = await newUser('reporter');
+  expect(await adminSendPasswordReset(admin.db, u.id)).toEqual({ email: u.email });
+});
+
+test('a technician responsible for an active PM plan cannot be deactivated', async () => {
+  const tech = await newUser('technician');
+  const eq = await service.from('equipment').insert({ asset_tag: `pm-off-${tag}`, name: 'pm off' }).select('id').single();
+  if (eq.error) throw eq.error;
+  const type = await service.from('check_types').select('id').limit(1).single();
+  if (type.error) throw type.error;
+  const plan = await service.from('maintenance_plans').insert({ equipment_id: eq.data.id, check_type_id: type.data.id, assignee_id: tech.id, unit: 'week', every: 1, start_date: '2026-01-01' });
+  if (plan.error) throw plan.error;
+  const err = await adminUpdateUser(admin.db, { userId: tech.id, isActive: false }).catch((e: unknown) => e);
+  expect((err as AdminError).message).toBe('ผู้ใช้นี้ยังรับผิดชอบแผน PM 1 แผน กรุณาส่งต่อก่อนปิดบัญชี');
 });

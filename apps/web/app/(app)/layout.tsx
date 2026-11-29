@@ -12,8 +12,7 @@ import { createServerDb } from '../../lib/supabase-server';
 
 const ADMIN_LINKS: NavLink[] = [
   { href: '/admin/users', label: 'ผู้ใช้', icon: 'users' },
-  { href: '/admin/lists', label: 'แผนกและหมวด', icon: 'lists' },
-  { href: '/admin/equipment', label: 'อุปกรณ์', icon: 'equipment' },
+  { href: '/admin/lists', label: 'สาขา แผนก และหมวด', icon: 'lists' },
   { href: '/admin/reports', label: 'รายงาน', icon: 'reports' },
 ];
 
@@ -25,9 +24,17 @@ export default async function SignedInLayout({ children }: { children: ReactNode
   ]);
   const name = profile?.displayName ?? user.email ?? '';
   const links: NavLink[] = [
-    { href: '/tickets/new', label: 'แจ้งซ่อม', icon: 'new' },
+    { href: '/dashboard', label: 'ภาพรวม', icon: 'dashboard' },
+    { href: '/tickets/new', label: role === 'admin' ? 'เปิดงานแทนผู้แจ้ง' : 'แจ้งซ่อม', icon: 'new' },
     { href: '/tickets', label: role === 'reporter' ? 'ใบแจ้งซ่อมของฉัน' : 'ใบแจ้งซ่อม', icon: 'tickets' },
     { href: '/notifications', label: 'การแจ้งเตือน', icon: 'bell', badge: unread },
+    ...(role === 'reporter'
+      ? []
+      : ([
+          { href: '/equipment', label: 'ทะเบียนทรัพย์สิน', icon: 'equipment' },
+          { href: '/maintenance', label: 'แผนบำรุงรักษา', icon: 'maintenance' },
+          { href: '/calendar', label: 'ปฏิทินงาน', icon: 'calendar' },
+        ] satisfies NavLink[])),
     ...(role === 'admin' ? ADMIN_LINKS : []),
     { href: '/account', label: 'บัญชีของฉัน', icon: 'account' },
     { href: '/settings', label: 'ตั้งค่า', icon: 'settings' },

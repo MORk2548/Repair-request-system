@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   EQUIPMENT_STATUSES,
+  thaiMonthLabel,
   EQUIPMENT_STATUS_LABELS,
   PRIORITIES,
   PRIORITY_LABELS,
@@ -19,7 +20,7 @@ test('every status and priority has a Thai label', () => {
 
 test('every role and equipment status has a Thai label', () => {
   expect(ROLES.map((r) => ROLE_LABELS[r])).toEqual(['ผู้แจ้ง', 'ช่าง', 'ผู้ดูแลระบบ']);
-  expect(EQUIPMENT_STATUSES.map((s) => EQUIPMENT_STATUS_LABELS[s])).toEqual(['ใช้งาน', 'กำลังซ่อม', 'ปลดระวาง']);
+  expect(EQUIPMENT_STATUSES.map((s) => EQUIPMENT_STATUS_LABELS[s])).toEqual(['ใช้งาน', 'กำลังซ่อม', 'ชำรุด', 'ปลดระวาง']);
 });
 
 test('formatThaiDateTime shows Bangkok time with a Buddhist-era year', () => {
@@ -33,4 +34,9 @@ test('eventLabel names timeline events, using the status label for a status chan
   expect(eventLabel({ action: 'reassigned', toStatus: 'assigned' })).toBe('ส่งต่องาน');
   expect(eventLabel({ action: 'comment', toStatus: null })).toBe('แสดงความคิดเห็น');
   expect(eventLabel({ action: 'status', toStatus: 'done' })).toBe('แก้ไขเสร็จ');
+});
+
+test('thaiMonthLabel shows a yyyy-MM month in Thai with the Buddhist year', () => {
+  expect(thaiMonthLabel('2026-11')).toBe('พ.ย. 2569');
+  expect(thaiMonthLabel('2027-01')).toBe('ม.ค. 2570');
 });

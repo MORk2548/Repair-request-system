@@ -1,11 +1,12 @@
 import { getTicket, listTechnicians, markNotificationsRead } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, eventLabel, formatThaiDateTime } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, confirmDeadline, eventLabel, formatBaht, formatThaiDateTime, intakeNote } from '@repair/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { CommentList } from '../../../../components/CommentList';
 import { DeleteTicket } from '../../../../components/DeleteTicket';
 import { StatusActions } from '../../../../components/StatusActions';
+import { OverdueBadge } from '../../../../components/TicketTable';
 import { getSession } from '../../../../lib/session';
 
 export default async function TicketPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,6 +38,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         <div className="detail-head">
           <span className="ticket-code">{ticket.ticketNo}</span>
           <span className={`status status-${ticket.status}`}>{STATUS_LABELS[ticket.status]}</span>
+          <OverdueBadge ticket={ticket} now={new Date()} />
         </div>
         <h1>{ticket.title}</h1>
         <dl className="detail-grid">
@@ -45,6 +47,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
             ticket.priority === 'urgent' ? <span className="priority priority-urgent">{PRIORITY_LABELS.urgent}</span> : PRIORITY_LABELS[ticket.priority],
           )}
           {item('หมวดหมู่', ticket.categoryName ?? '-')}
+          {ticket.branchName && item('สาขา', ticket.branchName)}
           {ticket.equipment && item('อุปกรณ์', `${ticket.equipment.assetTag} ${ticket.equipment.name}`)}
           {item('สถานที่', ticket.location)}
           {item('ผู้แจ้ง', name(ticket.reporterId))}
@@ -52,6 +55,8 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           {item('วันที่แจ้ง', formatThaiDateTime(ticket.createdAt))}
           {item('อัปเดตล่าสุด', formatThaiDateTime(ticket.updatedAt))}
           {ticket.resolvedAt && item('วันที่แก้ไขเสร็จ', formatThaiDateTime(ticket.resolvedAt))}
+          {ticket.repairCost !== null && item('ค่าใช้จ่าย', formatBaht(ticket.repairCost))}
+          {ticket.status === 'done' && ticket.resolvedAt && item('ยืนยันผลได้ถึง', formatThaiDateTime(confirmDeadline(ticket.resolvedAt)))}
         </dl>
 
         <section aria-labelledby="description-heading">
@@ -66,21 +71,26 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           </section>
         )}
 
-        {ticket.photos.length > 0 && (
-          <section className="article-section" aria-labelledby="photos-heading">
-            <h2 id="photos-heading">รูปถ่าย</h2>
-            <ul className="gallery">
-              {ticket.photos.map((p, i) => (
-                <li key={p.id}>
-                  <a href={p.url} target="_blank" rel="noreferrer">
-                    <img src={p.url} alt={`รูปที่ ${i + 1} ของใบ ${ticket.ticketNo} (เปิดขนาดเต็ม)`} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-            {ticket.status === 'closed' && <p className="muted">รูปจะถูกลบอัตโนมัติเมื่อปิดงานครบ 1 เดือน</p>}
-          </section>
-        )}
+        {(['before', 'after'] as const).map((kind) => {
+          const photos = ticket.photos.filter((p) => p.kind === kind);
+          if (photos.length === 0) return null;
+          const heading = kind === 'before' ? 'รูปก่อนซ่อม' : 'รูปหลังซ่อม';
+          return (
+            <section key={kind} className="article-section" aria-labelledby={`photos-${kind}`}>
+              <h2 id={`photos-${kind}`}>{heading}</h2>
+              <ul className="gallery">
+                {photos.map((p, i) => (
+                  <li key={p.id}>
+                    <a href={p.url} target="_blank" rel="noreferrer">
+                      <img src={p.url} alt={`${heading} รูปที่ ${i + 1} ของใบ ${ticket.ticketNo} (เปิดขนาดเต็ม)`} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+        {ticket.photos.length > 0 && ticket.status === 'closed' && <p className="muted">รูปจะถูกลบอัตโนมัติเมื่อปิดงานครบ 1 เดือน</p>}
       </article>
 
       {/* keyed by version so a refresh after any change starts the panel fresh */}
@@ -95,8 +105,11 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
               <div className="when">
                 {name(e.actorId)} · <time dateTime={e.createdAt}>{formatThaiDateTime(e.createdAt)}</time>
               </div>
+              {e.action === 'created' && intakeNote(e.detail, name(e.actorId)) && <p className="note">{intakeNote(e.detail, name(e.actorId))}</p>}
               {e.action === 'reassigned' && e.detail && <p className="note">เหตุผล: {e.detail}</p>}
               {e.action === 'status' && e.toStatus === 'done' && e.detail && <p className="note">วิธีแก้ไข: {e.detail}</p>}
+              {e.action === 'status' && e.fromStatus === 'done' && e.toStatus === 'in_progress' && e.detail && <p className="note">อาการที่ยังพบ: {e.detail}</p>}
+              {e.action === 'status' && autoCloseNote(e.detail) && <p className="note">{autoCloseNote(e.detail)}</p>}
             </li>
           ))}
         </ol>
