@@ -78,12 +78,14 @@ const ICONS = {
 
 export type NavLink = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
 
-export function SideNav({ links }: { links: NavLink[] }) {
-  const path = usePathname();
-  // the longest matching href wins, so /tickets/new marks "แจ้งซ่อม" and not "ใบแจ้งซ่อม"
-  const active = links
+// the longest matching href wins, so /tickets/new marks "แจ้งซ่อม" and not "ใบแจ้งซ่อม"
+export const activeLink = (links: NavLink[], path: string): NavLink | undefined =>
+  links
     .filter((l) => path === l.href || path.startsWith(`${l.href}/`))
     .reduce<NavLink | undefined>((best, l) => (best && best.href.length >= l.href.length ? best : l), undefined);
+
+export function SideNav({ links }: { links: NavLink[] }) {
+  const active = activeLink(links, usePathname());
 
   return (
     <nav className="sidebar-nav" aria-label="เมนูหลัก">

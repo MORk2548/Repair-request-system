@@ -3,14 +3,17 @@ import { thaiMonthLabel } from '@repair/core';
 import { CountTable } from '../../../components/CountTable';
 import { getSession } from '../../../lib/session';
 
+const WRENCH =
+  'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z';
+
 export default async function DashboardPage() {
   const { db, role } = await getSession();
   const d = await getDashboard(db);
   const cards = [
-    { label: 'ทั้งหมด', value: d.total },
-    { label: 'รอรับงาน', value: d.waiting },
-    { label: 'กำลังซ่อม', value: d.inProgress },
-    { label: 'เสร็จสิ้น', value: d.completed },
+    { label: 'ทั้งหมด', value: d.total, tone: 'blue', icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' },
+    { label: 'รอรับงาน', value: d.waiting, tone: 'amber', icon: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' },
+    { label: 'กำลังซ่อม', value: d.inProgress, tone: 'violet', icon: WRENCH },
+    { label: 'เสร็จสิ้น', value: d.completed, tone: 'green', icon: 'M5 12.5 9.2 17 19 7' },
   ];
   return (
     <div className="stack">
@@ -22,7 +25,14 @@ export default async function DashboardPage() {
       <ul className="stat-cards" aria-label="สรุปจำนวนใบแจ้งซ่อม">
         {cards.map((c) => (
           <li key={c.label} className="panel stat-card">
-            <span className="stat-label">{c.label}</span>
+            <span className="stat-top">
+              <span className="stat-label">{c.label}</span>
+              <span className={`stat-icon ${c.tone}`} aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d={c.icon} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </span>
             <strong className="stat-value">{c.value}</strong>
           </li>
         ))}
