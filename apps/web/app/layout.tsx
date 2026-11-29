@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
-import { Noto_Sans_Thai } from 'next/font/google';
+import { Kanit } from 'next/font/google';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { FocusFirstError } from '../components/FocusFirstError';
 import { parsePreferences } from '../lib/preferences';
 import './globals.css';
 
-const font = Noto_Sans_Thai({ subsets: ['thai', 'latin'], display: 'swap' });
+const font = Kanit({ subsets: ['thai', 'latin'], weight: ['300', '400', '500', '600'], display: 'swap' });
 
 export const metadata: Metadata = { title: 'ระบบแจ้งซ่อม', icons: { icon: '/icon.svg' } };
 

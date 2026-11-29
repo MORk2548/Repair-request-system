@@ -1,5 +1,5 @@
 import { countUnread } from '@repair/api';
-import { ROLE_LABELS } from '@repair/core';
+import { bangkokToday, formatThaiDate, ROLE_LABELS } from '@repair/core';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { NotificationBell } from '../../components/NotificationBell';
@@ -7,6 +7,7 @@ import { SideNav, type NavLink } from '../../components/SideNav';
 import { SidebarMenu } from '../../components/SidebarMenu';
 import { SignOutButton } from '../../components/SignOutButton';
 import { Toaster } from '../../components/Toast';
+import { Topbar } from '../../components/Topbar';
 import { getSession } from '../../lib/session';
 import { createServerDb } from '../../lib/supabase-server';
 
@@ -64,7 +65,6 @@ export default async function SignedInLayout({ children }: { children: ReactNode
           </span>
         </Link>
         <SidebarMenu unread={unread}>
-          <SideNav links={links} />
           <div className="user-chip">
             <span className="avatar" aria-hidden="true">
               {Array.from(name)[0]}
@@ -73,15 +73,25 @@ export default async function SignedInLayout({ children }: { children: ReactNode
               <span className="user-name">{name}</span>
               <span className="user-role">{ROLE_LABELS[role]}</span>
             </span>
+            <span className="online-dot" aria-hidden="true" />
+          </div>
+          <div className="nav-label" aria-hidden="true">
+            เมนูหลัก
+          </div>
+          <SideNav links={links} />
+          <div className="sidebar-bottom">
             <SignOutButton />
           </div>
         </SidebarMenu>
       </aside>
       <NotificationBell userId={user.id} />
       <Toaster />
-      <main id="main" tabIndex={-1}>
-        {children}
-      </main>
+      <div className="main-area">
+        <Topbar links={links} name={name} today={formatThaiDate(bangkokToday(new Date()))} />
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
