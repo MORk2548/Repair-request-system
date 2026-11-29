@@ -8,7 +8,7 @@ import './globals.css';
 
 const font = Noto_Sans_Thai({ subsets: ['thai', 'latin'], display: 'swap' });
 
-export const metadata: Metadata = { title: 'ระบบแจ้งซ่อม' };
+export const metadata: Metadata = { title: 'ระบบแจ้งซ่อม', icons: { icon: '/icon.svg' } };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { theme, font_scale } = parsePreferences(await cookies());
