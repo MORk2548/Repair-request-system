@@ -988,7 +988,7 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 
 - [x] **Step 1: เทสต์** core builder, handler (401, จัดกลุ่ม, ส่งล้มเหลวไม่ขวางคนอื่น), pgTAP (`pm_due_for_reminder` ไม่รวมรอบที่บันทึกแล้วและแผนที่พัก)
 - [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: daily PM reminder email`
-- [ ] **ขึ้น cloud** `supabase db push --remote`, `supabase functions deploy pm-reminders --remote`, สร้าง Vault secret `pm_reminders_function_url` (ผู้ใช้อนุมัติก่อน)
+- [x] **ขึ้น cloud** `supabase db push --remote`, `supabase functions deploy pm-reminders --remote`, สร้าง Vault secret `pm_reminders_function_url` (ผู้ใช้อนุมัติก่อน)
 
 ---
 

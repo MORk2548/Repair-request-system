@@ -213,9 +213,15 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       </form>
 
       <nav className="cal-nav" aria-label="เลื่อนช่วงเวลา">
-        <Link href={href({ date: shiftAnchor(view, anchor, -1) })}>ก่อนหน้า</Link>
-        <Link href={href({ date: today })}>วันนี้</Link>
-        <Link href={href({ date: shiftAnchor(view, anchor, 1) })}>ถัดไป</Link>
+        <Link className="button button-secondary" href={href({ date: shiftAnchor(view, anchor, -1) })}>
+          ก่อนหน้า
+        </Link>
+        <Link className="button button-secondary" href={href({ date: today })}>
+          วันนี้
+        </Link>
+        <Link className="button button-secondary" href={href({ date: shiftAnchor(view, anchor, 1) })}>
+          ถัดไป
+        </Link>
         <strong>
           {formatThaiDate(range.from)} – {formatThaiDate(range.to)}
         </strong>
