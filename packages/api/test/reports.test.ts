@@ -1,5 +1,15 @@
 import { beforeAll, expect, test } from 'vitest';
-import { ForbiddenError, InvalidRangeError, createTicket, getCalendar, getDashboard, getTicketSummary } from '../src/index';
+import {
+  ForbiddenError,
+  InvalidRangeError,
+  createTicket,
+  getCalendar,
+  getDashboard,
+  getEquipmentReport,
+  getPmReport,
+  getTicketRows,
+  getTicketSummary,
+} from '../src/index';
 import { newCategory, newUser, service, ticketInput, type TestUser } from './helpers';
 
 let admin: TestUser, reporter: TestUser, categoryId: number;
@@ -53,4 +63,21 @@ test('getCalendar returns the three layers for an admin and refuses a reporter o
   expect(c.tickets.find((x) => x.id === t.id)).toMatchObject({ ticketNo: t.ticketNo, status: 'new', day: today });
   await expect(getCalendar(reporter.db, { from: today, to: today })).rejects.toBeInstanceOf(ForbiddenError);
   await expect(getCalendar(admin.db, { from: '2026-01-01', to: '2026-12-31' })).rejects.toBeInstanceOf(InvalidRangeError);
+});
+
+test('the report tabs: summary by branch with cost, detail rows, PM rounds and equipment; admins only', async () => {
+  const { data: b, error } = await service.from('branches').insert({ name: `rp-${day}` }).select('id').single();
+  if (error) throw error;
+  const t = await createTicket(reporter.db, ticketInput(categoryId, { branchId: b.id }));
+  const moved = await service.from('tickets').update({ created_at: `${day}T05:00:00Z`, status: 'closed', repair_cost: 750 }).eq('id', t.id);
+  if (moved.error) throw moved.error;
+  const range = { from: day, to: day, branchId: b.id };
+  const s = await getTicketSummary(admin.db, range);
+  expect(s.total).toBe(1);
+  expect(s.totalCost).toBe(750);
+  expect(s.byBranch).toEqual([{ branchId: b.id, name: `rp-${day}`, count: 1, open: 0, overdue: 0, cost: 750 }]);
+  expect((await getTicketRows(admin.db, range)).map((r) => [r.ticket_no, r.branch, r.repair_cost])).toEqual([[t.ticketNo, `rp-${day}`, 750]]);
+  expect(await getPmReport(admin.db, range)).toEqual([]);
+  expect(await getEquipmentReport(admin.db, range)).toEqual([]);
+  await expect(getPmReport(reporter.db, range)).rejects.toBeInstanceOf(ForbiddenError);
 });

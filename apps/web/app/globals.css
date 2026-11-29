@@ -575,3 +575,12 @@ td .stack { min-width: 12rem; }
 .cal-list { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .cal-list h2 { font-size: 1rem; margin: 0 0 .5rem; }
 .cal-list .cal-item { font-size: .875rem; }
+
+/* Printing a report: only the content, no sidebar, menus or buttons; colors kept for the bars */
+@media print {
+  .sidebar, .skip-link, .no-print, .sidebar-menu { display: none !important; }
+  .app-shell { display: block; }
+  main { padding: 0; }
+  .panel, .summary, .table-wrap { box-shadow: none; break-inside: avoid; }
+  .bar, .status { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

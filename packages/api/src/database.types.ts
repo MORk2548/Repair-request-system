@@ -609,6 +609,9 @@ isOneToOne: false
 "equipment_history":
 { Args: { "p_equipment_id": number }; Returns: Json
                            },
+"equipment_report":
+{ Args: { "p_branch_id"?: number,"p_from": string,"p_to": string }; Returns: Json
+                           },
 "expired_closed_photos":
 { Args: { "p_days": number,"p_limit": number }; Returns: {
               "id": number,"storage_path": string
@@ -628,6 +631,14 @@ isOneToOne: false
                            },
 "pm_due_dates":
 { Args: { "p_every": number,"p_from": string,"p_start": string,"p_to": string,"p_unit": Database["public"]['Enums']["pm_unit"] }; Returns: string[]
+                           },
+"pm_due_for_reminder":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "assignee_id": string,"check_type": string,"due_date": string,"equipment_label": string,"overdue": boolean,"plan_id": number
+            }[]
+                           },
+"pm_report":
+{ Args: { "p_from": string,"p_to": string,"p_today"?: string }; Returns: Json
                            },
 "reassign_ticket":
 { Args: { "p_assignee": string,"p_expected_version": number,"p_reason": string,"p_ticket_id": string }; Returns: {
@@ -664,14 +675,20 @@ isOneToOne: false
 "request_photo_purge":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"request_pm_reminders":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "save_web_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "sync_equipment_status":
 { Args: { "p_equipment_id": number }; Returns: undefined
                            },
+"ticket_rows":
+{ Args: { "p_branch_id"?: number,"p_from": string,"p_to": string }; Returns: Json
+                           },
 "ticket_summary":
-{ Args: { "p_from": string,"p_to": string }; Returns: Json
+{ Args: { "p_branch_id"?: number,"p_from": string,"p_to": string }; Returns: Json
                            },
 "transition_ticket":
 { Args: { "p_assignee"?: string,"p_cost"?: number,"p_expected_version": number,"p_resolution"?: string,"p_ticket_id": string,"p_to": Database["public"]['Enums']["ticket_status"] }; Returns: {
