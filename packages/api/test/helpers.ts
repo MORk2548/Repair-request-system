@@ -15,7 +15,20 @@ const env = (() => {
 
 export const functionsUrl = `${env.url}/functions/v1`;
 
-const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+// Docker Desktop's port forwarding on Windows now and then closes brand-new connections, in short bursts, before
+// Kong sees the request (UND_ERR_SOCKET "other side closed", nothing in Kong's log), so sending it again cannot apply it twice
+const fetchPastDroppedConnections: typeof fetch = async (input, init) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(input, init);
+    } catch (e) {
+      if (attempt === 5 || (e as { cause?: { code?: string } }).cause?.code !== 'UND_ERR_SOCKET') throw e;
+      await new Promise((r) => setTimeout(r, 50 * attempt));
+    }
+  }
+};
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: fetchPastDroppedConnections } };
 
 // tests only: creates users, profiles and lookup rows that no client role may write
 export const service: Db = createClient<Database>(env.url, env.serviceKey, noSession);

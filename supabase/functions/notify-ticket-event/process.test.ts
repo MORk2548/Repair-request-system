@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { handle, processEvent, type Contact, type Deps } from './process.ts';
+import { handle, isPushServiceEndpoint, processEvent, type Contact, type Deps } from './process.ts';
 
 const TICKET = '10000000-0000-4000-8000-000000000001';
 const REPORTER = '00000000-0000-4000-8000-00000000000a';
@@ -209,13 +209,16 @@ test('an event with no recipients writes no inbox rows', async () => {
   expect(r.inbox).toEqual({ sent: 0, failed: 0, skipped: 0 });
 });
 
-const browser = (n: number) => ({ endpoint: `https://push.test/${n}`, p256dh: `p${n}`, auth: `a${n}` });
+const browser = (n: number) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, p256dh: `p${n}`, auth: `a${n}` });
 
 test('web push goes to every browser of a recipient, and a recipient without one is skipped', async () => {
   contacts[TECH] = { ...contacts[TECH]!, webPush: [browser(1), browser(2)] };
   try {
     const r = await processEvent(event(), deps);
-    expect(deps.sendWebPush.mock.calls.map((c) => c[0].endpoint)).toEqual(['https://push.test/1', 'https://push.test/2']);
+    expect(deps.sendWebPush.mock.calls.map((c) => c[0].endpoint)).toEqual([
+      'https://fcm.googleapis.com/fcm/send/1',
+      'https://fcm.googleapis.com/fcm/send/2',
+    ]);
     expect(deps.sendWebPush.mock.calls[0]![1]).toMatchObject({ title: expect.stringContaining('RQ-2611-0001'), body: expect.any(String), ticketId: TICKET });
     expect(r.web).toEqual({ sent: 1, failed: 0, skipped: 1 });
   } finally {
@@ -232,6 +235,47 @@ test('one failed browser marks the recipient failed and push, email and the othe
     const r = await processEvent(event(), deps);
     expect(deps.sendWebPush).toHaveBeenCalledTimes(2);
     expect(r).toEqual(counts([2, 0, 0], [2, 0, 0], [2, 0, 0], [0, 1, 1]));
+  } finally {
+    contacts[TECH] = { ...contacts[TECH]!, webPush: [] };
+  }
+});
+
+test('only browser push services are accepted as web push endpoints', () => {
+  for (const ok of [
+    'https://fcm.googleapis.com/fcm/send/abc',
+    'https://updates.push.services.mozilla.com/wpush/v2/abc',
+    'https://web.push.apple.com/abc',
+    'https://wns2-par02p.notify.windows.com/w/?token=abc',
+  ]) expect(isPushServiceEndpoint(ok), ok).toBe(true);
+  for (const bad of [
+    'http://fcm.googleapis.com/fcm/send/abc',
+    'https://fcm.googleapis.com:8443/fcm/send/abc',
+    'https://user:pw@fcm.googleapis.com/fcm/send/abc',
+    'https://fcm.googleapis.com.evil.test/abc',
+    'https://evilnotify.windows.com/abc',
+    'http://kong:8000/functions/v1/admin-users',
+    'http://169.254.169.254/latest/meta-data',
+    'not a url',
+  ]) expect(isPushServiceEndpoint(bad), bad).toBe(false);
+});
+
+test('a browser whose endpoint is not a push service is never fetched, and the others still go out', async () => {
+  contacts[TECH] = { ...contacts[TECH]!, webPush: [{ endpoint: 'http://kong:8000/x', p256dh: 'p', auth: 'a' }, browser(2)] };
+  try {
+    const r = await processEvent(event(), deps);
+    expect(deps.sendWebPush.mock.calls.map((c) => c[0].endpoint)).toEqual(['https://fcm.googleapis.com/fcm/send/2']);
+    expect(r.web).toEqual({ sent: 1, failed: 0, skipped: 1 });
+  } finally {
+    contacts[TECH] = { ...contacts[TECH]!, webPush: [] };
+  }
+});
+
+test('a recipient whose only endpoint is not a push service is skipped', async () => {
+  contacts[TECH] = { ...contacts[TECH]!, webPush: [{ endpoint: 'http://kong:8000/x', p256dh: 'p', auth: 'a' }] };
+  try {
+    const r = await processEvent(event(), deps);
+    expect(deps.sendWebPush).not.toHaveBeenCalled();
+    expect(r.web).toEqual({ sent: 0, failed: 0, skipped: 2 });
   } finally {
     contacts[TECH] = { ...contacts[TECH]!, webPush: [] };
   }

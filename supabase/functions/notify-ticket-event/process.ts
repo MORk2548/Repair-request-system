@@ -43,11 +43,30 @@ const attempt = (send: () => Promise<void>, what: string): Promise<Outcome> =>
     },
   );
 
+// endpoints come from clients, so anything but a browser push service would let a user aim this function's POST at any URL
+const PUSH_SERVICE_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'];
+
+export const isPushServiceEndpoint = (endpoint: string): boolean => {
+  if (!URL.canParse(endpoint)) return false;
+  const u = new URL(endpoint);
+  return (
+    u.protocol === 'https:' &&
+    u.port === '' &&
+    u.username === '' &&
+    u.password === '' &&
+    (PUSH_SERVICE_HOSTS.includes(u.hostname) || u.hostname.endsWith('.notify.windows.com'))
+  );
+};
+
 async function notifyRecipient(eventId: string, userId: string, push: PushMessage, mail: Email, deps: Deps): Promise<Outcomes> {
   const contact = await deps.getContact(userId);
   const token = contact?.pushToken;
   const to = deps.emailEnabled ? contact?.email : null;
-  const subs = contact?.webPush ?? [];
+  const subs = (contact?.webPush ?? []).filter((s) => {
+    if (isPushServiceEndpoint(s.endpoint)) return true;
+    console.error('web push endpoint refused', userId);
+    return false;
+  });
   const [p, e, w] = await Promise.all([
     token ? attempt(() => deps.sendPush(token, push), `push to ${userId}`) : 'skipped',
     // the key is stable per event and recipient, so a re-delivered event cannot email twice
