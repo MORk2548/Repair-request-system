@@ -12,7 +12,7 @@ const owner = async (endpoint: string) =>
   (await service.from('web_push_subscriptions').select('user_id, p256dh').eq('endpoint', endpoint).maybeSingle()).data;
 
 test('saving a subscription stores it for the caller, and the next user on that browser takes it over', async () => {
-  const endpoint = `https://push.test/${randomUUID()}`;
+  const endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`;
   await saveWebPushSubscription(a.db, { endpoint, p256dh: 'pa', auth: 'aa' });
   expect(await owner(endpoint)).toEqual({ user_id: a.id, p256dh: 'pa' });
   await saveWebPushSubscription(b.db, { endpoint, p256dh: 'pb', auth: 'ab' });
@@ -20,7 +20,7 @@ test('saving a subscription stores it for the caller, and the next user on that 
 });
 
 test('a user deletes their own subscription but not someone else\'s', async () => {
-  const endpoint = `https://push.test/${randomUUID()}`;
+  const endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`;
   await saveWebPushSubscription(a.db, { endpoint, p256dh: 'p', auth: 'a' });
   await deleteWebPushSubscription(b.db, endpoint);
   expect(await owner(endpoint)).not.toBeNull();

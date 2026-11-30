@@ -1015,6 +1015,15 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 
 ข้อที่เหลือ (ต้องถามก่อนเพราะแตะ DB, auth หรือ dependency): ตรวจ endpoint ใน `save_web_push_subscription` ด้วย, `enable_signup = false`, `secure_password_change = true`, revoke `pm_due_dates` จาก anon, ลบไฟล์ลอยใน Storage, audit log ของแอดมิน, อัปเดต `next`, CSP เต็มรูปแบบ
 
+### Task 31: แก้ช่องโหว่จาก Security Audit กลุ่มที่ 2 (งานเล็ก)
+
+- **M-1 ชั้นที่ 2**: `save_web_push_subscription` (`0025_security_hardening.sql`) รับเฉพาะ endpoint ตามกฎเดียวกับ `isPushServiceEndpoint` อื่น ๆ raise `invalid_endpoint`; แถวเดิมในตารางไม่ถูกแตะ
+- **L-5**: revoke `pm_due_dates` จาก `public, anon` (ผู้ใช้ที่ login แล้วยังเรียกได้)
+- **L-1**: `supabase/config.toml` `enable_signup = false` (ระบบเชิญผู้ใช้เท่านั้น; ต้องปิด "Allow new users to sign up" บน cloud dashboard ด้วย)
+
+- [x] **Step 1: เทสต์** pgTAP `web_push.sql` (endpoint ที่ไม่ใช่ push service ถูกปฏิเสธ) และ anon เรียก `pm_due_dates` ไม่ได้
+- [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `fix: check push endpoints in the database, close sign-up and pm_due_dates to anon`
+
 ---
 
 ## Self-Review
