@@ -130,3 +130,12 @@ test('a technician responsible for an active PM plan cannot be deactivated', asy
   const err = await adminUpdateUser(admin.db, { userId: tech.id, isActive: false }).catch((e: unknown) => e);
   expect((err as AdminError).message).toBe('ผู้ใช้นี้ยังรับผิดชอบแผน PM 1 แผน กรุณาส่งต่อก่อนปิดบัญชี');
 });
+
+test('an admin change to a user is in the audit log, which only admins read', async () => {
+  const user = await newUser('reporter');
+  await adminUpdateUser(admin.db, { userId: user.id, displayName: 'เปลี่ยนชื่อแล้ว' });
+  const { data } = await admin.db.from('admin_audit_log').select('actor_id, action, detail').eq('target_id', user.id);
+  expect(data).toEqual([{ actor_id: admin.id, action: 'user.update', detail: { displayName: 'เปลี่ยนชื่อแล้ว' } }]);
+  const { data: seen } = await user.db.from('admin_audit_log').select('id').eq('target_id', user.id);
+  expect(seen).toEqual([]);
+});
