@@ -85,6 +85,9 @@ const deps: Deps = {
   async sendPasswordReset(email, redirectTo) {
     must(await admin.auth.resetPasswordForEmail(email, { redirectTo }));
   },
+  async audit(e) {
+    must(await admin.from('admin_audit_log').insert({ actor_id: e.actorId, action: e.action, target_id: e.targetId, detail: e.detail }));
+  },
   inviteRedirectTo: `${webBaseUrl}/auth/confirm`,
 };
 

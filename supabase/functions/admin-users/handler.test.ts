@@ -32,6 +32,7 @@ beforeEach(() => {
     deleteUser: vi.fn(async () => {}),
     openWork: vi.fn(async () => ({ ticketNos: [], planCount: 0 })),
     sendPasswordReset: vi.fn(async () => {}),
+    audit: vi.fn(async () => {}),
     inviteRedirectTo: 'http://localhost:3000/auth/confirm',
   };
 });
@@ -169,4 +170,30 @@ test('sendPasswordReset emails the user a link to /auth/confirm', async () => {
 test('sendPasswordReset for an unknown user is 404', async () => {
   expect((await call({ action: 'sendPasswordReset', userId: NEW })).status).toBe(404);
   expect(deps.sendPasswordReset).not.toHaveBeenCalled();
+});
+
+test('each change an admin makes is recorded with who did it and to whom', async () => {
+  await call(create);
+  await call({ action: 'update', userId: OTHER, role: 'admin', isActive: false });
+  await call({ action: 'sendPasswordReset', userId: OTHER });
+  expect(deps.audit.mock.calls.map((c) => c[0])).toEqual([
+    { actorId: ADMIN, action: 'user.create', targetId: NEW, detail: { email: 'new@test.local', role: 'reporter', departmentId: 2, branchId: 3 } },
+    { actorId: ADMIN, action: 'user.update', targetId: OTHER, detail: { role: 'admin', isActive: false } },
+    { actorId: ADMIN, action: 'user.password_reset', targetId: OTHER, detail: {} },
+  ]);
+});
+
+test('listing and refused requests record nothing', async () => {
+  await call({ action: 'list' });
+  await call({ action: 'update', userId: ADMIN, isActive: false });
+  deps.getCaller.mockResolvedValue({ id: OTHER, role: 'technician', isActive: true });
+  await call(create);
+  expect(deps.audit).not.toHaveBeenCalled();
+});
+
+test('a failed audit write does not fail a change that already happened', async () => {
+  deps.audit.mockRejectedValue(new Error('down'));
+  const r = await call({ action: 'update', userId: OTHER, displayName: 'ช่างสอง' });
+  expect(r.status).toBe(200);
+  expect(deps.updateProfile).toHaveBeenCalled();
 });

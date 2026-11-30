@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "branches": {
+            "admin_audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string,"created_at": string,"detail": NonNullable<Json>,"id": number,"target_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id": string,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"target_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"target_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"branches": {
                   Row: {
                     "id": number,"is_active": boolean,"name": string
                   }
@@ -683,6 +697,9 @@ isOneToOne: false
                            },
 "sync_equipment_status":
 { Args: { "p_equipment_id": number }; Returns: undefined
+                           },
+"ticket_photo_object_count":
+{ Args: { "p_ticket_id": string }; Returns: number
                            },
 "ticket_rows":
 { Args: { "p_branch_id"?: number,"p_from": string,"p_to": string }; Returns: Json

@@ -1024,6 +1024,18 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 - [x] **Step 1: เทสต์** pgTAP `web_push.sql` (endpoint ที่ไม่ใช่ push service ถูกปฏิเสธ) และ anon เรียก `pm_due_dates` ไม่ได้
 - [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `fix: check push endpoints in the database, close sign-up and pm_due_dates to anon`
 
+### Task 32: แก้ช่องโหว่จาก Security Audit กลุ่มที่ 3 (ที่เหลือ)
+
+- **L-2**: `secure_password_change = true` ตั้งรหัสผ่านใหม่ได้เฉพาะ session ที่ login ไม่เกิน 24 ชั่วโมง (เชิญ, รีเซ็ต และ `changeMyPassword` login ใหม่ก่อนเสมอ จึงไม่กระทบ) ต้องเปิด "Secure password change" บน cloud dashboard ด้วย
+- **L-3**: storage policy `ticket_photos_insert` (`0026_security_hardening_2.sql`) รับไฟล์ในโฟลเดอร์ของใบงานได้ไม่เกิน 12 ไฟล์ (รูปก่อน 5 + หลัง 5 + เผื่อการอัปโหลดพร้อมกัน 2) นับด้วย `ticket_photo_object_count()`
+- **L-4**: ตาราง `admin_audit_log` (`created_at`, `actor_id`, `action`, `target_id`, `detail jsonb`) อ่านได้เฉพาะ admin เขียนได้เฉพาะ `delete_ticket` (`ticket.delete` พร้อมเลขใบงาน หัวข้อ สถานะ ผู้แจ้ง) และ `admin-users` (`user.create`, `user.update`, `user.password_reset`) ผ่าน service role การบันทึกล้มเหลวไม่ทำให้การกระทำล้มเหลว แค่ log
+- **CSP**: `middleware.ts` สร้าง nonce ต่อ request และส่ง `Content-Security-Policy` (`script-src 'nonce-…' 'strict-dynamic'`, `connect-src` เฉพาะ Supabase, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`)
+- **L-6**: ไม่แก้ `postcss` ใน `next` อ่านเฉพาะ CSS ของเราเองตอน build จึงโจมตีไม่ได้ การ override เวอร์ชันเสี่ยงทำ build พังมากกว่า
+
+- [x] **Step 1: เทสต์** pgTAP (ไฟล์ที่ 13 ในโฟลเดอร์ถูกปฏิเสธ, audit log ของการลบ, ไม่ใช่ admin อ่านไม่ได้), `handler.test.ts` (บันทึกแต่ละ action)
+- [x] **Step 2: ทำให้ผ่าน** แล้วตรวจ CSP ในเบราว์เซอร์ทุกหน้า
+- [x] **Step 3: รัน Commit**
+
 ---
 
 ## Self-Review

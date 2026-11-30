@@ -5,7 +5,27 @@ import { supabaseAnonKey, supabaseUrl } from './lib/env';
 
 const PUBLIC_PATHS = ['/login', '/auth/confirm'];
 
+// Next puts the nonce it finds in the request's policy on its own scripts; 'strict-dynamic' lets those load the rest
+const contentSecurityPolicy = (nonce: string) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`,
+    // React style props are inline styles
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' blob: data: ${supabaseUrl}`,
+    "font-src 'self'",
+    `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace(/^http/, 'ws')}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+
 export async function middleware(request: NextRequest) {
+  const csp = contentSecurityPolicy(btoa(crypto.randomUUID()));
+  request.headers.set('Content-Security-Policy', csp);
   let response = NextResponse.next({ request });
   const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
     cookies: {
@@ -25,7 +45,10 @@ export async function middleware(request: NextRequest) {
   let target: string | null = null;
   if (!user) target = PUBLIC_PATHS.includes(path) ? null : '/login';
   else if (path === '/' || path === '/login') target = '/tickets';
-  if (!target) return response;
+  if (!target) {
+    response.headers.set('Content-Security-Policy', csp);
+    return response;
+  }
 
   const redirect = NextResponse.redirect(new URL(target, request.url));
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);

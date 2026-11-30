@@ -15,12 +15,23 @@ export type Deps = {
   // tickets the user is assigned and has not finished, and active PM plans they are responsible for
   openWork(userId: string): Promise<{ ticketNos: string[]; planCount: number }>;
   sendPasswordReset(email: string, redirectTo: string): Promise<void>;
+  audit(entry: AuditEntry): Promise<void>;
   inviteRedirectTo: string;
+};
+
+export type AuditEntry = {
+  actorId: string;
+  action: 'user.create' | 'user.update' | 'user.password_reset';
+  targetId: string;
+  detail: Record<string, unknown>;
 };
 
 export type Result = { status: number; body: unknown };
 
 const fail = (status: number, error: string): Result => ({ status, body: { error } });
+
+// the change has already happened by now, so a lost audit row is logged rather than reported as a failed change
+const record = (deps: Deps, entry: AuditEntry) => deps.audit(entry).catch((e: unknown) => console.error('audit', entry.action, e));
 
 const openWorkMessage = ({ ticketNos, planCount }: { ticketNos: string[]; planCount: number }) => {
   const parts = [ticketNos.length > 0 && `งาน ${ticketNos.join(', ')}`, planCount > 0 && `แผน PM ${planCount} แผน`].filter(Boolean);
@@ -58,6 +69,12 @@ export async function handle(request: { token: string | null; body: unknown }, d
         await deps.deleteUser(invited.id);
         throw e;
       }
+      await record(deps, {
+        actorId: caller.id,
+        action: 'user.create',
+        targetId: profile.id,
+        detail: { email: input.email, role: input.role, departmentId: input.departmentId, branchId: input.branchId },
+      });
       return { status: 200, body: { ...profile, email: input.email } satisfies AdminUser };
     }
 
@@ -65,6 +82,7 @@ export async function handle(request: { token: string | null; body: unknown }, d
       const email = (await deps.listUsers()).find((u) => u.id === input.userId)?.email;
       if (!email) return fail(404, 'ไม่พบผู้ใช้');
       await deps.sendPasswordReset(email, deps.inviteRedirectTo);
+      await record(deps, { actorId: caller.id, action: 'user.password_reset', targetId: input.userId, detail: {} });
       return { status: 200, body: { email } };
     }
 
@@ -79,6 +97,7 @@ export async function handle(request: { token: string | null; body: unknown }, d
     const profile = await deps.updateProfile(userId, patch);
     if (!profile) return fail(404, 'ไม่พบผู้ใช้');
     if (patch.isActive !== undefined) await deps.setBan(userId, !patch.isActive);
+    await record(deps, { actorId: caller.id, action: 'user.update', targetId: userId, detail: patch });
     return { status: 200, body: profile };
   } catch (e) {
     console.error(e);
