@@ -1003,6 +1003,18 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 - [x] **Step 1: เทสต์** core csv, pgTAP (สาขา, ค่าใช้จ่าย, PM ตรงเวลา, ไม่ใช่ admin), api, component
 - [x] **Step 2–3: ทำให้ผ่าน รัน Commit** `feat: report tabs, CSV export and print`
 
+### Task 30: แก้ช่องโหว่จาก Security Audit กลุ่มที่ 1 (Medium)
+
+จากรายงานตรวจความปลอดภัย 2026-11-30 แก้เฉพาะสองข้อที่ไม่แตะ schema, ข้อมูล หรือ flow การ login:
+- **M-1 SSRF ผ่าน Web Push endpoint**: `notify-ticket-event` ส่ง Web Push เฉพาะ endpoint `https://` ที่โฮสต์เป็น push service ของเบราว์เซอร์ (`fcm.googleapis.com`, `updates.push.services.mozilla.com`, `web.push.apple.com`, `*.notify.windows.com`) ไม่มี port หรือ user/password ใน URL; endpoint อื่นถูกข้ามและ log ไว้ (`process.ts` `isPushServiceEndpoint`)
+- **M-2 Security headers**: `next.config.ts` `headers()` ใส่ `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` ทุกหน้า
+
+- [x] **Step 1: เทสต์** `process.test.ts` endpoint ที่ไม่ใช่ push service ไม่ถูก fetch
+- [x] **Step 2: ทำให้ผ่าน** แล้วตรวจ header จาก `next build` + `next start`
+- [x] **Step 3: รัน Commit** `fix: allowlist web push endpoints and add security headers`
+
+ข้อที่เหลือ (ต้องถามก่อนเพราะแตะ DB, auth หรือ dependency): ตรวจ endpoint ใน `save_web_push_subscription` ด้วย, `enable_signup = false`, `secure_password_change = true`, revoke `pm_due_dates` จาก anon, ลบไฟล์ลอยใน Storage, audit log ของแอดมิน, อัปเดต `next`, CSP เต็มรูปแบบ
+
 ---
 
 ## Self-Review
