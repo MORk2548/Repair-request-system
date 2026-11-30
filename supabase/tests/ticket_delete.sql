@@ -41,7 +41,7 @@ insert into public.ticket_attachments (ticket_id, uploader_id, file_name, storag
   ('10000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000a3', 'c.png', '10000000-0000-0000-0000-0000000000d3/c.png');
 
 select results_eq(
-  $$select storage_path from public.expired_closed_photos(30, 100)$$,
+  $$select storage_path from public.expired_closed_photos(30, 2147483647) where storage_path like '10000000-0000-0000-0000-0000000000d_/%'$$,
   $$values ('10000000-0000-0000-0000-0000000000d2/b.png')$$,
   'only photos of tickets closed longer than the given days are due');
 
