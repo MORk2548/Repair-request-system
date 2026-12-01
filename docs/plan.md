@@ -1140,8 +1140,8 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 - ไม่มีความลับใน CI: ทุกอย่างรันกับ local stack บน runner
 - การบังคับให้ผ่าน CI ก่อน merge (branch protection) ผู้ใช้ตั้งเองใน GitHub
 
-- [ ] **Step 1:** เขียน workflow แล้วเปิด PR ดูให้เขียวทั้งสองงาน
-- [ ] **Step 2: Commit**
+- [x] **Step 1:** เขียน workflow แล้วเปิด PR ดูให้เขียวทั้งสองงาน
+- [x] **Step 2: Commit**
 
 ---
 
