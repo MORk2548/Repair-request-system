@@ -82,14 +82,16 @@ export async function listTickets(
   db: Db,
   {
     status,
+    statuses,
     assigneeId,
     overdue = false,
     limit = 20,
     cursor,
-  }: { status?: TicketStatus; assigneeId?: string; overdue?: boolean; limit?: number; cursor?: string },
+  }: { status?: TicketStatus; statuses?: readonly TicketStatus[]; assigneeId?: string; overdue?: boolean; limit?: number; cursor?: string },
 ): Promise<{ items: Ticket[]; nextCursor: string | null }> {
   let query = db.from('tickets').select().order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit + 1);
   if (status) query = query.eq('status', status);
+  if (statuses) query = query.in('status', statuses);
   // core OVERDUE_RULES has one rule, for new tickets
   if (overdue) query = query.eq('status', 'new').lt('created_at', overdueCutoff('new', new Date())!);
   if (assigneeId) query = query.eq('assignee_id', assigneeId);

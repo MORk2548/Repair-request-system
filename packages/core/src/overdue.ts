@@ -1,4 +1,4 @@
-import type { TicketStatus } from './status.ts';
+import { OPEN_STATUSES, type TicketStatus } from './status.ts';
 import type { Ticket } from './ticket.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -9,7 +9,7 @@ export const OVERDUE_RULES: Readonly<Partial<Record<TicketStatus, { hours: numbe
   new: { hours: 24, label: 'รอรับงานเกิน 1 วัน' },
 };
 
-const OPEN: ReadonlySet<TicketStatus> = new Set(['new', 'assigned', 'in_progress']);
+const OPEN: ReadonlySet<TicketStatus> = new Set(OPEN_STATUSES);
 
 // tickets of this status created before the returned instant are overdue (for a created_at < cutoff query)
 export const overdueCutoff = (status: TicketStatus, now: Date): string | null => {

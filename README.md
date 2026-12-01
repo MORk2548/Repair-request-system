@@ -37,7 +37,7 @@ corepack pnpm web:dev
 corepack pnpm exec supabase login
 corepack pnpm exec supabase link --project-ref <project-ref>
 corepack pnpm exec supabase db push --remote
-corepack pnpm exec supabase functions deploy admin-users notify-ticket-event purge-photos --remote
+corepack pnpm exec supabase functions deploy admin-users notify-ticket-event purge-photos pm-reminders --remote
 corepack pnpm exec supabase secrets set NOTIFY_WEBHOOK_SECRET=<ค่าสุ่มยาว> WEB_BASE_URL=<ที่อยู่เว็บจริง> --remote
 ```
 
@@ -55,6 +55,7 @@ corepack pnpm exec supabase secrets set VAPID_SUBJECT=<ที่อยู่เ�
 select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/notify-ticket-event', 'notify_function_url');
 select vault.create_secret('<ค่าเดียวกับ NOTIFY_WEBHOOK_SECRET>', 'notify_webhook_secret');
 select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/purge-photos', 'purge_function_url');
+select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/pm-reminders', 'pm_reminders_function_url');
 ```
 
 ตั้งค่าในหน้า project (ห้ามใช้ `supabase config push` เพราะจะเอาค่าสำหรับเครื่องพัฒนาขึ้นไปด้วย เช่น ปิดการยืนยันอีเมล)
@@ -83,3 +84,29 @@ admin คนแรก: สร้างผู้ใช้ใน Authentication �
 ### 3. แอปมือถือ
 
 ดู Task 12.3 ใน `docs/plan.md` (ต้องมีบัญชี Expo และ `npx eas init` ใน `apps/mobile`)
+
+## สำรองและกู้ข้อมูล
+
+ทำอย่างน้อยสัปดาห์ละครั้ง และก่อน `db push --remote` ทุกครั้ง เก็บไฟล์ไว้นอกเครื่องนี้ (เช่น ไดรฟ์ขององค์กร) เพราะไฟล์มีข้อมูลผู้ใช้และใบงานทั้งหมด ห้ามใส่ใน repo
+
+Supabase แผนฟรีไม่มี backup ให้ดาวน์โหลด และ backup ของฐานข้อมูลไม่รวมรูปใน Storage จึงต้องสำรองทั้งสองอย่างเอง (แผน Pro มี backup รายวัน 7 วันให้กู้จากหน้า Database → Backups)
+
+```powershell
+$d = "D:\backup\repair\$(Get-Date -Format yyyy-MM-dd)"
+New-Item -ItemType Directory -Force $d
+corepack pnpm exec supabase db dump --remote -f "$d\roles.sql" --role-only
+corepack pnpm exec supabase db dump --remote -f "$d\schema.sql"
+corepack pnpm exec supabase db dump --remote -f "$d\data.sql" --data-only --use-copy
+corepack pnpm exec supabase storage cp -r ss:///ticket-photos "$d\ticket-photos" --remote --experimental
+```
+
+รูปของใบที่ปิดเกิน 30 วันถูกลบอัตโนมัติอยู่แล้ว (Task 15) ไฟล์รูปจึงไม่โตไม่สิ้นสุด
+
+กู้ลง project ใหม่ (ทดลองทำจริงหนึ่งครั้งก่อนใช้งานจริง เพื่อรู้ว่าทำได้และใช้เวลาเท่าไร) ใช้ `psql` ผ่าน Docker จึงไม่ต้องติดตั้ง PostgreSQL เพิ่ม (`$d` คือโฟลเดอร์ของชุดที่จะกู้) `<connection string>` อยู่ที่ Project Settings → Database ของ project ใหม่
+
+```powershell
+docker run --rm -v "${d}:/backup" postgres:17 psql --single-transaction -v ON_ERROR_STOP=1 -f /backup/roles.sql -f /backup/schema.sql -c "set session_replication_role = replica" -f /backup/data.sql -d "<connection string>"
+corepack pnpm exec supabase storage cp -r "$d\ticket-photos" ss:///ticket-photos --remote --experimental
+```
+
+`session_replication_role = replica` ปิด trigger ระหว่างโหลด เพื่อไม่ให้เลขใบงานถูกออกใหม่หรือแจ้งเตือนซ้ำ จากนั้นทำขั้นตอน "ขึ้นระบบจริง" ข้อ 1 ที่เหลือ (deploy ฟังก์ชัน, secrets, Vault) แล้วเปลี่ยน `NEXT_PUBLIC_SUPABASE_URL` และ key บน Vercel ไปที่ project ใหม่

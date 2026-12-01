@@ -113,6 +113,19 @@ test.describe('full ticket cycle', () => {
     await page.getByLabel('วิธีแก้ไข').fill('ล้างแผงคอยล์และเติมน้ำยา');
     await page.getByRole('button', { name: 'ยืนยัน', exact: true }).click();
     await expect(statusBadge(page, 'แก้ไขเสร็จ')).toBeVisible();
+
+    // finished work leaves "งานของฉัน" so open work never sits behind it, and shows under "ประวัติงาน"
+    await page.goto('/tickets');
+    await expect(page.getByRole('link', { name: 'งานของฉัน' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('row').filter({ hasText: TITLE })).toHaveCount(0);
+    await page.getByRole('link', { name: 'ประวัติงาน' }).click();
+    await expect(page.getByRole('row').filter({ hasText: TITLE })).toBeVisible();
+  });
+
+  test('an unknown address shows the Thai not-found page', async ({ browser }) => {
+    const page = await signIn(browser, REPORTER);
+    await page.goto('/no-such-page');
+    await expect(page.getByRole('heading', { name: 'ไม่พบหน้านี้' })).toBeVisible();
   });
 
   test('reporter closes the ticket and no actions remain', async ({ browser }) => {

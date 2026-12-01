@@ -74,18 +74,26 @@ test('a row opens its ticket', async () => {
   expect(mockRouter.push).toHaveBeenCalledWith('/tickets/t-1');
 });
 
-test('technician sees "งานของฉัน" by default and "คิวใบใหม่" loads new tickets, also when paging', async () => {
+test('technician sees open work in "งานของฉัน" by default and "คิวใบใหม่" loads new tickets, also when paging', async () => {
   as('technician');
   jest.mocked(listTickets).mockResolvedValue({ items: [ticket(1)], nextCursor: 'c1' });
   await render(<TicketsScreen />);
   await screen.findByText('RQ-2611-0001');
   expect(screen.getByRole('radio', { name: 'งานของฉัน' }).props.accessibilityState.checked).toBe(true);
-  expect(calls()).toEqual([{ assigneeId: 'me' }]);
+  expect(calls()).toEqual([{ assigneeId: 'me', statuses: ['new', 'assigned', 'in_progress'] }]);
 
   await fireEvent.press(screen.getByRole('radio', { name: 'คิวใบใหม่' }));
-  await waitFor(() => expect(calls()).toEqual([{ assigneeId: 'me' }, { status: 'new' }]));
+  await waitFor(() => expect(calls().at(-1)).toEqual({ status: 'new' }));
   await fireEvent(screen.getByTestId('ticket-list'), 'onEndReached');
   await waitFor(() => expect(calls().at(-1)).toEqual({ status: 'new', cursor: 'c1' }));
+});
+
+test('technician "ประวัติงาน" lists their finished tickets', async () => {
+  as('technician');
+  jest.mocked(listTickets).mockResolvedValue({ items: [], nextCursor: null });
+  await render(<TicketsScreen />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'ประวัติงาน' }));
+  await waitFor(() => expect(calls().at(-1)).toEqual({ assigneeId: 'me', statuses: ['done', 'closed', 'cancelled'] }));
 });
 
 test('admin sees every ticket and a status chip filters the list', async () => {

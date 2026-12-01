@@ -4,6 +4,10 @@ export type Role = (typeof ROLES)[number];
 export const TICKET_STATUSES = ['new', 'assigned', 'in_progress', 'done', 'closed', 'cancelled'] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
+// work still waiting on someone, and work that has ended; together they are every status
+export const OPEN_STATUSES = ['new', 'assigned', 'in_progress'] as const satisfies readonly TicketStatus[];
+export const FINISHED_STATUSES = ['done', 'closed', 'cancelled'] as const satisfies readonly TicketStatus[];
+
 export type Transition = { from: TicketStatus; to: TicketStatus; role: Role };
 
 // One row per (from, to, role); status_transitions in 0003_transition.sql must match (parity.db.test.ts).

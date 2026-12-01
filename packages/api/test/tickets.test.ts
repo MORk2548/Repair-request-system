@@ -50,6 +50,15 @@ test('createTicket keeps a chosen branch and otherwise takes the reporter branch
   if (unlinked.error) throw unlinked.error;
 });
 
+test('listTickets statuses keeps only tickets in one of those statuses', async () => {
+  const kept = await createTicket(reporter.db, ticketInput(categoryId));
+  const dropped = await createTicket(reporter.db, ticketInput(categoryId));
+  await transitionTicket(admin.db, { ticketId: dropped.id, to: 'cancelled', expectedVersion: 1 });
+  const ids = (await listTickets(reporter.db, { statuses: ['new', 'assigned'], limit: 100 })).items.map((t) => t.id);
+  expect(ids).toContain(kept.id);
+  expect(ids).not.toContain(dropped.id);
+});
+
 test('listTickets overdue returns only new tickets waiting more than a day', async () => {
   const old = await createTicket(reporter.db, ticketInput(categoryId));
   const fresh = await createTicket(reporter.db, ticketInput(categoryId));

@@ -1,5 +1,5 @@
 import { listTickets } from '@repair/api';
-import { STATUS_LABELS, TICKET_STATUSES, compareOpenFirst, type TicketStatus } from '@repair/core';
+import { FINISHED_STATUSES, OPEN_STATUSES, STATUS_LABELS, TICKET_STATUSES, compareOpenFirst, type TicketStatus } from '@repair/core';
 import Link from 'next/link';
 import { AwaitingConfirmation } from '../../../components/AwaitingConfirmation';
 import { TicketTable } from '../../../components/TicketTable';
@@ -10,6 +10,7 @@ type Search = { cursor?: string; tab?: string; status?: string };
 const TABS = [
   { tab: 'mine', label: 'งานของฉัน' },
   { tab: 'queue', label: 'คิวใบใหม่' },
+  { tab: 'history', label: 'ประวัติงาน' },
 ] as const;
 
 const HEADS = {
@@ -27,11 +28,19 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const { cursor, tab: rawTab, status: rawStatus } = await searchParams;
   const { db, user, role } = await getSession();
 
-  const tab = role === 'technician' ? (rawTab === 'queue' ? 'queue' : 'mine') : undefined;
+  const tab = role === 'technician' ? (TABS.find((t) => t.tab === rawTab)?.tab ?? 'mine') : undefined;
   const overdue = role === 'admin' && rawStatus === 'overdue';
   const status = role === 'admin' && TICKET_STATUSES.includes(rawStatus as TicketStatus) ? (rawStatus as TicketStatus) : undefined;
   const filter =
-    tab === 'queue' ? { status: 'new' as const } : tab === 'mine' ? { assigneeId: user.id } : overdue ? { overdue } : status ? { status } : {};
+    tab === 'queue'
+      ? { status: 'new' as const }
+      : tab
+        ? { assigneeId: user.id, statuses: tab === 'mine' ? OPEN_STATUSES : FINISHED_STATUSES }
+        : overdue
+          ? { overdue }
+          : status
+            ? { status }
+            : {};
   const [page, done] = await Promise.all([
     listTickets(db, { ...filter, ...(cursor ? { cursor } : {}) }),
     // RLS gives a reporter only their own tickets
@@ -82,11 +91,13 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         empty={
           tab === 'mine' ? (
             <>
-              <p>ยังไม่มีงานที่มอบหมายให้คุณ</p>
+              <p>ไม่มีงานค้างที่มอบหมายให้คุณ</p>
               <Link href={href({ tab: 'queue' })}>ดูคิวใบใหม่ที่รอช่างรับ</Link>
             </>
           ) : tab === 'queue' ? (
             <p>ไม่มีใบใหม่รอรับงาน</p>
+          ) : tab === 'history' ? (
+            <p>ยังไม่มีงานที่จบแล้ว</p>
           ) : overdue ? (
             <p>ไม่มีใบที่รอรับงานเกิน 1 วัน</p>
           ) : status ? (
