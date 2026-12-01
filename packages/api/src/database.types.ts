@@ -164,12 +164,6 @@ isOneToOne: false
       referencedRelation: "technician_options"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "inspections_inspected_by_fkey"
-      columns: ["inspected_by"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "inspections_plan_id_fkey"
       columns: ["plan_id"]
 isOneToOne: false
@@ -206,12 +200,6 @@ isOneToOne: false
       columns: ["assignee_id"]
 isOneToOne: false
       referencedRelation: "technician_options"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "maintenance_plans_assignee_id_fkey"
-      columns: ["assignee_id"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "maintenance_plans_check_type_id_fkey"
@@ -256,12 +244,6 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "technician_options"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "notifications_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
       referencedColumns: ["id"]
     }
                   ]
@@ -335,12 +317,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "technician_options"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "ticket_attachments_uploader_id_fkey"
-      columns: ["uploader_id"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
-      referencedColumns: ["id"]
     }
                   ]
                 },"ticket_comments": {
@@ -366,12 +342,6 @@ isOneToOne: false
       columns: ["author_id"]
 isOneToOne: false
       referencedRelation: "technician_options"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "ticket_comments_author_id_fkey"
-      columns: ["author_id"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "ticket_comments_ticket_id_fkey"
@@ -420,12 +390,6 @@ isOneToOne: false
       referencedRelation: "technician_options"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "ticket_events_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "ticket_events_ticket_id_fkey"
       columns: ["ticket_id"]
 isOneToOne: false
@@ -458,12 +422,6 @@ isOneToOne: false
       referencedRelation: "technician_options"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "tickets_assignee_id_fkey"
-      columns: ["assignee_id"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "tickets_branch_id_fkey"
       columns: ["branch_id"]
 isOneToOne: false
@@ -493,12 +451,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "technician_options"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "tickets_reporter_id_fkey"
-      columns: ["reporter_id"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
-      referencedColumns: ["id"]
     }
                   ]
                 },"web_push_subscriptions": {
@@ -525,12 +477,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "technician_options"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "web_push_subscriptions_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "ticket_people"
-      referencedColumns: ["id"]
     }
                   ]
                 }
@@ -546,20 +492,6 @@ isOneToOne: false
                          }
                         Update: {
                            "display_name"?: string | null,"id"?: string | null
-                         }
-                        Relationships: [
-                    
-                  ]
-                },"ticket_people": {
-                  Row: {
-                    "display_name": string,"id": string,"phone": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                           "display_name"?: string | null,"id"?: string | null,"phone"?: never
-                         }
-                        Update: {
-                           "display_name"?: string | null,"id"?: string | null,"phone"?: never
                          }
                         Relationships: [
                     
@@ -697,6 +629,11 @@ isOneToOne: false
                            },
 "sync_equipment_status":
 { Args: { "p_equipment_id": number }; Returns: undefined
+                           },
+"ticket_people":
+{ Args: { "p_ticket_id": string }; Returns: {
+              "display_name": string,"id": string,"phone": string
+            }[]
                            },
 "ticket_photo_object_count":
 { Args: { "p_ticket_id": string }; Returns: number

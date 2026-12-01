@@ -651,6 +651,8 @@ test('VersionConflictError shows reload message', /* … */);
 
 ### Task 12.3: แอปมือถือ build ด้วย EAS
 
+พักไว้ (2026-12-01): ผู้ใช้ตัดสินใจยังไม่ปล่อยแอปมือถือ โค้ดแอปเก็บไว้ตามเดิม ไม่ต้องทำ step ด้านล่างจนกว่าจะกลับมาเปิดใหม่
+
 - [ ] **Step 1:** สมัครบัญชี Expo แล้ว `npx eas init` ใน `apps/mobile` (เขียน `extra.eas.projectId` ลง `app.json`) — ไม่มี project id แอปจะข้ามการลงทะเบียน push; push บน Android ต้องอัปโหลด FCM credentials (ไฟล์ service account ของ Firebase) ด้วย `eas credentials` และ push บน iOS ต้องมี Apple Developer account ให้ EAS สร้าง APNs key
 - [ ] **Step 2: build** ด้วย `eas build --profile preview` (internal distribution) ชี้ไปที่ project จริง
 - [ ] **Step 3: ลองบนมือถือจริงหนึ่งเครื่อง:** สร้างใบ → admin มอบหมาย → ได้ push ภายใน 1 นาที
@@ -1110,6 +1112,23 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 - กฎเดิมทั้งหมดอยู่ใน `record_inspection()` อยู่แล้ว ไม่มี migration
 
 - [x] **Step 1: เทสต์** `test/pm.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 41: ชื่อคนในใบงานแบบไม่ scan ทั้งตาราง และ index ของ tickets
+
+view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ comments ทั้งหมดแล้วเรียก `can_see_ticket()` ทีละแถว ทุกครั้งที่เปิดหน้าใบงาน (ดู `explain` แล้ว: seq scan ทั้งสี่ตาราง) จึงช้าลงตามข้อมูลสะสม
+- `0033_ticket_people_rpc.sql`: ลบ view แล้วสร้าง RPC `ticket_people(p_ticket_id uuid)` (security definer) คืน `id, display_name, phone` เฉพาะผู้แจ้ง ช่าง ผู้ทำ event และผู้เขียนความเห็นของใบนั้น เบอร์เฉพาะผู้แจ้งกับช่าง (กฎเดิมของ `0030`) และคืนว่างเมื่อผู้เรียกมองไม่เห็นใบ; `getTicket` เรียก RPC นี้แทน
+- index `tickets(equipment_id)` และ `tickets(category_id)` (ประวัติอุปกรณ์, sync สถานะอุปกรณ์, รายงาน, ตัวกรองหมวด); `tickets(created_at desc, id desc)` มีแล้วใน `0029`
+
+- [x] **Step 1: เทสต์** pgTAP `rls.sql`, `profile_phone.sql` (ใบที่มองไม่เห็นคืนว่าง), api `getTicket`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 42: CORS ของ admin-users และ CSP ที่ส่งซ้ำ
+
+- `admin-users` ตอบ `Access-Control-Allow-Origin: *`: ให้ตอบเฉพาะ origin ของ `WEB_BASE_URL` (และ `localhost`/`127.0.0.1` พอร์ตใดก็ได้เมื่อ `WEB_BASE_URL` เป็น localhost เพื่อให้ dev 3000/3001/3100 และ e2e 3200 ใช้ได้โดยไม่ต้องตั้ง env เพิ่ม) พร้อม `Vary: Origin`; origin อื่นไม่ได้ header นี้ กฎอยู่ใน `handler.ts` (`corsHeaders`) เพื่อให้ Vitest ทดสอบได้
+- `next.config.ts` ส่ง `Content-Security-Policy: frame-ancestors 'none'` ซ้ำกับ CSP เต็มของ middleware: ลบออก header อื่นคงไว้ (`X-Frame-Options: DENY` ยังกันการ frame ไฟล์ static ที่ middleware ไม่ผ่าน)
+
+- [x] **Step 1: เทสต์** `admin-users/handler.test.ts` (`corsHeaders`)
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
 ---

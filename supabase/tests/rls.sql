@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -100,9 +100,13 @@ select throws_ok(
   '42501', null, 'reporter cannot update a ticket directly');
 
 select set_eq(
-  $$select id from public.ticket_people$$,
+  $$select id from public.ticket_people('10000000-0000-0000-0000-000000000003')$$,
   $$values ('00000000-0000-0000-0000-00000000000a'::uuid), ('00000000-0000-0000-0000-00000000000c')$$,
-  'ticket_people shows the reporter and the assignee of own tickets only');
+  'ticket_people names the reporter and the assignee of an own ticket');
+
+select is_empty(
+  $$select * from public.ticket_people('10000000-0000-0000-0000-000000000004')$$,
+  'ticket_people names nobody on a ticket the caller cannot see');
 
 select lives_ok(
   $$insert into storage.objects (bucket_id, name) values ('ticket-photos', '10000000-0000-0000-0000-000000000001/a.jpg')$$,
