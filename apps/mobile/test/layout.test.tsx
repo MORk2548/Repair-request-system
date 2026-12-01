@@ -1,4 +1,4 @@
-import { getProfile, savePushToken } from '@repair/api';
+import { getProfile, savePushToken, countUnread } from '@repair/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
@@ -9,7 +9,7 @@ import TabsLayout from '../app/(tabs)/_layout';
 
 jest.mock('../lib/supabase', () => ({ db: { auth: { getSession: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn() } } }));
 jest.mock('../lib/env', () => ({ envError: null }));
-jest.mock('@repair/api', () => ({ getProfile: jest.fn(), savePushToken: jest.fn() }));
+jest.mock('@repair/api', () => ({ getProfile: jest.fn(), savePushToken: jest.fn(), countUnread: jest.fn() }));
 jest.mock('expo-device', () => ({ isDevice: false }));
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
@@ -24,6 +24,7 @@ beforeEach(() => {
   mockEnv.envError = null;
   jest.mocked(getProfile).mockResolvedValue({ id: 'u-1', displayName: 'ณัฐวุฒิ', role: 'reporter', branchId: null });
   jest.mocked(savePushToken).mockResolvedValue();
+  jest.mocked(countUnread).mockResolvedValue(0);
 });
 
 test('a missing env variable shows its Thai message instead of any screen', async () => {

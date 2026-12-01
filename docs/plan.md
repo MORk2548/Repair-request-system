@@ -1098,10 +1098,10 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 ### Task 39: หน้าการแจ้งเตือนในแอปมือถือ
 
 แอปมีแค่แท็บใบงานและตั้งค่า ถ้าพลาด push ไปก็ไม่มีที่ดูย้อนหลัง
-- แท็บใหม่ "แจ้งเตือน" (`app/(tabs)/notifications.tsx`) ใช้ `listNotifications`, `countUnread`, `markNotificationsRead` เหมือนเว็บ: แตะแล้วทำเครื่องหมายว่าอ่านและเปิดใบงาน, "อ่านทั้งหมด", ดึงลงเพื่อรีเฟรช, โหลดใหม่เมื่อกลับมาที่แท็บ; ตัวเลขยังไม่อ่านบนไอคอนแท็บ (`tabBarBadge`); ข้อความจาก core `messageFor`
+- แท็บใหม่ "แจ้งเตือน" (`app/(tabs)/notifications.tsx`) ใช้ `listNotifications`, `countUnread`, `markNotificationsRead` เหมือนเว็บ: แตะแล้วทำเครื่องหมายว่าอ่านและเปิดใบงาน, "อ่านทั้งหมด", ดึงลงเพื่อรีเฟรช, โหลดใหม่เมื่อกลับมาที่แท็บ; ตัวเลขยังไม่อ่านบนไอคอนแท็บ (`tabBarBadge`, อ่านใหม่ทุกครั้งที่เปลี่ยนหน้า); ข้อความจาก core `messageFor`
 
-- [ ] **Step 1: เทสต์** `test/notifications.test.tsx`
-- [ ] **Step 2: ทำให้ผ่าน รัน Commit**
+- [x] **Step 1: เทสต์** `test/notifications.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
 ### Task 40: บันทึกผลตรวจ PM ในแอปมือถือ
 

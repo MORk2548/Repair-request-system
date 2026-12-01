@@ -1,4 +1,6 @@
-import { Tabs } from 'expo-router';
+import { countUnread } from '@repair/api';
+import { Tabs, usePathname } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { useUi } from '../../components/ui';
 import { signOut } from '../../lib/push';
@@ -20,8 +22,26 @@ function SignOutButton() {
   );
 }
 
+// the unread count for the badge, read again on every move between screens (opening a notification marks it read)
+function useUnreadCount(): number {
+  const path = usePathname();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let live = true;
+    countUnread(db).then(
+      (n) => live && setCount(n),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  return count;
+}
+
 export default function TabsLayout() {
   const { colors } = useUi();
+  const unread = useUnreadCount();
   return (
     <Tabs
       screenOptions={{
@@ -36,6 +56,16 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="tickets" options={{ title: 'ใบแจ้งซ่อม', tabBarLabel: 'ใบแจ้งซ่อม', tabBarIcon: () => null }} />
+      <Tabs.Screen
+        name="notifications"
+        options={{
+          title: 'การแจ้งเตือน',
+          tabBarLabel: 'แจ้งเตือน',
+          tabBarIcon: () => null,
+          ...(unread > 0 && { tabBarBadge: unread }),
+          tabBarAccessibilityLabel: unread > 0 ? `แจ้งเตือน ยังไม่อ่าน ${unread} รายการ` : 'แจ้งเตือน',
+        }}
+      />
       <Tabs.Screen name="settings" options={{ title: 'ตั้งค่า', tabBarLabel: 'ตั้งค่า', tabBarIcon: () => null }} />
     </Tabs>
   );
