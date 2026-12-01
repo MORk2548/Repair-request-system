@@ -1,5 +1,5 @@
 import { listTickets, type Profile } from '@repair/api';
-import { CONFIRM_DAYS, PRIORITY_LABELS, STATUS_LABELS, TICKET_STATUSES, formatThaiDateTime, overdueLabel, type Ticket, type TicketStatus } from '@repair/core';
+import { CONFIRM_DAYS, FINISHED_STATUSES, OPEN_STATUSES, PRIORITY_LABELS, STATUS_LABELS, TICKET_STATUSES, formatThaiDateTime, overdueLabel, type Ticket, type TicketStatus } from '@repair/core';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
@@ -8,12 +8,13 @@ import { Alert, Button, Choices, statusColor, useUi } from '../../components/ui'
 import { db } from '../../lib/supabase';
 import { useProfile } from '../../lib/useProfile';
 
-type Segment = 'mine' | 'queue';
+type Segment = 'mine' | 'queue' | 'history';
 type StatusFilter = TicketStatus | 'all' | 'overdue';
 
 const VIEWS = [
   { value: 'mine', label: 'งานของฉัน' },
   { value: 'queue', label: 'คิวใบใหม่' },
+  { value: 'history', label: 'ประวัติงาน' },
 ] as const;
 const STATUS_FILTERS = [
   { value: 'all' as const, label: 'ทั้งหมด' },
@@ -75,7 +76,10 @@ function TicketList({ me }: { me: Profile }) {
   const waiting = me.role === 'reporter' ? items.filter((t) => t.status === 'done').length : 0;
 
   const filter = useMemo(() => {
-    if (me.role === 'technician') return view === 'queue' ? { status: 'new' as const } : { assigneeId: me.id };
+    if (me.role === 'technician') {
+      if (view === 'queue') return { status: 'new' as const };
+      return { assigneeId: me.id, statuses: view === 'mine' ? OPEN_STATUSES : FINISHED_STATUSES };
+    }
     if (me.role !== 'admin' || status === 'all') return {};
     return status === 'overdue' ? { overdue: true } : { status };
   }, [me, view, status]);

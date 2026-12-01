@@ -1036,6 +1036,16 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 - [x] **Step 2: ทำให้ผ่าน** แล้วตรวจ CSP ในเบราว์เซอร์ทุกหน้า
 - [x] **Step 3: รัน Commit**
 
+### Task 33: Phase 1 จากการตรวจโปรเจกต์ 2026-12-01 (งานค้างของช่าง, หน้า error, เอกสารขึ้นระบบและ backup)
+
+- **งานค้างของช่างตกหน้า**: "งานของฉัน" (เว็บ `?tab=mine` และแอป) แสดงเฉพาะใบที่ยังเปิด (`OPEN_STATUSES` ใน core: `new`, `assigned`, `in_progress`) แท็บใหม่ "ประวัติงาน" (`?tab=history`) แสดงใบที่ช่างคนนั้นเป็นผู้รับผิดชอบซึ่งจบแล้ว (`done`, `closed`, `cancelled`) `listTickets` รับ `statuses` (หลายสถานะ)
+- **หน้า error ภาษาไทย**: `app/error.tsx` และ `app/(app)/error.tsx` (ข้อความไทย ปุ่ม "ลองใหม่"), `app/global-error.tsx`, `app/not-found.tsx`
+- **README**: ขั้นขึ้นระบบจริงครบทุกฟังก์ชัน (`pm-reminders` และ Vault `pm_reminders_function_url`) และหัวข้อสำรองและกู้ข้อมูล (`supabase db dump` ฐานข้อมูล, `supabase storage cp` รูป, ทดลองกู้ลงฐานในเครื่อง)
+
+- [x] **Step 1: เทสต์** mobile `tickets.test.tsx` (งานของฉันส่ง `statuses` ที่ยังเปิด, ประวัติงาน), web `error`/`not-found`, api `listTickets({ statuses })`
+- [x] **Step 2: ทำให้ผ่าน** แล้วตรวจในเบราว์เซอร์ (`e2e/smoke.spec.ts`: ใบที่เสร็จแล้วออกจากงานของฉันไปอยู่ประวัติงาน, หน้า 404 ภาษาไทย)
+- [x] **Step 3: Commit**
+
 ---
 
 ## Self-Review
