@@ -1092,8 +1092,8 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 - core: ตาราง `REASON_PROMPTS` (key `from>to`) เป็นที่เดียวที่บอกว่าการเปลี่ยนไหนต้องมีเหตุผลและชื่อช่องภาษาไทย ใช้ทั้งปุ่ม (`ticketActions`), ฟอร์ม (เว็บและแอป แทนแผง reopen เดิม) และบันทึกใน timeline (`reasonNote`); `eventLabel` เรียก `assigned → new` ว่า "คืนงานเข้าคิว"; แจ้งเตือนชนิดใหม่ `released` (ใบกลับเข้าคิว ไปถึงช่างและ admin แบบเดียวกับใบใหม่ และผู้แจ้ง) และ `on_hold` (ผู้แจ้งและ admin)
 - สีของ `.status-on_hold` (เว็บ ทั้งสองธีม) และ `statusColor` (แอป) ผ่าน 4.5:1
 
-- [ ] **Step 1: เทสต์** pgTAP `hold_release.sql`, parity, core `actions`/`notify`/`display`/`overdue`, web/mobile `StatusActions`, api
-- [ ] **Step 2: ทำให้ผ่าน รัน Commit**
+- [x] **Step 1: เทสต์** pgTAP `hold_release.sql`, parity, core `actions`/`notify`/`display`/`overdue`, web/mobile `StatusActions`, api
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
 ### Task 39: หน้าการแจ้งเตือนในแอปมือถือ
 

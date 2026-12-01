@@ -1,5 +1,5 @@
 import { getTicket, listCategories, listTechnicians, markNotificationsRead } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, canEditTicket, confirmDeadline, editedNote, eventLabel, formatBaht, formatThaiDateTime, intakeNote } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, canEditTicket, confirmDeadline, editedNote, eventLabel, reasonNote, formatBaht, formatThaiDateTime, intakeNote } from '@repair/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -123,7 +123,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
               {e.action === 'reassigned' && e.detail && <p className="note">เหตุผล: {e.detail}</p>}
               {e.action === 'edited' && editedNote(e.detail) && <p className="note">{editedNote(e.detail)}</p>}
               {e.action === 'status' && e.toStatus === 'done' && e.detail && <p className="note">วิธีแก้ไข: {e.detail}</p>}
-              {e.action === 'status' && e.fromStatus === 'done' && e.toStatus === 'in_progress' && e.detail && <p className="note">อาการที่ยังพบ: {e.detail}</p>}
+              {reasonNote(e) && <p className="note">{reasonNote(e)}</p>}
               {e.action === 'status' && autoCloseNote(e.detail) && <p className="note">{autoCloseNote(e.detail)}</p>}
             </li>
           ))}

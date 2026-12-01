@@ -20,7 +20,8 @@ export function buildEmail(
   const m = messageFor(kind, t.ticketNo, audience);
   const link = `${baseUrl.replace(/\/+$/, '')}/tickets/${encodeURIComponent(t.id)}`;
   // a comment leaves the status as it was, and its event does not carry it
-  const facts = [`เลขใบ: ${t.ticketNo}`, `หัวข้อ: ${t.title}`, ...(kind === 'comment' ? [] : [`สถานะ: ${STATUS_LABELS[kind]}`])];
+  const status = kind === 'comment' ? null : STATUS_LABELS[kind === 'released' ? 'new' : kind];
+  const facts = [`เลขใบ: ${t.ticketNo}`, `หัวข้อ: ${t.title}`, ...(status ? [`สถานะ: ${status}`] : [])];
   const text = [m.body, '', ...facts, '', `ดูใบแจ้งซ่อม: ${link}`, '', FOOTER].join('\n');
   const html = [
     '<!doctype html>',

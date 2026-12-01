@@ -767,7 +767,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","inspection_result": "pass"|"fail","intake_channel": "self"|"phone"|"walk_in"|"email","pm_unit": "day"|"week"|"month","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment"|"edited","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
+            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","inspection_result": "pass"|"fail","intake_channel": "self"|"phone"|"walk_in"|"email","pm_unit": "day"|"week"|"month","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment"|"edited","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"on_hold"|"done"|"closed"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -887,7 +887,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"inspection_result": ["pass", "fail"],"intake_channel": ["self", "phone", "walk_in", "email"],"pm_unit": ["day", "week", "month"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment", "edited"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
+            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"inspection_result": ["pass", "fail"],"intake_channel": ["self", "phone", "walk_in", "email"],"pm_unit": ["day", "week", "month"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment", "edited"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "on_hold", "done", "closed", "cancelled"]
           }
         }
 } as const

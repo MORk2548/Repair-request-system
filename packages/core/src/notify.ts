@@ -7,11 +7,14 @@ export type Staff = { adminIds: string[]; technicianIds: string[]; branchOf?: Re
 export type TicketPeople = { reporterId: string; assigneeId: string | null; branchId?: number | null };
 export type NotifyMessage = { title: string; body: string };
 
-// what an event tells people about: a move to a status, or a new comment
-export type NotifyKind = TicketStatus | 'comment';
+// what an event tells people about: a move to a status, a ticket back in the queue, or a new comment
+export type NotifyKind = TicketStatus | 'released' | 'comment';
 
-export const notifyKind = (action: TicketEventAction, toStatus: TicketStatus | null): NotifyKind | null =>
-  action === 'comment' ? 'comment' : toStatus;
+export const notifyKind = (action: TicketEventAction, toStatus: TicketStatus | null): NotifyKind | null => {
+  if (action === 'comment') return 'comment';
+  // a status move to new can only be a technician or admin returning the ticket; a created event is a new ticket
+  return action === 'status' && toStatus === 'new' ? 'released' : toStatus;
+};
 
 // the assignee is on in_progress so a reporter's reopen (done -> in_progress) reaches the technician
 const inBranch = (t: TicketPeople, s: Staff) => (id: string) => {
@@ -24,9 +27,11 @@ const RECIPIENTS: Readonly<Record<NotifyKind, (t: TicketPeople, s: Staff) => (st
   new: (t, s) => [...[...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)), t.reporterId],
   assigned: (t) => [t.assigneeId, t.reporterId],
   in_progress: (t) => [t.reporterId, t.assigneeId],
+  on_hold: (t, s) => [t.reporterId, ...s.adminIds],
   done: (t, s) => [t.reporterId, ...s.adminIds],
   closed: (t, s) => [t.assigneeId, ...s.adminIds],
   cancelled: (t, s) => [t.assigneeId, ...s.adminIds],
+  released: (t, s) => [...[...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)), t.reporterId],
   // until a technician holds the ticket, admins answer the reporter
   comment: (t, s) => [t.reporterId, ...(t.assigneeId ? [t.assigneeId] : s.adminIds)],
 };
@@ -42,15 +47,18 @@ const MESSAGES: Readonly<Record<NotifyKind, NotifyMessage>> = {
   new: { title: 'ใบแจ้งซ่อมใหม่', body: 'มีใบแจ้งซ่อมใหม่รอรับงาน' },
   assigned: { title: 'มอบหมายงาน', body: 'ใบแจ้งซ่อมได้รับการมอบหมายช่างแล้ว' },
   in_progress: { title: 'เริ่มดำเนินการ', body: 'ใบแจ้งซ่อมอยู่ระหว่างดำเนินการแก้ไข' },
+  on_hold: { title: 'รออะไหล่', body: 'ช่างพักงานไว้ระหว่างรออะไหล่หรือสิ่งที่ต้องใช้' },
   done: { title: 'แก้ไขเสร็จ', body: 'ช่างแก้ไขเสร็จแล้ว กรุณาตรวจสอบและปิดงาน' },
   closed: { title: 'ปิดงาน', body: 'ใบแจ้งซ่อมนี้ปิดงานแล้ว' },
   cancelled: { title: 'ยกเลิกใบแจ้ง', body: 'ใบแจ้งซ่อมนี้ถูกยกเลิกแล้ว' },
   comment: { title: 'ความเห็นใหม่', body: 'มีความเห็นใหม่ในใบแจ้งซ่อม' },
+  released: { title: 'งานกลับเข้าคิว', body: 'ช่างคืนงาน ใบแจ้งซ่อมนี้รอช่างรับงานใหม่' },
 };
 
 // what a reporter reads instead, where it differs from the staff message
 const REPORTER_MESSAGES: Readonly<Partial<Record<NotifyKind, NotifyMessage>>> = {
   new: { title: 'เปิดงานแจ้งซ่อมให้คุณแล้ว', body: 'เจ้าหน้าที่เปิดใบแจ้งซ่อมแทนคุณแล้ว ติดตามสถานะได้ในระบบ' },
+  released: { title: 'งานกลับเข้าคิว', body: 'ช่างคืนงาน ใบแจ้งซ่อมของคุณกลับเข้าคิวรอช่างรับงานใหม่' },
 };
 
 export type Audience = 'staff' | 'reporter';

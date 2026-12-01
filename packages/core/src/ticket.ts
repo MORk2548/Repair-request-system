@@ -43,6 +43,9 @@ export type EditTicketInput = z.output<typeof editTicketSchema>;
 
 export const resolutionSchema = requiredText('วิธีแก้ไข', 1, 1000);
 
+// the reason a transition in REASON_PROMPTS (actions.ts) is given with, named by its own field label
+export const reasonSchema = (label: string) => requiredText(label, 1, 1000);
+
 export const commentSchema = requiredText('ความคิดเห็น', 1, 1000);
 
 const COST_FORMAT = 'ค่าใช้จ่ายต้องเป็นตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง';

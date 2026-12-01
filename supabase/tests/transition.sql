@@ -252,7 +252,7 @@ select ok(
 select ok(
   not has_table_privilege('anon', 'public.status_transitions', 'select'),
   'anon cannot read status_transitions');
-select is((select count(*)::int from public.status_transitions), 13, 'status_transitions holds 13 rows');
+select is((select count(*)::int from public.status_transitions), 21, 'status_transitions holds 21 rows');
 
 select * from finish();
 rollback;

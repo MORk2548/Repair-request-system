@@ -62,6 +62,8 @@ export function statusColor(c: Palette, status: TicketStatus): string {
       return c.status.assigned;
     case 'in_progress':
       return c.status.inProgress;
+    case 'on_hold':
+      return c.error;
     case 'done':
       return c.status.done;
     default:

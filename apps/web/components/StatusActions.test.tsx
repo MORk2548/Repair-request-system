@@ -221,3 +221,23 @@ test('"ขอแก้ไขใหม่" asks for the symptom that is still the
   await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
   expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 'ticket-1', expectedVersion: 4, to: 'in_progress', reason: 'ยังไม่เย็น' });
 });
+
+test('the technician pauses a repair with what it waits for, and returns an assigned ticket with a reason', async () => {
+  vi.mocked(transitionTicket).mockResolvedValue(ticket('on_hold', 'tech-1'));
+  const user = setup(ticket('in_progress', 'tech-1'), 'technician');
+  await user.click(screen.getByRole('button', { name: 'พักงาน (รออะไหล่)' }));
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(screen.getByText('กรุณากรอกสิ่งที่รอ เช่น อะไหล่')).toBeTruthy();
+  await user.type(screen.getByLabelText('สิ่งที่รอ เช่น อะไหล่'), 'คอมเพรสเซอร์');
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 'ticket-1', expectedVersion: 4, to: 'on_hold', reason: 'คอมเพรสเซอร์' });
+});
+
+test('"คืนงานเข้าคิว" asks why and sends the ticket back to new', async () => {
+  vi.mocked(transitionTicket).mockResolvedValue(ticket('new'));
+  const user = setup(ticket('assigned', 'tech-1'), 'technician');
+  await user.click(screen.getByRole('button', { name: 'คืนงานเข้าคิว' }));
+  await user.type(screen.getByLabelText('เหตุผลที่คืนงาน'), 'ต้องใช้ช่างไฟฟ้า');
+  await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 'ticket-1', expectedVersion: 4, to: 'new', reason: 'ต้องใช้ช่างไฟฟ้า' });
+});

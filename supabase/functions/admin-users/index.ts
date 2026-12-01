@@ -76,7 +76,7 @@ const deps: Deps = {
   },
   async openWork(userId) {
     const tickets = must(
-      await admin.from('tickets').select('ticket_no').eq('assignee_id', userId).in('status', ['assigned', 'in_progress']).order('ticket_no'),
+      await admin.from('tickets').select('ticket_no').eq('assignee_id', userId).in('status', ['assigned', 'in_progress', 'on_hold']).order('ticket_no'),
     );
     const { count, error } = await admin.from('maintenance_plans').select('id', { count: 'exact', head: true }).eq('assignee_id', userId).eq('is_active', true);
     if (error) throw error;

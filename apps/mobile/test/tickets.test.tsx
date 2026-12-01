@@ -80,7 +80,7 @@ test('technician sees open work in "งานของฉัน" by default and 
   await render(<TicketsScreen />);
   await screen.findByText('RQ-2611-0001');
   expect(screen.getByRole('radio', { name: 'งานของฉัน' }).props.accessibilityState.checked).toBe(true);
-  expect(calls()).toEqual([{ assigneeId: 'me', statuses: ['new', 'assigned', 'in_progress'] }]);
+  expect(calls()).toEqual([{ assigneeId: 'me', statuses: ['new', 'assigned', 'in_progress', 'on_hold'] }]);
 
   await fireEvent.press(screen.getByRole('radio', { name: 'คิวใบใหม่' }));
   await waitFor(() => expect(calls().at(-1)).toEqual({ status: 'new' }));

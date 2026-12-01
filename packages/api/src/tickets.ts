@@ -4,7 +4,7 @@ import {
   editTicketSchema,
   onBehalfSchema,
   overdueCutoff,
-  reopenReasonSchema,
+  reasonSchema,
   resolutionSchema,
   type CreateTicketInput,
   type EditTicketInput,
@@ -198,7 +198,7 @@ export async function transitionTicket(
     assigneeId?: string;
     resolution?: string;
     cost?: number | null;
-    // why a done ticket goes back to in_progress; the RPC takes it in p_resolution
+    // the reason a move in REASON_PROMPTS needs (a reopen, a pause, a return to the queue); the RPC takes it in p_resolution
     reason?: string;
   },
 ): Promise<Ticket> {
@@ -209,7 +209,7 @@ export async function transitionTicket(
     ...(a.assigneeId !== undefined && { p_assignee: a.assigneeId }),
     ...(a.resolution !== undefined && { p_resolution: resolutionSchema.parse(a.resolution) }),
     ...(a.cost != null && { p_cost: a.cost }),
-    ...(a.reason !== undefined && { p_resolution: reopenReasonSchema.parse(a.reason) }),
+    ...(a.reason !== undefined && { p_resolution: reasonSchema('เหตุผล').parse(a.reason) }),
   });
   if (error) throwDbError(error);
   return toTicket(data);

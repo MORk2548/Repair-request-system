@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { CONFIRM_DAYS, autoCloseNote, confirmDeadline, reopenReasonSchema, ticketActions } from '../src/index';
+import { CONFIRM_DAYS, autoCloseNote, confirmDeadline, reasonSchema, ticketActions } from '../src/index';
 
 test('a reporter has 7 days from the finish to confirm', () => {
   expect(CONFIRM_DAYS).toBe(7);
@@ -18,6 +18,7 @@ test('sending a done ticket back needs the symptom that is still there', () => {
     to: 'in_progress',
     label: 'ขอแก้ไขใหม่',
     needs: 'reason',
+    reasonLabel: 'อาการที่ยังพบ',
   });
-  expect(reopenReasonSchema.safeParse('  ').error?.issues[0]?.message).toBe('กรุณากรอกอาการที่ยังพบ');
+  expect(reasonSchema('อาการที่ยังพบ').safeParse('  ').error?.issues[0]?.message).toBe('กรุณากรอกอาการที่ยังพบ');
 });
