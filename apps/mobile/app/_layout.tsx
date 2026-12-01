@@ -80,6 +80,7 @@ function Root() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="tickets/new" options={{ title: 'แจ้งซ่อม', headerBackTitle: 'กลับ' }} />
           <Stack.Screen name="tickets/[id]" options={{ title: '', headerBackTitle: 'กลับ' }} />
+          <Stack.Screen name="pm/[plan]" options={{ title: 'บันทึกผลตรวจ PM', headerBackTitle: 'กลับ' }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)/login" options={{ headerShown: false }} />

@@ -42,6 +42,7 @@ function useUnreadCount(): number {
 export default function TabsLayout() {
   const { colors } = useUi();
   const unread = useUnreadCount();
+  const { profile } = useProfile();
   return (
     <Tabs
       screenOptions={{
@@ -56,6 +57,11 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="tickets" options={{ title: 'ใบแจ้งซ่อม', tabBarLabel: 'ใบแจ้งซ่อม', tabBarIcon: () => null }} />
+      {/* only technicians and admins have PM plans; href null hides the tab, also while the profile loads */}
+      <Tabs.Screen
+        name="pm"
+        options={{ title: 'งาน PM', tabBarLabel: 'งาน PM', tabBarIcon: () => null, ...(profile?.role !== 'technician' && profile?.role !== 'admin' && { href: null }) }}
+      />
       <Tabs.Screen
         name="notifications"
         options={{
