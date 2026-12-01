@@ -556,10 +556,10 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                           "display_name"?: string | null,"id"?: string | null,"phone"?: string | null
+                           "display_name"?: string | null,"id"?: string | null,"phone"?: never
                          }
                         Update: {
-                           "display_name"?: string | null,"id"?: string | null,"phone"?: string | null
+                           "display_name"?: string | null,"id"?: string | null,"phone"?: never
                          }
                         Relationships: [
                     

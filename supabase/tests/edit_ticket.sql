@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -20,6 +20,7 @@ insert into public.profiles (id, display_name, role) values
   ('00000000-0000-0000-0000-00000000000c', 'Tech 1', 'technician'),
   ('00000000-0000-0000-0000-00000000000e', 'Admin', 'admin');
 insert into public.categories (name) values ('edit-cat-1'), ('edit-cat-2');
+insert into public.categories (name, is_active) values ('edit-cat-closed', false);
 
 insert into public.tickets (id, client_request_id, title, description, category_id, location, status, reporter_id, assignee_id)
 select v.id, gen_random_uuid(), 'Old title', 'Old description', (select id from public.categories where name = 'edit-cat-1'),
@@ -66,6 +67,7 @@ select is((pg_temp.edit('30000000-0000-0000-0000-000000000002', 1, 'Admin title'
   (select id from public.categories where name = 'edit-cat-2'), 'an admin edits a ticket in progress');
 select is((select status::text from public.tickets where id = '30000000-0000-0000-0000-000000000002'), 'in_progress', 'and its status stays');
 select throws_ok($$ select pg_temp.edit('30000000-0000-0000-0000-000000000003', 1, 'Too late', 'edit-cat-1') $$, 'P0001', 'forbidden_edit', 'a closed ticket cannot be edited');
+select throws_ok($$ select pg_temp.edit('30000000-0000-0000-0000-000000000002', 2, 'Admin title', 'edit-cat-closed') $$, 'P0001', 'invalid_category', 'a ticket cannot move into a closed category');
 select throws_ok($$ select pg_temp.edit('30000000-0000-0000-0000-000000000002', 2, 'x', 'edit-cat-1') $$, '23514', null, 'a title shorter than 3 characters is refused');
 
 reset role;

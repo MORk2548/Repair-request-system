@@ -87,7 +87,7 @@ export type TicketEventAction = (typeof TICKET_EVENT_ACTIONS)[number];
 
 // /tickets?q=&from=&to=&category=&branch= query strings; a blank value means no filter
 const blank = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
-const filterId = z.preprocess(blank, z.coerce.number({ error: 'ตัวกรองไม่ถูกต้อง' }).int({ error: 'ตัวกรองไม่ถูกต้อง' }).positive({ error: 'ตัวกรองไม่ถูกต้อง' }).optional());
+const filterId = z.preprocess(blank, z.coerce.number({ error: 'ตัวกรองไม่ถูกต้อง' }).int({ error: 'ตัวกรองไม่ถูกต้อง' }).positive({ error: 'ตัวกรองไม่ถูกต้อง' }).max(2_147_483_647, { error: 'ตัวกรองไม่ถูกต้อง' }).optional());
 
 export const ticketSearchSchema = z
   .object({

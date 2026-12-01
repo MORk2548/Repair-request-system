@@ -86,4 +86,5 @@ test('ticketSearchSchema refuses a bad date, a reversed range and a long query i
   expect(message({ from: '2026-12-31', to: '2026-01-01' })).toBe('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด');
   expect(message({ q: 'ก'.repeat(101) })).toBe('คำค้นยาวได้ไม่เกิน 100 ตัวอักษร');
   expect(message({ categoryId: 'abc' })).toBe('ตัวกรองไม่ถูกต้อง');
+  expect(message({ branchId: '99999999999' })).toBe('ตัวกรองไม่ถูกต้อง');
 });

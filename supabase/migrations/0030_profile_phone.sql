@@ -9,9 +9,14 @@ alter table public.profiles
 
 grant update (display_name, phone) on public.profiles to authenticated;
 
--- the people on a ticket, now with the phone, so whoever works the ticket can call the others
+-- the people on a ticket, now with a phone for its reporter and technician only, so whoever works the ticket
+-- can call them; admins and others who only commented or acted keep theirs to themselves
 create or replace view public.ticket_people as
-  select p.id, p.display_name, p.phone
+  select p.id, p.display_name,
+    case when p.id in (
+      select t.reporter_id from public.tickets t where public.can_see_ticket(t.id)
+      union select t.assignee_id from public.tickets t where public.can_see_ticket(t.id)
+    ) then p.phone end as phone
   from public.profiles p
   where p.id in (
     select t.reporter_id from public.tickets t where public.can_see_ticket(t.id)

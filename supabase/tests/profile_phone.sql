@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -11,10 +11,12 @@ end $$;
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'rep-a@test.local'),
-  ('00000000-0000-0000-0000-00000000000c', 'tech-1@test.local');
-insert into public.profiles (id, display_name, role) values
-  ('00000000-0000-0000-0000-00000000000a', 'Reporter A', 'reporter'),
-  ('00000000-0000-0000-0000-00000000000c', 'Tech 1', 'technician');
+  ('00000000-0000-0000-0000-00000000000c', 'tech-1@test.local'),
+  ('00000000-0000-0000-0000-00000000000e', 'admin@test.local');
+insert into public.profiles (id, display_name, role, phone) values
+  ('00000000-0000-0000-0000-00000000000a', 'Reporter A', 'reporter', null),
+  ('00000000-0000-0000-0000-00000000000c', 'Tech 1', 'technician', null),
+  ('00000000-0000-0000-0000-00000000000e', 'Admin', 'admin', '02-111-2222');
 insert into public.categories (name) values ('phone-cat');
 insert into public.tickets (id, client_request_id, title, description, category_id, location, reporter_id, assignee_id, status)
 values ('40000000-0000-0000-0000-000000000001', gen_random_uuid(), 'Phone ticket', 'd', (select id from public.categories where name = 'phone-cat'),
@@ -38,8 +40,12 @@ update public.profiles set display_name = 'Hijacked' where id = '00000000-0000-0
 reset role;
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-00000000000c'), 'Tech 1', 'another user''s row is untouched');
 
+insert into public.ticket_comments (ticket_id, author_id, body)
+values ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000e', 'admin note');
+
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
 select is((select phone from public.ticket_people where id = '00000000-0000-0000-0000-00000000000a'), '081-234 5678', 'the technician on the ticket reads the reporter''s phone');
+select is((select phone from public.ticket_people where id = '00000000-0000-0000-0000-00000000000e'), null, 'but not the phone of an admin who only commented');
 reset role;
 select ok(not has_column_privilege('anon', 'public.profiles', 'phone', 'select'), 'anon cannot read phones');
 

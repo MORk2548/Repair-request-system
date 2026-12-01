@@ -31,6 +31,11 @@ begin
   if v_ticket.version <> p_expected_version then
     raise exception using errcode = 'P0001', message = 'version_conflict';
   end if;
+  -- pickers offer only open categories; a ticket already in a closed one may keep it
+  if p_category_id is distinct from v_ticket.category_id
+    and not exists (select 1 from public.categories where id = p_category_id and is_active) then
+    raise exception using errcode = 'P0001', message = 'invalid_category';
+  end if;
 
   p_title := pg_catalog.btrim(p_title);
   p_description := pg_catalog.btrim(p_description);
