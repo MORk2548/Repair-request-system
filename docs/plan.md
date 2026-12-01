@@ -1079,10 +1079,10 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 
 ช่างติดต่อผู้แจ้งไม่ได้ และผู้ใช้แก้ชื่อตัวเองไม่ได้
 - `0030_profile_phone.sql`: `profiles.phone` (ตัวเลข ขีด ช่องว่าง วงเล็บ หรือ +, 9–20 ตัว) และ grant update (`display_name`, `phone`) ให้เจ้าของแถว (RLS `profiles_update` เดิม); `ticket_people` คืน `phone` ด้วย
-- core `myProfileSchema`; api `updateMyProfile`, `Profile.phone`; เว็บ `/account` ฟอร์มแก้ชื่อและเบอร์; หน้าใบงาน (เว็บและแอป) แสดงเบอร์ของผู้แจ้งและช่างเป็นลิงก์ `tel:`
+- core `myProfileSchema`; api `updateMyProfile`, `Account.phone`, `TicketDetail.phones`; เว็บ `/account` ฟอร์มแก้ชื่อและเบอร์; หน้าใบงาน (เว็บและแอป) แสดงเบอร์ของผู้แจ้งและช่างเป็นลิงก์ `tel:`
 
-- [ ] **Step 1: เทสต์** pgTAP (แก้ role ตัวเองไม่ได้, แก้แถวคนอื่นไม่ได้), api, core, web `ProfileForm.test.tsx`
-- [ ] **Step 2: ทำให้ผ่าน รัน Commit**
+- [x] **Step 1: เทสต์** pgTAP (แก้ role ตัวเองไม่ได้, แก้แถวคนอื่นไม่ได้), api, core, web `ProfileForm.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
 ---
 

@@ -23,6 +23,8 @@ export type TicketDetail = Ticket & {
   equipment: { assetTag: string; name: string } | null;
   // display name by profile id, for the reporter, assignee, comment authors and event actors
   people: Record<string, string>;
+  // phone by profile id, only for those people who entered one
+  phones: Record<string, string>;
   photos: Photo[];
   comments: Comment[];
   events: TicketEvent[];
@@ -95,7 +97,7 @@ export type Equipment = {
 export type Technician = { id: string; displayName: string };
 export type Profile = { id: string; displayName: string; role: Role; branchId: number | null };
 
-export type Account = Profile & { departmentName: string | null; branchName: string | null; createdAt: string };
+export type Account = Profile & { phone: string | null; departmentName: string | null; branchName: string | null; createdAt: string };
 
 export const toCategory = (r: Tables<'categories'>): Category => ({
   id: r.id,
@@ -133,12 +135,13 @@ export const toEquipment = (r: Tables<'equipment'>): Equipment => ({
 });
 
 export const toAccount = (
-  r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'role' | 'branch_id' | 'created_at'> & {
+  r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'phone' | 'role' | 'branch_id' | 'created_at'> & {
     departments: Pick<Tables<'departments'>, 'name'> | null;
     branches: Pick<Tables<'branches'>, 'name'> | null;
   },
 ): Account => ({
   ...toProfile(r),
+  phone: r.phone,
   departmentName: r.departments?.name ?? null,
   branchName: r.branches?.name ?? null,
   createdAt: r.created_at,

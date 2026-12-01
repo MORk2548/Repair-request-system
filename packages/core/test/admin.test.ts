@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { branchSchema, categorySchema, createUserSchema, equipmentSchema, technicianEquipmentSchema, updateUserSchema } from '../src/index';
+import { branchSchema, categorySchema, createUserSchema, equipmentSchema, myProfileSchema, technicianEquipmentSchema, updateUserSchema } from '../src/index';
 
 const firstMessage = (r: { success: boolean; error?: { issues: { message: string }[] } }) => r.error?.issues[0]?.message;
 
@@ -65,4 +65,22 @@ test('technicianEquipmentSchema takes only where it is and who holds it', () => 
     departmentId: 2,
     note: 'ย้าย',
   });
+});
+
+test('myProfileSchema trims the name, keeps a phone in its written form and turns a blank phone into null', () => {
+  expect(myProfileSchema.parse({ displayName: '  สมชาย ใจดี ', phone: ' 081-234 5678 ' })).toEqual({ displayName: 'สมชาย ใจดี', phone: '081-234 5678' });
+  expect(myProfileSchema.parse({ displayName: 'สมชาย', phone: '  ' })).toEqual({ displayName: 'สมชาย', phone: null });
+  expect(myProfileSchema.parse({ displayName: 'สมชาย', phone: '+66 (2) 123-4567' }).phone).toBe('+66 (2) 123-4567');
+});
+
+test('myProfileSchema refuses a blank name and a phone with letters or the wrong length, in Thai', () => {
+  const message = (input: { displayName: string; phone: string }) => {
+    const r = myProfileSchema.safeParse(input);
+    return r.success ? null : r.error.issues[0]?.message;
+  };
+  const rule = 'เบอร์โทรใช้ได้เฉพาะตัวเลข เว้นวรรค ขีด วงเล็บ หรือ + ยาว 9–20 ตัว';
+  expect(message({ displayName: ' ', phone: '' })).toBe('กรุณากรอกชื่อ');
+  expect(message({ displayName: 'ก', phone: 'โทร 0812345678' })).toBe(rule);
+  expect(message({ displayName: 'ก', phone: '1234' })).toBe(rule);
+  expect(message({ displayName: 'ก', phone: '0'.repeat(21) })).toBe(rule);
 });

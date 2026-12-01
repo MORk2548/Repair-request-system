@@ -1,6 +1,7 @@
 import { addComment, getTicket, listTechnicians, reassignTicket, transitionTicket, type TicketDetail } from '@repair/api';
 import type { Role } from '@repair/core';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import TicketScreen from '../app/tickets/[id]';
 import { useProfile } from '../lib/useProfile';
 
@@ -43,6 +44,7 @@ const detail = (over: Partial<TicketDetail> = {}): TicketDetail => ({
   branchName: null,
   equipment: { assetTag: 'AC-01', name: 'แอร์ ห้อง 101' },
   people: { rep: 'ณัฐวุฒิ', 'tech-1': 'กิตติพงษ์', 'tech-2': 'อรทัย', admin: 'ผู้ดูแล' },
+  phones: {},
   photos: [{ id: 1, url: 'https://example.test/p1.jpg', kind: 'before' }],
   comments: [{ id: 1, ticketId: 't-1', authorId: 'rep', body: 'รีบหน่อยครับ', createdAt: '2026-11-12T03:30:00Z' }],
   events: [
@@ -220,4 +222,11 @@ test('"ขอแก้ไขใหม่" needs the symptom that is still there'
   await user.type(screen.getByLabelText('อาการที่ยังพบ'), 'ยังไม่เย็น');
   await user.press(screen.getByRole('button', { name: 'ยืนยัน' }));
   expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 't-1', expectedVersion: 3, to: 'in_progress', reason: 'ยังไม่เย็น' });
+});
+
+test("the reporter's phone is shown and a tap opens the dialer", async () => {
+  const dial = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const user = await open(detail({ phones: { rep: '081-234 5678' } }), { id: 'tech-1', role: 'technician' });
+  await user.press(screen.getByRole('link', { name: 'โทร 081-234 5678' }));
+  expect(dial).toHaveBeenCalledWith('tel:0812345678');
 });

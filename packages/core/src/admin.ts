@@ -126,3 +126,15 @@ export const technicianEquipmentSchema = z.object({
 export type TechnicianEquipmentInput = z.input<typeof technicianEquipmentSchema>;
 export type EquipmentInput = z.input<typeof equipmentSchema>;
 
+
+// what a user changes about themself on /account; profiles_phone_check in 0030_profile_phone.sql holds the same phone rule
+const PHONE_RULE = 'เบอร์โทรใช้ได้เฉพาะตัวเลข เว้นวรรค ขีด วงเล็บ หรือ + ยาว 9–20 ตัว';
+export const myProfileSchema = z.object({
+  displayName,
+  phone: z
+    .string()
+    .trim()
+    .transform((s) => s || null)
+    .refine((s) => s === null || /^[0-9+() -]{9,20}$/.test(s), PHONE_RULE),
+});
+export type MyProfileInput = z.input<typeof myProfileSchema>;

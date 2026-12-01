@@ -165,6 +165,7 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
     branchName: branch?.name ?? null,
     equipment: equipment && { assetTag: equipment.asset_tag, name: equipment.name },
     people: Object.fromEntries(people.data.map((p) => [p.id!, p.display_name!])),
+    phones: Object.fromEntries(people.data.flatMap((p) => (p.phone ? [[p.id!, p.phone]] : []))),
     photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]!, kind: a.kind as PhotoKind })),
     comments: comments.map(toComment),
     // a comment event only exists to notify; the comment itself is in comments

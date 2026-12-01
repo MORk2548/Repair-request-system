@@ -2,6 +2,7 @@ import { getAccount } from '@repair/api';
 import { ROLE_LABELS, formatThaiDateTime } from '@repair/core';
 import Link from 'next/link';
 import { ChangePasswordForm } from '../../../components/ChangePasswordForm';
+import { ProfileForm } from '../../../components/ProfileForm';
 import { getSession } from '../../../lib/session';
 
 export default async function AccountPage() {
@@ -20,11 +21,10 @@ export default async function AccountPage() {
       <header className="page-head">
         <div className="eyebrow">บัญชีของฉัน</div>
         <h1>{account?.displayName ?? user.email}</h1>
-        <p>ข้อมูลบัญชีของคุณ หากต้องการแก้ไขชื่อ บทบาท แผนก หรือสาขา กรุณาติดต่อผู้ดูแลระบบ</p>
+        <p>ข้อมูลบัญชีของคุณ แก้ชื่อและเบอร์โทรได้เอง หากต้องการแก้บทบาท แผนก หรือสาขา กรุณาติดต่อผู้ดูแลระบบ</p>
       </header>
       <section className="panel">
         <dl className="detail-grid">
-          {item('ชื่อที่แสดง', account?.displayName ?? '-')}
           {item('อีเมล', user.email ?? '-')}
           {item('บทบาท', ROLE_LABELS[role])}
           {item('แผนก', account?.departmentName ?? '-')}
@@ -36,6 +36,7 @@ export default async function AccountPage() {
           <Link href="/settings">ตั้งค่าการแสดงผล</Link>
         </p>
       </section>
+      {account && <ProfileForm key={`${account.displayName}|${account.phone}`} userId={user.id} displayName={account.displayName} phone={account.phone} />}
       {user.email && <ChangePasswordForm email={user.email} />}
     </>
   );

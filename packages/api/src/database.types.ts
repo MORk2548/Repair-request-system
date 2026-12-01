@@ -267,14 +267,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "branch_id": number | null,"created_at": string,"department_id": number | null,"display_name": string,"expo_push_token": string | null,"id": string,"is_active": boolean,"role": Database["public"]['Enums']["app_role"]
+                    "branch_id": number | null,"created_at": string,"department_id": number | null,"display_name": string,"expo_push_token": string | null,"id": string,"is_active": boolean,"phone": string | null,"role": Database["public"]['Enums']["app_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name": string,"expo_push_token"?: string | null,"id": string,"is_active"?: boolean,"role": Database["public"]['Enums']["app_role"]
+                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name": string,"expo_push_token"?: string | null,"id": string,"is_active"?: boolean,"phone"?: string | null,"role": Database["public"]['Enums']["app_role"]
                   }
                   Update: {
-                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name"?: string,"expo_push_token"?: string | null,"id"?: string,"is_active"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
+                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name"?: string,"expo_push_token"?: string | null,"id"?: string,"is_active"?: boolean,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"]
                   }
                   Relationships: [
                     {
@@ -552,14 +552,14 @@ isOneToOne: false
                   ]
                 },"ticket_people": {
                   Row: {
-                    "display_name": string,"id": string
+                    "display_name": string,"id": string,"phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "display_name"?: string | null,"id"?: string | null
+                           "display_name"?: string | null,"id"?: string | null,"phone"?: string | null
                          }
                         Update: {
-                           "display_name"?: string | null,"id"?: string | null
+                           "display_name"?: string | null,"id"?: string | null,"phone"?: string | null
                          }
                         Relationships: [
                     

@@ -2,7 +2,7 @@ import { getTicket, listTechnicians, type Technician, type TicketDetail } from '
 import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, confirmDeadline, editedNote, eventLabel, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommentList } from '../../components/CommentList';
 import { StatusActions } from '../../components/StatusActions';
@@ -86,6 +86,23 @@ export default function TicketScreen() {
   }
 
   const name = (personId: string | null) => (personId ? (ticket.people[personId] ?? 'ไม่ทราบชื่อ') : '-');
+  const contact = (personId: string | null) => {
+    const phone = personId ? ticket.phones[personId] : undefined;
+    if (!phone) return name(personId);
+    return (
+      <>
+        {name(personId)} ·{' '}
+        <Text
+          accessibilityRole="link"
+          accessibilityLabel={`โทร ${phone}`}
+          style={{ color: colors.primary, textDecorationLine: 'underline' }}
+          onPress={() => void Linking.openURL(`tel:${phone.replace(/[^0-9+]/g, '')}`)}
+        >
+          {phone}
+        </Text>
+      </>
+    );
+  };
   const overdue = overdueLabel(ticket, new Date());
 
   return (
@@ -120,8 +137,8 @@ export default function TicketScreen() {
             {ticket.branchName && <Detail label="สาขา">{ticket.branchName}</Detail>}
             {ticket.equipment ? <Detail label="อุปกรณ์">{`${ticket.equipment.assetTag} ${ticket.equipment.name}`}</Detail> : null}
             <Detail label="สถานที่">{ticket.location}</Detail>
-            <Detail label="ผู้แจ้ง">{name(ticket.reporterId)}</Detail>
-            <Detail label="ช่างผู้รับผิดชอบ">{name(ticket.assigneeId)}</Detail>
+            <Detail label="ผู้แจ้ง">{contact(ticket.reporterId)}</Detail>
+            <Detail label="ช่างผู้รับผิดชอบ">{contact(ticket.assigneeId)}</Detail>
             <Detail label="วันที่แจ้ง">{formatThaiDateTime(ticket.createdAt)}</Detail>
             <Detail label="อัปเดตล่าสุด">{formatThaiDateTime(ticket.updatedAt)}</Detail>
             {ticket.resolvedAt ? <Detail label="วันที่แก้ไขเสร็จ">{formatThaiDateTime(ticket.resolvedAt)}</Detail> : null}

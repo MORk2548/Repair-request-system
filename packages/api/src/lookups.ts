@@ -1,4 +1,4 @@
-import { TICKET_STATUSES } from '@repair/core';
+import { TICKET_STATUSES, myProfileSchema, type MyProfileInput } from '@repair/core';
 import { z } from 'zod';
 import type { Db } from './client';
 import { throwDbError } from './errors';
@@ -128,7 +128,7 @@ export async function getProfile(db: Db, id: string): Promise<Profile | null> {
 export async function getAccount(db: Db, id: string): Promise<Account | null> {
   const { data, error } = await db
     .from('profiles')
-    .select('id, display_name, role, branch_id, created_at, departments(name), branches(name)')
+    .select('id, display_name, phone, role, branch_id, created_at, departments(name), branches(name)')
     .eq('id', id)
     .maybeSingle();
   if (error) throwDbError(error);
@@ -136,6 +136,12 @@ export async function getAccount(db: Db, id: string): Promise<Account | null> {
 }
 
 // RLS lets a user update only their own row, so another user's id changes nothing
+export async function updateMyProfile(db: Db, userId: string, raw: MyProfileInput): Promise<void> {
+  const input = myProfileSchema.parse(raw);
+  const { error } = await db.from('profiles').update({ display_name: input.displayName, phone: input.phone }).eq('id', userId);
+  if (error) throwDbError(error);
+}
+
 // a token belongs to one phone; claiming it takes it away from whoever signed in there before
 export async function savePushToken(db: Db, userId: string, token: string | null): Promise<void> {
   const { error } = token

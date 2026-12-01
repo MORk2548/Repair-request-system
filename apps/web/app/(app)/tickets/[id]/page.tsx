@@ -21,8 +21,18 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
     markNotificationsRead(db, { ticketId: id }).catch(() => {}),
   ]);
   if (!ticket) notFound();
-  const { people } = ticket;
+  const { people, phones } = ticket;
   const name = (personId: string | null) => (personId ? (people[personId] ?? 'ไม่ทราบชื่อ') : '-');
+  const contact = (personId: string | null) => {
+    const phone = personId ? phones[personId] : undefined;
+    return phone ? (
+      <>
+        {name(personId)} · <a href={`tel:${phone.replace(/[^0-9+]/g, '')}`}>{phone}</a>
+      </>
+    ) : (
+      name(personId)
+    );
+  };
   const item = (label: string, value: ReactNode) => (
     <div>
       <dt>{label}</dt>
@@ -52,8 +62,8 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           {ticket.branchName && item('สาขา', ticket.branchName)}
           {ticket.equipment && item('อุปกรณ์', `${ticket.equipment.assetTag} ${ticket.equipment.name}`)}
           {item('สถานที่', ticket.location)}
-          {item('ผู้แจ้ง', name(ticket.reporterId))}
-          {item('ช่างผู้รับผิดชอบ', name(ticket.assigneeId))}
+          {item('ผู้แจ้ง', contact(ticket.reporterId))}
+          {item('ช่างผู้รับผิดชอบ', contact(ticket.assigneeId))}
           {item('วันที่แจ้ง', formatThaiDateTime(ticket.createdAt))}
           {item('อัปเดตล่าสุด', formatThaiDateTime(ticket.updatedAt))}
           {ticket.resolvedAt && item('วันที่แก้ไขเสร็จ', formatThaiDateTime(ticket.resolvedAt))}
