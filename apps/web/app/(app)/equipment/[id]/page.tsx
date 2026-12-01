@@ -30,7 +30,7 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
   return (
     <div className="stack">
       <p>
-        <Link href="/equipment">กลับไปที่ทะเบียนทรัพย์สิน</Link>
+        <Link className="button button-secondary" href="/equipment">กลับไปที่ทะเบียนทรัพย์สิน</Link>
       </p>
       <article className="panel">
         <div className="detail-head">

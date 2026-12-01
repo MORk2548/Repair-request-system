@@ -21,7 +21,7 @@ export default async function InspectPage({ searchParams }: { searchParams: Prom
   return (
     <div className="stack">
       <p>
-        <Link href="/maintenance">กลับไปที่แผนบำรุงรักษา</Link>
+        <Link className="button button-secondary" href="/maintenance">กลับไปที่แผนบำรุงรักษา</Link>
       </p>
       <header className="page-head">
         <div className="eyebrow">ตรวจเช็ค PM</div>

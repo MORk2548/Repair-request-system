@@ -33,7 +33,7 @@ export default async function AccountPage() {
           {item('เข้าสู่ระบบล่าสุด', lastSignIn ? formatThaiDateTime(lastSignIn) : '-')}
         </dl>
         <p>
-          <Link href="/settings">ตั้งค่าการแสดงผล</Link>
+          <Link className="button button-secondary" href="/settings">ตั้งค่าการแสดงผล</Link>
         </p>
       </section>
       {account && <ProfileForm key={`${account.displayName}|${account.phone}`} userId={user.id} displayName={account.displayName} phone={account.phone} />}
