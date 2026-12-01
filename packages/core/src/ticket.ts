@@ -77,4 +77,5 @@ export type Ticket = {
   updatedAt: string;
 };
 
-export type TicketEventAction = 'created' | 'status' | 'assigned' | 'reassigned' | 'comment';
+export const TICKET_EVENT_ACTIONS = ['created', 'status', 'assigned', 'reassigned', 'comment'] as const;
+export type TicketEventAction = (typeof TICKET_EVENT_ACTIONS)[number];

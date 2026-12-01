@@ -33,7 +33,7 @@ export function NotificationList({ items }: { items: Notification[] }) {
       <ActionError error={all.error} />
       <ul className="notification-list">
         {items.map((n) => {
-          const m = messageFor(n.toStatus, n.ticketNo);
+          const m = messageFor(n.kind, n.ticketNo);
           return (
             <li key={n.id}>
               <button type="button" className={n.readAt ? 'notification' : 'notification notification-unread'} onClick={() => open(n)}>

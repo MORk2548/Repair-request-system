@@ -71,3 +71,10 @@ test('the PM reminder lists each round, oldest first, escapes HTML and links to 
   expect(mail.html).toContain('AST-00002 &lt;server&gt;');
   expect(mail.html).not.toContain('<server>');
 });
+
+test('a comment email says there is a new comment and has no status line', () => {
+  const m = buildEmail('comment', { id: 't-1', ticketNo: 'RQ-2611-0001', title: 'แอร์' }, 'https://x');
+  expect(m.subject).toBe('[แจ้งซ่อม] ความเห็นใหม่ RQ-2611-0001');
+  expect(m.text).not.toContain('สถานะ:');
+  expect(m.html).not.toContain('สถานะ:');
+});

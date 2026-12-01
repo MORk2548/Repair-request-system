@@ -3,7 +3,7 @@ import { throwDbError } from './errors';
 import { toNotification, type Notification } from './rows';
 
 // !inner drops a notification whose event or ticket the caller can no longer see (RLS hides the joined row)
-const VISIBLE = 'id, read_at, ticket_events!inner(ticket_id, to_status, created_at, tickets!inner(ticket_no, title))';
+const VISIBLE = 'id, read_at, ticket_events!inner(ticket_id, action, to_status, created_at, tickets!inner(ticket_no, title))';
 
 export async function listNotifications(db: Db, { limit = 30 }: { limit?: number } = {}): Promise<Notification[]> {
   const { data, error } = await db.from('notifications').select(VISIBLE).order('id', { ascending: false }).limit(limit);

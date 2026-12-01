@@ -1,16 +1,16 @@
 import { expect, test } from 'vitest';
-import { messageFor, recipientsFor, ticketEventPayloadSchema, TICKET_STATUSES, type TicketPeople } from '../src/index';
+import { messageFor, notifyKind, recipientsFor, ticketEventPayloadSchema, TICKET_STATUSES, type NotifyKind, type TicketPeople } from '../src/index';
 
 const staff = { adminIds: ['a1', 'a2'], technicianIds: ['t1', 't2'] };
 const ticket: TicketPeople = { reporterId: 'r1', assigneeId: 't1' };
-const to = (toStatus: (typeof TICKET_STATUSES)[number], actorId: string | null, t = ticket, s = staff) =>
-  recipientsFor({ toStatus, actorId }, t, s).sort();
+const to = (kind: NotifyKind, actorId: string | null, t = ticket, s = staff) =>
+  recipientsFor({ kind, actorId }, t, s).sort();
 
 test('new ticket notifies all admins and technicians except the actor', () =>
-  expect(recipientsFor({ toStatus: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null }, { adminIds: ['a1', 'a2'], technicianIds: ['t1'] }).sort()).toEqual(['a1', 'a2', 't1']));
+  expect(recipientsFor({ kind: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null }, { adminIds: ['a1', 'a2'], technicianIds: ['t1'] }).sort()).toEqual(['a1', 'a2', 't1']));
 
 test('assigned notifies technician and reporter', () =>
-  expect(recipientsFor({ toStatus: 'assigned', actorId: 'a1' }, { reporterId: 'r1', assigneeId: 't1' }, { adminIds: ['a1'], technicianIds: ['t1', 't2'] }).sort()).toEqual(['r1', 't1']));
+  expect(recipientsFor({ kind: 'assigned', actorId: 'a1' }, { reporterId: 'r1', assigneeId: 't1' }, { adminIds: ['a1'], technicianIds: ['t1', 't2'] }).sort()).toEqual(['r1', 't1']));
 
 test('technician taking a ticket themself notifies only the reporter', () => expect(to('assigned', 't1')).toEqual(['r1']));
 
@@ -51,7 +51,8 @@ test('every status has a Thai message that names the ticket', () => {
 
 test('the webhook payload parses a ticket_events row and refuses a bad one', () => {
   const row = { id: 7, ticket_id: '5eed0000-0000-0000-0000-000000000001', actor_id: null, action: 'created', to_status: 'new', reporter_id: '5eed0000-0000-0000-0000-000000000005', assignee_id: null };
-  expect(ticketEventPayloadSchema.parse(row)).toEqual({ id: 7, ticket_id: row.ticket_id, actor_id: null, to_status: 'new', reporter_id: row.reporter_id, assignee_id: null, branch_id: null });
+  expect(ticketEventPayloadSchema.parse(row)).toEqual({ id: 7, ticket_id: row.ticket_id, actor_id: null, action: 'created', to_status: 'new', reporter_id: row.reporter_id, assignee_id: null, branch_id: null });
+  expect(ticketEventPayloadSchema.safeParse({ ...row, action: 'lost' }).success).toBe(false);
   expect(ticketEventPayloadSchema.parse({ ...row, action: 'comment', to_status: null }).to_status).toBeNull();
   expect(ticketEventPayloadSchema.safeParse({ ...row, to_status: 'lost' }).success).toBe(false);
   expect(ticketEventPayloadSchema.safeParse({ ...row, ticket_id: 'x' }).success).toBe(false);
@@ -59,21 +60,40 @@ test('the webhook payload parses a ticket_events row and refuses a bad one', () 
 
 test('a new ticket of a branch notifies staff of that branch and staff without a branch', () => {
   const s = { adminIds: ['a1', 'a2'], technicianIds: ['t1', 't2', 't3'], branchOf: { a1: 1, a2: null, t1: 1, t2: 2 } };
-  expect(recipientsFor({ toStatus: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null, branchId: 1 }, s).sort()).toEqual(['a1', 'a2', 't1', 't3']);
+  expect(recipientsFor({ kind: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null, branchId: 1 }, s).sort()).toEqual(['a1', 'a2', 't1', 't3']);
 });
 
 test('a new ticket without a branch notifies every admin and technician', () => {
   const s = { adminIds: ['a1'], technicianIds: ['t1', 't2'], branchOf: { a1: 1, t1: 2 } };
-  expect(recipientsFor({ toStatus: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null, branchId: null }, s).sort()).toEqual(['a1', 't1', 't2']);
+  expect(recipientsFor({ kind: 'new', actorId: 'r1' }, { reporterId: 'r1', assigneeId: null, branchId: null }, s).sort()).toEqual(['a1', 't1', 't2']);
 });
 
 test('branches only narrow new tickets; later statuses still reach every admin', () => {
   const s = { adminIds: ['a1', 'a2'], technicianIds: ['t1'], branchOf: { a1: 1, a2: 2 } };
-  expect(recipientsFor({ toStatus: 'done', actorId: 't1' }, { reporterId: 'r1', assigneeId: 't1', branchId: 1 }, s).sort()).toEqual(['a1', 'a2', 'r1']);
+  expect(recipientsFor({ kind: 'done', actorId: 't1' }, { reporterId: 'r1', assigneeId: 't1', branchId: 1 }, s).sort()).toEqual(['a1', 'a2', 'r1']);
 });
 
 test('the payload branch_id is optional and nullable', () => {
-  const base = { id: 1, ticket_id: '00000000-0000-0000-0000-000000000001', actor_id: null, to_status: 'new', reporter_id: '00000000-0000-0000-0000-000000000002', assignee_id: null };
+  const base = { id: 1, ticket_id: '00000000-0000-0000-0000-000000000001', actor_id: null, action: 'created', to_status: 'new', reporter_id: '00000000-0000-0000-0000-000000000002', assignee_id: null };
   expect(ticketEventPayloadSchema.parse(base).branch_id).toBeNull();
   expect(ticketEventPayloadSchema.parse({ ...base, branch_id: 3 }).branch_id).toBe(3);
 });
+
+test('a comment notifies the reporter and the assignee, never its author', () => {
+  expect(to('comment', 'r1')).toEqual(['t1']);
+  expect(to('comment', 't1')).toEqual(['r1']);
+  expect(to('comment', 'a1')).toEqual(['r1', 't1']);
+});
+
+test('a comment on a ticket with no technician yet reaches the admins', () =>
+  expect(to('comment', 'r1', { reporterId: 'r1', assigneeId: null })).toEqual(['a1', 'a2']));
+
+test('notifyKind is the status of a status event, comment for a comment, and nothing otherwise', () => {
+  expect(notifyKind('created', 'new')).toBe('new');
+  expect(notifyKind('status', 'done')).toBe('done');
+  expect(notifyKind('comment', null)).toBe('comment');
+  expect(notifyKind('status', null)).toBeNull();
+});
+
+test('a comment message names the ticket and never carries the comment', () =>
+  expect(messageFor('comment', 'RQ-2611-0001')).toEqual({ title: 'ความเห็นใหม่ RQ-2611-0001', body: 'มีความเห็นใหม่ในใบแจ้งซ่อม' }));

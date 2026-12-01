@@ -148,7 +148,8 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
     people: Object.fromEntries(people.data.map((p) => [p.id!, p.display_name!])),
     photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]!, kind: a.kind as PhotoKind })),
     comments: comments.map(toComment),
-    events: events.map(toTicketEvent),
+    // a comment event only exists to notify; the comment itself is in comments
+    events: events.filter((e) => e.action !== 'comment').map(toTicketEvent),
   };
 }
 

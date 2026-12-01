@@ -1,4 +1,4 @@
-import type { Role, Ticket, TicketEventAction, TicketStatus } from '@repair/core';
+import { notifyKind, type NotifyKind, type Role, type Ticket, type TicketEventAction } from '@repair/core';
 import type { Tables } from './database.types';
 
 export type Comment = { id: number; ticketId: string; authorId: string; body: string; createdAt: string };
@@ -159,24 +159,24 @@ export type Notification = {
   ticketId: string;
   ticketNo: string;
   title: string;
-  toStatus: TicketStatus;
+  kind: NotifyKind;
   createdAt: string;
   readAt: string | null;
 };
 
 type NotificationRow = Pick<Tables<'notifications'>, 'id' | 'read_at'> & {
-  ticket_events: Pick<Tables<'ticket_events'>, 'ticket_id' | 'to_status' | 'created_at'> & {
+  ticket_events: Pick<Tables<'ticket_events'>, 'ticket_id' | 'action' | 'to_status' | 'created_at'> & {
     tickets: Pick<Tables<'tickets'>, 'ticket_no' | 'title'>;
   };
 };
 
-// the trigger only queues events that have a to_status, so every notification has one
+// the trigger only queues status and comment events, so every notification has a kind
 export const toNotification = (r: NotificationRow): Notification => ({
   id: r.id,
   ticketId: r.ticket_events.ticket_id,
   ticketNo: r.ticket_events.tickets.ticket_no,
   title: r.ticket_events.tickets.title,
-  toStatus: r.ticket_events.to_status!,
+  kind: notifyKind(r.ticket_events.action, r.ticket_events.to_status)!,
   createdAt: r.ticket_events.created_at,
   readAt: r.read_at,
 });

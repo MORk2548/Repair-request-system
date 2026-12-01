@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(12);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -66,8 +66,26 @@ select is(
 );
 
 insert into public.ticket_events (ticket_id, actor_id, action)
-select id, '00000000-0000-0000-0000-00000000000c'::uuid, 'comment'::public.ticket_event_action from public.tickets where client_request_id = '20000000-0000-0000-0000-000000000002';
-select is(array_length(pg_temp.queued('20000000-0000-0000-0000-000000000002'), 1), 2, 'an event without a status queues nothing');
+select id, '00000000-0000-0000-0000-00000000000c'::uuid, 'reassigned'::public.ticket_event_action from public.tickets where client_request_id = '20000000-0000-0000-0000-000000000002';
+select is(array_length(pg_temp.queued('20000000-0000-0000-0000-000000000002'), 1), 2, 'an event that is neither a status change nor a comment queues nothing');
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+insert into public.ticket_comments (ticket_id, body)
+select id, 'ยังไม่มีช่างติดต่อมา' from public.tickets where client_request_id = '20000000-0000-0000-0000-000000000002';
+reset role;
+select is(
+  (select array[action::text, actor_id::text, coalesce(to_status::text, '-')] from public.ticket_events
+   where ticket_id = (select id from public.tickets where client_request_id = '20000000-0000-0000-0000-000000000002') and action = 'comment'),
+  array['comment', '00000000-0000-0000-0000-00000000000a', '-'],
+  'a comment adds a comment event with its author as actor and no status'
+);
+select is(
+  (select pg_catalog.convert_from(body, 'UTF8')::jsonb ->> 'action' from net.http_request_queue
+   where pg_catalog.convert_from(body, 'UTF8')::jsonb ->> 'ticket_id' = (select id::text from public.tickets where client_request_id = '20000000-0000-0000-0000-000000000002')
+   order by id desc limit 1),
+  'comment',
+  'and that event queues a post to the function'
+);
 
 select vault.update_secret(id, 'not a url') from vault.secrets where name = 'notify_function_url';
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
