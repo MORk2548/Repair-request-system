@@ -1125,7 +1125,7 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 
 ### Task 42: CORS ของ admin-users และ CSP ที่ส่งซ้ำ
 
-- `admin-users` ตอบ `Access-Control-Allow-Origin: *`: ให้ตอบเฉพาะ origin ของ `WEB_BASE_URL` (และ `localhost`/`127.0.0.1` พอร์ตใดก็ได้เมื่อ `WEB_BASE_URL` เป็น localhost เพื่อให้ dev 3000/3001/3100 และ e2e 3200 ใช้ได้โดยไม่ต้องตั้ง env เพิ่ม) พร้อม `Vary: Origin`; origin อื่นไม่ได้ header นี้ กฎอยู่ใน `handler.ts` (`corsHeaders`) เพื่อให้ Vitest ทดสอบได้
+- `admin-users` ตอบ `Access-Control-Allow-Origin: *`: ให้ตอบเฉพาะ origin ของ `WEB_BASE_URL` (และ `localhost`/`127.0.0.1` พอร์ตใดก็ได้เมื่อ `WEB_BASE_URL` เป็น localhost เพื่อให้ dev 3000/3001/3100 และ e2e 3200 ใช้ได้โดยไม่ต้องตั้ง env เพิ่ม) พร้อม `Vary: Origin`; origin อื่นไม่ได้ header นี้ (Vercel preview หรือโดเมนใหม่ใน 12.4 ต้องแก้ secret `WEB_BASE_URL` ก่อน ฟอร์ม admin บนเบราว์เซอร์จึงจะใช้ได้; local Kong ใส่ `*` ทับเอง จึงเห็นผลเฉพาะบน cloud) กฎอยู่ใน `handler.ts` (`corsHeaders`) เพื่อให้ Vitest ทดสอบได้
 - `next.config.ts` ส่ง `Content-Security-Policy: frame-ancestors 'none'` ซ้ำกับ CSP เต็มของ middleware: ลบออก header อื่นคงไว้ (`X-Frame-Options: DENY` ยังกันการ frame ไฟล์ static ที่ middleware ไม่ผ่าน)
 
 - [x] **Step 1: เทสต์** `admin-users/handler.test.ts` (`corsHeaders`)
