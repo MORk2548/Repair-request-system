@@ -1,7 +1,10 @@
 import { getEquipment, getEquipmentHistory, listBranches, listDepartments, listEquipmentTypes } from '@repair/api';
 import { EQUIPMENT_STATUS_LABELS, STATUS_LABELS, formatBaht, formatThaiDate, formatThaiDateTime } from '@repair/core';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import QRCode from 'qrcode';
+import { PrintButton } from '../../../../components/ReportTools';
 import { getSession } from '../../../../lib/session';
 
 const thaiDate = (d: string | null) => (d ? formatThaiDate(d) : '-');
@@ -19,6 +22,10 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
     listEquipmentTypes(db, { includeInactive: true }),
   ]);
   if (!equipment) notFound();
+  const h = await headers();
+  const reportUrl = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}/tickets/new?equipment=${equipment.id}`;
+  // our own markup from a URL we built, never user text
+  const qr = await QRCode.toString(reportUrl, { type: 'svg', margin: 1 });
   const name = (list: { id: number; name: string }[], v: number | null) => list.find((x) => x.id === v)?.name ?? '-';
   const item = (label: string, value: string) => (
     <div>
@@ -28,7 +35,7 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
   );
 
   return (
-    <div className="stack">
+    <div className="stack print-label">
       <p>
         <Link className="button button-secondary" href="/equipment">กลับไปที่ทะเบียนทรัพย์สิน</Link>
       </p>
@@ -53,6 +60,21 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
           {item('หมายเหตุ', equipment.note ?? '-')}
         </dl>
       </article>
+      <section className="panel qr-label" aria-labelledby="qr-heading">
+        <h2 id="qr-heading" className="no-print">ป้าย QR สำหรับแจ้งซ่อม</h2>
+        <p className="no-print">พิมพ์แล้วติดที่เครื่อง ผู้ใช้สแกนด้วยกล้องโทรศัพท์แล้วฟอร์มแจ้งซ่อมจะเลือกอุปกรณ์นี้ไว้ให้</p>
+        <div className="qr-card">
+          <div className="qr-code" role="img" aria-label={`QR code ลิงก์แจ้งซ่อม ${equipment.assetTag}`} dangerouslySetInnerHTML={{ __html: qr }} />
+          <div>
+            <strong>{equipment.assetTag}</strong>
+            <div>{equipment.name}</div>
+            <div>สแกนเพื่อแจ้งซ่อม</div>
+          </div>
+        </div>
+        <p className="no-print">
+          <PrintButton />
+        </p>
+      </section>
       <section className="stack" aria-labelledby="history">
         <h2 id="history">ประวัติการซ่อม</h2>
         <p>

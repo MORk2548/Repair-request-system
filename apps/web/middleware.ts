@@ -50,7 +50,10 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  const redirect = NextResponse.redirect(new URL(target, request.url));
+  const url = new URL(target, request.url);
+  // a scanned equipment label must still open its form after signing in
+  if (target === '/login' && path !== '/') url.searchParams.set('next', path + request.nextUrl.search);
+  const redirect = NextResponse.redirect(url);
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
   return redirect;
 }

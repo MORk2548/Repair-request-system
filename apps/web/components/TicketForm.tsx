@@ -27,25 +27,39 @@ const photoTypes: readonly string[] = PHOTO_MIME_TYPES;
 
 export type ReporterOption = { id: string; displayName: string; branchId: number | null };
 // reporters is given only to an admin, who then records the ticket for one of them
-type Props = { categories: Category[]; branches?: Branch[]; defaultBranchId?: number | null; reporters?: ReporterOption[] };
+const equipmentLabel = (e: Equipment) => `${e.assetTag} ${e.name}`;
 
-export function TicketForm({ categories, branches = [], defaultBranchId = null, reporters }: Props) {
+// picked equipment brings its location and, when it is a listed branch, its branch
+function withEquipment(f: Fields, e: Equipment, branches: Branch[]): Fields {
+  return {
+    ...f,
+    ...(e.installLocation && { location: e.installLocation }),
+    ...(e.branchId !== null && branches.some((b) => b.id === e.branchId) && { branchId: String(e.branchId) }),
+  };
+}
+
+type Props = { categories: Category[]; branches?: Branch[]; defaultBranchId?: number | null; reporters?: ReporterOption[]; equipment?: Equipment };
+
+export function TicketForm({ categories, branches = [], defaultBranchId = null, reporters, equipment: initialEquipment }: Props) {
   const router = useRouter();
   const clientRequestId = useRef(crypto.randomUUID());
   const busy = useRef(false);
-  const [fields, setFields] = useState<Fields>({
-    title: '',
-    description: '',
-    categoryId: '',
-    branchId: defaultBranchId === null ? '' : String(defaultBranchId),
-    priority: 'normal',
-    location: '',
-    reporterId: '',
-    channel: '',
+  const [fields, setFields] = useState<Fields>(() => {
+    const start: Fields = {
+      title: '',
+      description: '',
+      categoryId: '',
+      branchId: defaultBranchId === null ? '' : String(defaultBranchId),
+      priority: 'normal',
+      location: '',
+      reporterId: '',
+      channel: '',
+    };
+    return initialEquipment ? withEquipment(start, initialEquipment, branches) : start;
   });
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [equipmentQuery, setEquipmentQuery] = useState('');
-  const [equipment, setEquipment] = useState<Equipment | null>(null);
+  const [equipmentQuery, setEquipmentQuery] = useState(initialEquipment ? equipmentLabel(initialEquipment) : '');
+  const [equipment, setEquipment] = useState<Equipment | null>(initialEquipment ?? null);
   const [matches, setMatches] = useState<Equipment[]>([]);
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -83,11 +97,8 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null, 
 
   function pickEquipment(e: Equipment) {
     setEquipment(e);
-    setEquipmentQuery(`${e.assetTag} ${e.name}`);
-    const location = e.installLocation;
-    if (location) setFields((f) => ({ ...f, location }));
-    const branchId = e.branchId;
-    if (branchId !== null && branches.some((b) => b.id === branchId)) setFields((f) => ({ ...f, branchId: String(branchId) }));
+    setEquipmentQuery(equipmentLabel(e));
+    setFields((f) => withEquipment(f, e, branches));
   }
 
   function addPhotos(e: ChangeEvent<HTMLInputElement>) {

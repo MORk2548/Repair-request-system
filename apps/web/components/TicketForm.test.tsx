@@ -126,6 +126,28 @@ test('picking equipment fills the location, which stays editable', async () => {
   expect(vi.mocked(createTicket).mock.calls[0]![1]).toMatchObject({ equipmentId: 7, location: 'อาคาร A ชั้น 2 ห้อง 201' });
 });
 
+test('equipment from a scanned label starts picked, with its location and branch', async () => {
+  vi.mocked(createTicket).mockResolvedValue(ticket);
+  const user = userEvent.setup();
+  const branches = [
+    { id: 1, name: 'สำนักงานใหญ่', isActive: true },
+    { id: 2, name: 'สาขา 2', isActive: true },
+  ];
+  const equipment = { id: 7, assetTag: 'AC-0001', name: 'แอร์ห้องประชุมใหญ่', installLocation: 'อาคาร A ชั้น 2', model: null, serialNo: null, monitorModel: null, monitorSerialNo: null, userName: null, departmentId: null, branchId: 2, typeId: null, brand: null, hostName: null, purchaseDate: null, warrantyExpiresOn: null, note: null, status: 'active' as const };
+  render(<TicketForm categories={categories} branches={branches} defaultBranchId={1} equipment={equipment} />);
+
+  expect((screen.getByLabelText('อุปกรณ์ (ไม่บังคับ)') as HTMLInputElement).value).toBe('AC-0001 แอร์ห้องประชุมใหญ่');
+  expect((screen.getByLabelText('สถานที่') as HTMLInputElement).value).toBe('อาคาร A ชั้น 2');
+  expect((screen.getByLabelText('สาขา') as HTMLSelectElement).value).toBe('2');
+
+  await user.type(screen.getByLabelText('หัวข้อ'), 'แอร์ไม่เย็น');
+  await user.type(screen.getByLabelText('รายละเอียด'), 'ไม่เย็น');
+  await user.selectOptions(screen.getByLabelText('หมวดหมู่'), 'เครื่องปรับอากาศ');
+  await user.click(submitButton());
+  await waitFor(() => expect(createTicket).toHaveBeenCalled());
+  expect(vi.mocked(createTicket).mock.calls[0]![1]).toMatchObject({ equipmentId: 7, branchId: 2 });
+});
+
 test('a sixth photo is refused with a Thai message', async () => {
   const user = setup();
   const input = screen.getByLabelText('รูป');
