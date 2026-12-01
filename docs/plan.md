@@ -1068,12 +1068,12 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 ### Task 36: ค้นหาและกรองใบงาน (เว็บ)
 
 admin กรองได้แค่สถานะ หาใบเก่าไม่ได้
-- `listTickets` รับ `q` (เลขใบหรือหัวข้อ ไม่สนตัวพิมพ์), `from`/`to` (วันที่แจ้งตามเวลาไทย ทั้งสองวันรวม), `categoryId`, `branchId`; `q` ตัดอักขระพิเศษของ PostgREST และ `% _` ก่อนใช้
+- `listTickets` รับ `q` (เลขใบหรือหัวข้อ ไม่สนตัวพิมพ์), `from`/`to` (วันที่แจ้งตามเวลาไทย ทั้งสองวันรวม), `categoryId`, `branchId`; `q` ค้นแบบ `imatch` ที่ escape อักขระพิเศษทุกตัว เหมือน `listEquipment` (`escapeRegex` ย้ายไป `postgrest.ts`); core `bangkokDayBounds`
 - หน้า `/tickets` มีฟอร์ม GET ค้นหาทุกบทบาท และตัวกรองหมวด สาขา ช่วงวันที่สำหรับ admin; ลิงก์แบ่งหน้าเก็บค่าทั้งหมด; core `ticketSearchSchema` ตรวจค่า (วันที่ผิดแสดงข้อความไทยแล้วไม่กรอง)
 - migration `0029_ticket_list_index.sql`: index `tickets (created_at desc, id desc)` ที่ทุกรายการและ cursor ใช้
 
-- [ ] **Step 1: เทสต์** api `listTickets` แต่ละตัวกรอง, core `ticketSearchSchema`, e2e ค้นหาด้วยหัวข้อ
-- [ ] **Step 2: ทำให้ผ่าน รัน Commit**
+- [x] **Step 1: เทสต์** api `listTickets` แต่ละตัวกรอง, core `ticketSearchSchema`, e2e ค้นหาด้วยหัวข้อ
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
 ### Task 37: เบอร์โทรและแก้ชื่อตัวเอง
 

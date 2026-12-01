@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bangkokMonthRange, bangkokToday, dateRangeSchema, formatThaiDate } from '../src/index';
+import { bangkokDayBounds, bangkokMonthRange, bangkokToday, dateRangeSchema, formatThaiDate } from '../src/index';
 
 test('a late UTC evening is already the next month in Bangkok', () =>
   expect(bangkokMonthRange(new Date('2026-11-30T17:30:00Z'))).toEqual({ from: '2026-12-01', to: '2026-12-31' }));
@@ -24,4 +24,10 @@ test('bangkokToday rolls over at midnight Bangkok time and formatThaiDate uses t
   expect(bangkokToday(new Date('2026-11-30T16:59:59Z'))).toBe('2026-11-30');
   expect(bangkokToday(new Date('2026-11-30T17:00:00Z'))).toBe('2026-12-01');
   expect(formatThaiDate('2026-12-01')).toBe('01/12/2569');
+});
+
+test('bangkokDayBounds covers whole Bangkok days, both ends included, across a month end', () => {
+  expect(bangkokDayBounds('2026-11-01', '2026-11-30')).toEqual({ gte: '2026-10-31T17:00:00.000Z', lt: '2026-11-30T17:00:00.000Z' });
+  expect(bangkokDayBounds(undefined, '2026-12-31')).toEqual({ lt: '2026-12-31T17:00:00.000Z' });
+  expect(bangkokDayBounds('2026-12-01', undefined)).toEqual({ gte: '2026-11-30T17:00:00.000Z' });
 });

@@ -1,4 +1,5 @@
 import {
+  bangkokDayBounds,
   createTicketSchema,
   editTicketSchema,
   onBehalfSchema,
@@ -9,12 +10,13 @@ import {
   type EditTicketInput,
   type OnBehalfInput,
   type Ticket,
+  type TicketSearch,
   type TicketStatus,
 } from '@repair/core';
 import type { Db } from './client';
 import type { TablesInsert } from './database.types';
 import { throwDbError } from './errors';
-import { quote } from './postgrest';
+import { escapeRegex, quote } from './postgrest';
 import { toComment, toTicket, toTicketEvent, type PhotoKind, type TicketDetail } from './rows';
 
 const SIGNED_URL_SECONDS = 3600;
@@ -89,7 +91,12 @@ export async function listTickets(
     overdue = false,
     limit = 20,
     cursor,
-  }: { status?: TicketStatus; statuses?: readonly TicketStatus[]; assigneeId?: string; overdue?: boolean; limit?: number; cursor?: string },
+    q,
+    from,
+    to,
+    categoryId,
+    branchId,
+  }: { status?: TicketStatus; statuses?: readonly TicketStatus[]; assigneeId?: string; overdue?: boolean; limit?: number; cursor?: string } & TicketSearch,
 ): Promise<{ items: Ticket[]; nextCursor: string | null }> {
   let query = db.from('tickets').select().order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit + 1);
   if (status) query = query.eq('status', status);
@@ -97,6 +104,16 @@ export async function listTickets(
   // core OVERDUE_RULES has one rule, for new tickets
   if (overdue) query = query.eq('status', 'new').lt('created_at', overdueCutoff('new', new Date())!);
   if (assigneeId) query = query.eq('assignee_id', assigneeId);
+  if (categoryId) query = query.eq('category_id', categoryId);
+  if (branchId) query = query.eq('branch_id', branchId);
+  const { gte, lt } = bangkokDayBounds(from, to);
+  if (gte) query = query.gte('created_at', gte);
+  if (lt) query = query.lt('created_at', lt);
+  const text = q?.trim();
+  if (text) {
+    const pattern = quote(escapeRegex(text));
+    query = query.or(`ticket_no.imatch.${pattern},title.imatch.${pattern}`);
+  }
   if (cursor) {
     const c = decodeCursor(cursor);
     const at = quote(c.createdAt);

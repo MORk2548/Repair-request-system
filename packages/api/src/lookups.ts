@@ -2,7 +2,7 @@ import { TICKET_STATUSES } from '@repair/core';
 import { z } from 'zod';
 import type { Db } from './client';
 import { throwDbError } from './errors';
-import { quote } from './postgrest';
+import { escapeRegex, quote } from './postgrest';
 import {
   toAccount,
   toBranch,
@@ -102,7 +102,6 @@ export async function getEquipmentHistory(db: Db, id: number): Promise<Equipment
 }
 
 // PostgREST rewrites every * in an ilike pattern to %, so a literal * cannot be expressed there; an escaped regex can
-const escapeRegex = (s: string) => s.replace(/[!-/:-@[-`{-~]/g, '\\$&');
 
 // a search (the ticket form's picker) returns at most 20 matches; without q every row is listed
 export async function listEquipment(db: Db, { q, includeInactive = false }: ListOptions & { q?: string }): Promise<Equipment[]> {
