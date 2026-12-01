@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 const event = (over: Partial<Parameters<typeof processEvent>[0]> = {}) =>
-  ({ id: '1', ticketId: TICKET, actorId: ADMIN, toStatus: 'assigned', reporterId: REPORTER, assigneeId: TECH, ...over }) as const;
+  ({ id: '1', ticketId: TICKET, actorId: ADMIN, kind: 'assigned', reporterId: REPORTER, assigneeId: TECH, ...over }) as const;
 
 type Triple = [number, number, number];
 // nobody in contacts has a browser subscription, so by default every recipient counts as skipped for web
@@ -44,7 +44,7 @@ const counts = (push: Triple, email: Triple, inbox: Triple = [0, 0, 0], web: Tri
 });
 
 test('processEvent pushes to every recipient that has a token and skips those without', async () => {
-  const r = await processEvent(event({ toStatus: 'done', actorId: TECH }), deps);
+  const r = await processEvent(event({ kind: 'done', actorId: TECH }), deps);
   expect(deps.sendPush.mock.calls.map((c) => c[0])).toEqual(['tok-r']);
   expect(r.push).toEqual({ sent: 1, failed: 0, skipped: 1 });
 });
@@ -77,7 +77,7 @@ test('a missing ticket sends nothing', async () => {
 });
 
 test('the actor gets no push and no email', async () => {
-  await processEvent(event({ toStatus: 'in_progress', actorId: TECH }), deps);
+  await processEvent(event({ kind: 'in_progress', actorId: TECH }), deps);
   expect(deps.sendPush.mock.calls.map((c) => c[0])).toEqual(['tok-r']);
   expect(deps.sendEmail.mock.calls.map((c) => c[0])).toEqual(['r@x.test']);
 });
@@ -92,7 +92,7 @@ test('the push carries the Thai message and the ticket id', async () => {
 });
 
 test('sends one email per recipient that has an address, with key `${event.id}:${userId}`', async () => {
-  await processEvent(event({ id: '42', toStatus: 'done', actorId: TECH }), deps);
+  await processEvent(event({ id: '42', kind: 'done', actorId: TECH }), deps);
   expect(deps.sendEmail.mock.calls.map((c) => [c[0], c[2]]).sort()).toEqual([
     ['a@x.test', `42:${ADMIN}`],
     ['r@x.test', `42:${REPORTER}`],
@@ -102,7 +102,7 @@ test('sends one email per recipient that has an address, with key `${event.id}:$
 test('recipient without email still gets push; recipient without token still gets email', async () => {
   contacts[TECH] = { pushToken: 'tok-t', email: null, webPush: [] };
   try {
-    const r = await processEvent(event({ toStatus: 'done', actorId: REPORTER, reporterId: TECH }), deps);
+    const r = await processEvent(event({ kind: 'done', actorId: REPORTER, reporterId: TECH }), deps);
     expect(deps.sendPush.mock.calls.map((c) => c[0])).toEqual(['tok-t']);
     expect(deps.sendEmail.mock.calls.map((c) => c[0])).toEqual(['a@x.test']);
     expect(r).toEqual(counts([1, 0, 1], [1, 0, 1], [2, 0, 0]));
@@ -163,8 +163,14 @@ test('an invalid body gets 400', async () => {
   expect(deps.loadTicket).not.toHaveBeenCalled();
 });
 
-test('an event without a status (a comment) is ignored with 200', async () => {
-  expect(await handle({ secret: SECRET, body: { ...row, action: 'comment', to_status: null } }, SECRET, deps)).toEqual({
+test('a comment event is processed for the reporter and the assignee', async () => {
+  const r = await handle({ secret: SECRET, body: { ...row, actor_id: REPORTER, action: 'comment', to_status: null } }, SECRET, deps);
+  expect(r.status).toBe(200);
+  expect(deps.saveInbox).toHaveBeenCalledWith('9', [TECH]);
+});
+
+test('an event that is neither a status change nor a comment is ignored with 200', async () => {
+  expect(await handle({ secret: SECRET, body: { ...row, action: 'reassigned', to_status: null } }, SECRET, deps)).toEqual({
     status: 200,
     body: { ignored: true },
   });
@@ -204,7 +210,7 @@ test('a push and email failure does not stop the inbox row', async () => {
 });
 
 test('an event with no recipients writes no inbox rows', async () => {
-  const r = await processEvent(event({ toStatus: 'in_progress', actorId: REPORTER, assigneeId: null }), deps);
+  const r = await processEvent(event({ kind: 'in_progress', actorId: REPORTER, assigneeId: null }), deps);
   expect(deps.saveInbox).not.toHaveBeenCalled();
   expect(r.inbox).toEqual({ sent: 0, failed: 0, skipped: 0 });
 });
@@ -288,7 +294,7 @@ test('a new ticket with a branch reaches only staff of that branch or without on
 });
 
 test('a ticket an admin opened for a reporter tells the reporter so', async () => {
-  await processEvent(event({ toStatus: 'new', actorId: ADMIN, assigneeId: null }), deps);
+  await processEvent(event({ kind: 'new', actorId: ADMIN, assigneeId: null }), deps);
   const toReporter = deps.sendPush.mock.calls.find((c) => c[0] === 'tok-r')![1];
   expect(toReporter.title).toBe('เปิดงานแจ้งซ่อมให้คุณแล้ว RQ-2611-0001');
   const toTech = deps.sendPush.mock.calls.find((c) => c[0] === 'tok-t')![1];

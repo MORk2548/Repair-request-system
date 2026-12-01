@@ -1,6 +1,5 @@
 import { buildEmail, type Email } from '../../../packages/core/src/email.ts';
-import { messageFor, recipientsFor, ticketEventPayloadSchema, type Audience, type Staff } from '../../../packages/core/src/notify.ts';
-import type { TicketStatus } from '../../../packages/core/src/status.ts';
+import { messageFor, notifyKind, recipientsFor, ticketEventPayloadSchema, type Audience, type NotifyKind, type Staff } from '../../../packages/core/src/notify.ts';
 
 export type PushMessage = { title: string; body: string; ticketId: string };
 export type WebPushSubscription = { endpoint: string; p256dh: string; auth: string };
@@ -24,7 +23,7 @@ export type TicketEvent = {
   id: string;
   ticketId: string;
   actorId: string | null;
-  toStatus: TicketStatus;
+  kind: NotifyKind;
   reporterId: string;
   assigneeId: string | null;
   branchId?: number | null;
@@ -93,8 +92,8 @@ export async function processEvent(e: TicketEvent, deps: Deps): Promise<Counts> 
   const staff = await deps.listStaffIds();
   // the reporter may read a different message than staff (a ticket an admin opened for them)
   const messages = (audience: Audience) => ({
-    push: { ...messageFor(e.toStatus, ticket.ticketNo, audience), ticketId: ticket.id },
-    mail: buildEmail(e.toStatus, ticket, deps.webBaseUrl, audience),
+    push: { ...messageFor(e.kind, ticket.ticketNo, audience), ticketId: ticket.id },
+    mail: buildEmail(e.kind, ticket, deps.webBaseUrl, audience),
   });
   const forStaff = messages('staff');
   const forReporter = messages('reporter');
@@ -141,10 +140,11 @@ export async function handle(
   const parsed = ticketEventPayloadSchema.safeParse(request.body);
   if (!parsed.success) return { status: 400, body: { error: parsed.error.issues[0]?.message ?? 'invalid body' } };
   const p = parsed.data;
-  if (!p.to_status) return { status: 200, body: { ignored: true } };
+  const kind = notifyKind(p.action, p.to_status);
+  if (!kind) return { status: 200, body: { ignored: true } };
   try {
     const counts = await processEvent(
-      { id: String(p.id), ticketId: p.ticket_id, actorId: p.actor_id, toStatus: p.to_status, reporterId: p.reporter_id, assigneeId: p.assignee_id, branchId: p.branch_id },
+      { id: String(p.id), ticketId: p.ticket_id, actorId: p.actor_id, kind, reporterId: p.reporter_id, assigneeId: p.assignee_id, branchId: p.branch_id },
       deps,
     );
     return { status: 200, body: counts };

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { commentSchema, costSchema, createTicketSchema, formatBaht, resolutionSchema } from '../src/index';
+import { commentSchema, costSchema, createTicketSchema, formatBaht, resolutionSchema, ticketSearchSchema } from '../src/index';
 
 const base = { title: 'แอร์ไม่เย็น', description: 'ห้องประชุม 2 แอร์ไม่เย็นตั้งแต่เช้า', categoryId: 3, location: 'ตึก A ชั้น 3', clientRequestId: crypto.randomUUID() };
 
@@ -65,4 +65,26 @@ test('formatBaht shows two decimals with thousands separators', () => {
   expect(formatBaht(1250.5)).toBe('1,250.50 บาท');
   expect(formatBaht(0)).toBe('0.00 บาท');
   expect(formatBaht(1234567.891)).toBe('1,234,567.89 บาท');
+});
+
+test('ticketSearchSchema turns query strings into filters and drops empty ones', () => {
+  expect(ticketSearchSchema.parse({ q: '  แอร์ ', from: '2026-11-01', to: '2026-11-30', categoryId: '3', branchId: '' })).toEqual({
+    q: 'แอร์',
+    from: '2026-11-01',
+    to: '2026-11-30',
+    categoryId: 3,
+  });
+  expect(ticketSearchSchema.parse({ q: '   ', categoryId: undefined })).toEqual({});
+});
+
+test('ticketSearchSchema refuses a bad date, a reversed range and a long query in Thai', () => {
+  const message = (input: Record<string, string>) => {
+    const r = ticketSearchSchema.safeParse(input);
+    return r.success ? null : r.error.issues[0]?.message;
+  };
+  expect(message({ from: '2026-02-30' })).toBe('วันที่ไม่ถูกต้อง');
+  expect(message({ from: '2026-12-31', to: '2026-01-01' })).toBe('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด');
+  expect(message({ q: 'ก'.repeat(101) })).toBe('คำค้นยาวได้ไม่เกิน 100 ตัวอักษร');
+  expect(message({ categoryId: 'abc' })).toBe('ตัวกรองไม่ถูกต้อง');
+  expect(message({ branchId: '99999999999' })).toBe('ตัวกรองไม่ถูกต้อง');
 });

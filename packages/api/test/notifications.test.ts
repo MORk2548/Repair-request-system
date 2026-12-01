@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { countUnread, createTicket, listNotifications, markNotificationsRead } from '../src/index';
+import { addComment, countUnread, createTicket, listNotifications, markNotificationsRead } from '../src/index';
 import { newCategory, newUser, service, ticketInput, type TestUser } from './helpers';
 
 let reporter: TestUser, other: TestUser;
@@ -25,7 +25,7 @@ beforeAll(async () => {
 
 test('lists newest first with the ticket and status joined in', async () => {
   const list = await listNotifications(reporter.db);
-  expect(list.map((n) => n.toStatus)).toEqual(['assigned', 'new']);
+  expect(list.map((n) => n.kind)).toEqual(['assigned', 'new']);
   expect(list[0]).toMatchObject({ ticketId, ticketNo, title: 'แอร์ไม่เย็น', readAt: null });
 });
 
@@ -55,4 +55,14 @@ test("'all' marks every unread row of the caller", async () => {
   expect(await countUnread(reporter.db)).toBe(2);
   await markNotificationsRead(reporter.db, 'all');
   expect(await countUnread(reporter.db)).toBe(0);
+});
+
+test('a comment makes a ticket event that lists as a comment notification', async () => {
+  await addComment(reporter.db, ticketId, 'ยังไม่มีช่างติดต่อมา');
+  const ev = await service.from('ticket_events').select('id, actor_id, to_status').eq('ticket_id', ticketId).eq('action', 'comment').single();
+  if (ev.error) throw ev.error;
+  expect(ev.data).toMatchObject({ actor_id: reporter.id, to_status: null });
+  const res = await service.from('notifications').insert({ user_id: reporter.id, event_id: ev.data.id });
+  if (res.error) throw res.error;
+  expect((await listNotifications(reporter.db))[0]).toMatchObject({ kind: 'comment', ticketId });
 });

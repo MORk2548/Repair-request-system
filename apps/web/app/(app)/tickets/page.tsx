@@ -1,11 +1,11 @@
-import { listTickets } from '@repair/api';
-import { FINISHED_STATUSES, OPEN_STATUSES, STATUS_LABELS, TICKET_STATUSES, compareOpenFirst, type TicketStatus } from '@repair/core';
+import { listBranches, listCategories, listTickets } from '@repair/api';
+import { FINISHED_STATUSES, OPEN_STATUSES, STATUS_LABELS, TICKET_STATUSES, compareOpenFirst, ticketSearchSchema, type TicketSearch, type TicketStatus } from '@repair/core';
 import Link from 'next/link';
 import { AwaitingConfirmation } from '../../../components/AwaitingConfirmation';
 import { TicketTable } from '../../../components/TicketTable';
 import { getSession } from '../../../lib/session';
 
-type Search = { cursor?: string; tab?: string; status?: string };
+type Search = { cursor?: string; tab?: string; status?: string; q?: string; from?: string; to?: string; category?: string; branch?: string };
 
 const TABS = [
   { tab: 'mine', label: 'งานของฉัน' },
@@ -16,7 +16,7 @@ const TABS = [
 const HEADS = {
   reporter: { eyebrow: 'ระบบแจ้งซ่อม', title: 'ใบแจ้งซ่อมของฉัน', intro: 'ใบแจ้งซ่อมที่คุณส่ง เรียงจากใบล่าสุด' },
   technician: { eyebrow: 'งานช่าง', title: 'ใบแจ้งซ่อม', intro: 'งานที่ได้รับมอบหมาย และใบใหม่ที่รอช่างรับ' },
-  admin: { eyebrow: 'ผู้ดูแลระบบ', title: 'ใบแจ้งซ่อม', intro: 'ใบแจ้งซ่อมทั้งหมด กรองตามสถานะได้' },
+  admin: { eyebrow: 'ผู้ดูแลระบบ', title: 'ใบแจ้งซ่อม', intro: 'ใบแจ้งซ่อมทั้งหมด ค้นหาและกรองตามสถานะ หมวด สาขา และวันที่แจ้งได้' },
 };
 
 const href = (params: Record<string, string | undefined>) => {
@@ -25,8 +25,15 @@ const href = (params: Record<string, string | undefined>) => {
 };
 
 export default async function TicketsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { cursor, tab: rawTab, status: rawStatus } = await searchParams;
+  const { cursor, tab: rawTab, status: rawStatus, ...raw } = await searchParams;
   const { db, user, role } = await getSession();
+  // everyone searches by number or title; only an admin, who sees every ticket, gets the other filters
+  const parsed = ticketSearchSchema.safeParse(
+    role === 'admin' ? { q: raw.q, from: raw.from, to: raw.to, categoryId: raw.category, branchId: raw.branch } : { q: raw.q },
+  );
+  const search: TicketSearch = parsed.success ? parsed.data : {};
+  const searchError = parsed.success ? null : (parsed.error.issues[0]?.message ?? 'ตัวกรองไม่ถูกต้อง');
+  const searching = Object.values(search).some((v) => v !== undefined);
 
   const tab = role === 'technician' ? (TABS.find((t) => t.tab === rawTab)?.tab ?? 'mine') : undefined;
   const overdue = role === 'admin' && rawStatus === 'overdue';
@@ -41,16 +48,26 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           : status
             ? { status }
             : {};
-  const [page, done] = await Promise.all([
-    listTickets(db, { ...filter, ...(cursor ? { cursor } : {}) }),
+  const [page, done, categories, branches] = await Promise.all([
+    listTickets(db, { ...filter, ...search, ...(cursor ? { cursor } : {}) }),
     // RLS gives a reporter only their own tickets
     role === 'reporter' ? listTickets(db, { status: 'done', limit: 50 }) : null,
+    role === 'admin' ? listCategories(db, { includeInactive: true }) : [],
+    role === 'admin' ? listBranches(db, { includeInactive: true }) : [],
   ]);
   const { nextCursor } = page;
   const now = new Date();
   // a technician works through open tickets first; ordering applies within the page, paging stays newest first
   const items = tab ? [...page.items].sort(compareOpenFirst(now)) : page.items;
-  const keep = { tab, status: overdue ? 'overdue' : status };
+  const keep = {
+    tab,
+    status: overdue ? 'overdue' : status,
+    q: search.q,
+    from: search.from,
+    to: search.to,
+    category: search.categoryId?.toString(),
+    branch: search.branchId?.toString(),
+  };
   const head = HEADS[role];
 
   return (
@@ -64,7 +81,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
       {tab && (
         <nav className="admin-tabs" aria-label="มุมมองใบแจ้งซ่อม">
           {TABS.map((t) => (
-            <Link key={t.tab} href={href({ tab: t.tab })} aria-current={t.tab === tab ? 'page' : undefined}>
+            <Link key={t.tab} href={href({ tab: t.tab, q: search.q })} aria-current={t.tab === tab ? 'page' : undefined}>
               {t.label}
             </Link>
           ))}
@@ -85,11 +102,74 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           ))}
         </nav>
       )}
+      <form method="get" className="panel no-print" role="search" aria-label="ค้นหาใบแจ้งซ่อม">
+        {keep.tab && <input type="hidden" name="tab" value={keep.tab} />}
+        {keep.status && <input type="hidden" name="status" value={keep.status} />}
+        <div className="row">
+          <div className="field">
+            <label htmlFor="q">ค้นหา</label>
+            <input id="q" name="q" type="search" defaultValue={search.q ?? ''} placeholder="เลขใบหรือหัวข้อ" maxLength={100} />
+          </div>
+          {role === 'admin' && (
+            <>
+              <div className="field">
+                <label htmlFor="category">หมวดหมู่</label>
+                <select id="category" name="category" defaultValue={search.categoryId ?? ''}>
+                  <option value="">ทุกหมวด</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {branches.length > 0 && (
+                <div className="field">
+                  <label htmlFor="branch">สาขา</label>
+                  <select id="branch" name="branch" defaultValue={search.branchId ?? ''}>
+                    <option value="">ทุกสาขา</option>
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="field">
+                <label htmlFor="from">แจ้งตั้งแต่วันที่</label>
+                <input id="from" name="from" type="date" defaultValue={search.from ?? ''} />
+              </div>
+              <div className="field">
+                <label htmlFor="to">ถึงวันที่</label>
+                <input id="to" name="to" type="date" defaultValue={search.to ?? ''} />
+              </div>
+            </>
+          )}
+        </div>
+        {searchError && (
+          <p role="alert" className="alert alert-error">
+            {searchError} จึงแสดงทั้งหมดโดยไม่กรอง
+          </p>
+        )}
+        <div className="actions">
+          <button type="submit" className="button">
+            ค้นหา
+          </button>
+          {searching && (
+            <Link className="button button-secondary" href={href({ tab: keep.tab, status: keep.status })}>
+              ล้างการค้นหา
+            </Link>
+          )}
+        </div>
+      </form>
       <TicketTable
         items={items}
         now={now}
         empty={
-          tab === 'mine' ? (
+          searching ? (
+            <p>ไม่พบใบแจ้งซ่อมที่ตรงกับการค้นหา</p>
+          ) : tab === 'mine' ? (
             <>
               <p>ไม่มีงานค้างที่มอบหมายให้คุณ</p>
               <Link href={href({ tab: 'queue' })}>ดูคิวใบใหม่ที่รอช่างรับ</Link>

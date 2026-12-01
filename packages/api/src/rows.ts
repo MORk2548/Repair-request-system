@@ -1,4 +1,4 @@
-import type { Role, Ticket, TicketEventAction, TicketStatus } from '@repair/core';
+import { notifyKind, type NotifyKind, type Role, type Ticket, type TicketEventAction } from '@repair/core';
 import type { Tables } from './database.types';
 
 export type Comment = { id: number; ticketId: string; authorId: string; body: string; createdAt: string };
@@ -23,6 +23,8 @@ export type TicketDetail = Ticket & {
   equipment: { assetTag: string; name: string } | null;
   // display name by profile id, for the reporter, assignee, comment authors and event actors
   people: Record<string, string>;
+  // phone by profile id, only for those people who entered one
+  phones: Record<string, string>;
   photos: Photo[];
   comments: Comment[];
   events: TicketEvent[];
@@ -95,7 +97,7 @@ export type Equipment = {
 export type Technician = { id: string; displayName: string };
 export type Profile = { id: string; displayName: string; role: Role; branchId: number | null };
 
-export type Account = Profile & { departmentName: string | null; branchName: string | null; createdAt: string };
+export type Account = Profile & { phone: string | null; departmentName: string | null; branchName: string | null; createdAt: string };
 
 export const toCategory = (r: Tables<'categories'>): Category => ({
   id: r.id,
@@ -133,12 +135,13 @@ export const toEquipment = (r: Tables<'equipment'>): Equipment => ({
 });
 
 export const toAccount = (
-  r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'role' | 'branch_id' | 'created_at'> & {
+  r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'phone' | 'role' | 'branch_id' | 'created_at'> & {
     departments: Pick<Tables<'departments'>, 'name'> | null;
     branches: Pick<Tables<'branches'>, 'name'> | null;
   },
 ): Account => ({
   ...toProfile(r),
+  phone: r.phone,
   departmentName: r.departments?.name ?? null,
   branchName: r.branches?.name ?? null,
   createdAt: r.created_at,
@@ -159,24 +162,24 @@ export type Notification = {
   ticketId: string;
   ticketNo: string;
   title: string;
-  toStatus: TicketStatus;
+  kind: NotifyKind;
   createdAt: string;
   readAt: string | null;
 };
 
 type NotificationRow = Pick<Tables<'notifications'>, 'id' | 'read_at'> & {
-  ticket_events: Pick<Tables<'ticket_events'>, 'ticket_id' | 'to_status' | 'created_at'> & {
+  ticket_events: Pick<Tables<'ticket_events'>, 'ticket_id' | 'action' | 'to_status' | 'created_at'> & {
     tickets: Pick<Tables<'tickets'>, 'ticket_no' | 'title'>;
   };
 };
 
-// the trigger only queues events that have a to_status, so every notification has one
+// the trigger only queues status and comment events, so every notification has a kind
 export const toNotification = (r: NotificationRow): Notification => ({
   id: r.id,
   ticketId: r.ticket_events.ticket_id,
   ticketNo: r.ticket_events.tickets.ticket_no,
   title: r.ticket_events.tickets.title,
-  toStatus: r.ticket_events.to_status!,
+  kind: notifyKind(r.ticket_events.action, r.ticket_events.to_status)!,
   createdAt: r.ticket_events.created_at,
   readAt: r.read_at,
 });

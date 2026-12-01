@@ -4,6 +4,12 @@ export class VersionConflictError extends Error {
 export class ForbiddenTransitionError extends Error {
   name = 'ForbiddenTransitionError';
 }
+export class ForbiddenEditError extends Error {
+  name = 'ForbiddenEditError';
+}
+export class InvalidCategoryError extends Error {
+  name = 'InvalidCategoryError';
+}
 export class AssigneeRequiredError extends Error {
   name = 'AssigneeRequiredError';
 }
@@ -85,6 +91,8 @@ export class AdminError extends Error {
 const DB_ERRORS = {
   version_conflict: VersionConflictError,
   forbidden_transition: ForbiddenTransitionError,
+  forbidden_edit: ForbiddenEditError,
+  invalid_category: InvalidCategoryError,
   assignee_required: AssigneeRequiredError,
   resolution_required: ResolutionRequiredError,
   reason_required: ReasonRequiredError,

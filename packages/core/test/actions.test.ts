@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { ROLES, TRANSITIONS, ticketActions, type Role, type TicketStatus } from '../src/index';
+import { ROLES, TICKET_STATUSES, TRANSITIONS, canEditTicket, ticketActions, type Role, type TicketStatus } from '../src/index';
 
 const reporter = { id: 'r1', role: 'reporter' as const };
 const tech = { id: 't1', role: 'technician' as const };
@@ -58,4 +58,17 @@ test('every transition the table allows has a button label', () => {
     const actions = ticketActions({ status: t.from, reporterId: 'u', assigneeId: 'u' }, { id: 'u', role: t.role });
     expect(actions.find((a) => a.kind === 'transition' && a.to === t.to)?.label, `${t.from}>${t.to} ${t.role}`).toBeTruthy();
   }
+});
+
+test('an admin edits any ticket that is not closed or cancelled', () => {
+  expect(TICKET_STATUSES.filter((st) => canEditTicket(ticket(st), admin))).toEqual(['new', 'assigned', 'in_progress', 'done']);
+});
+
+test('a reporter edits only their own ticket, and only while it is new', () => {
+  expect(TICKET_STATUSES.filter((st) => canEditTicket(ticket(st), { id: 'r1', role: 'reporter' }))).toEqual(['new']);
+  expect(canEditTicket(ticket('new'), { id: 'r2', role: 'reporter' })).toBe(false);
+});
+
+test('a technician never edits ticket details', () => {
+  expect(TICKET_STATUSES.some((st) => canEditTicket(ticket(st, 't1'), { id: 't1', role: 'technician' }))).toBe(false);
 });

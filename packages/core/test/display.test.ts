@@ -9,6 +9,7 @@ import {
   ROLE_LABELS,
   STATUS_LABELS,
   TICKET_STATUSES,
+  editedNote,
   eventLabel,
   formatThaiDateTime,
 } from '../src/index';
@@ -39,4 +40,11 @@ test('eventLabel names timeline events, using the status label for a status chan
 test('thaiMonthLabel shows a yyyy-MM month in Thai with the Buddhist year', () => {
   expect(thaiMonthLabel('2026-11')).toBe('พ.ย. 2569');
   expect(thaiMonthLabel('2027-01')).toBe('ม.ค. 2570');
+});
+
+test('an edited event is labelled, and its detail names the changed fields in Thai', () => {
+  expect(eventLabel({ action: 'edited', toStatus: null })).toBe('แก้ไขรายละเอียด');
+  expect(editedNote('title,category_id')).toBe('แก้ไข: หัวข้อ, หมวดหมู่');
+  expect(editedNote('priority,location,description')).toBe('แก้ไข: ความเร่งด่วน, สถานที่, รายละเอียด');
+  expect(editedNote(null)).toBeNull();
 });

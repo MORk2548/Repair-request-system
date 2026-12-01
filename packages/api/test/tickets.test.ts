@@ -9,6 +9,8 @@ import {
   createTicket,
   getTicket,
   listTickets,
+  updateTicketDetails,
+  ForbiddenEditError,
   reassignTicket,
   transitionTicket,
 } from '../src/index';
@@ -196,4 +198,50 @@ test('getTicket shows a reporter the names of a deactivated category and retired
 
 test('getTicket returns null for an id that is not a uuid', async () => {
   expect(await getTicket(reporter.db, 'not-a-uuid')).toBeNull();
+});
+
+test('updateTicketDetails saves the edit for the owner of a new ticket, and refuses a technician', async () => {
+  const t = await createTicket(reporter.db, ticketInput(categoryId));
+  const edited = await updateTicketDetails(reporter.db, {
+    ticketId: t.id,
+    expectedVersion: t.version,
+    title: 'หัวข้อที่แก้แล้ว',
+    description: t.description,
+    categoryId,
+    priority: 'urgent',
+    location: t.location,
+  });
+  expect(edited).toMatchObject({ title: 'หัวข้อที่แก้แล้ว', priority: 'urgent', version: t.version + 1 });
+  await expect(
+    updateTicketDetails(tech.db, { ticketId: t.id, expectedVersion: edited.version, title: 'ช่างแก้', description: 'd', categoryId, priority: 'low', location: 'x' }),
+  ).rejects.toBeInstanceOf(ForbiddenEditError);
+  await expect(
+    updateTicketDetails(reporter.db, { ticketId: t.id, expectedVersion: t.version, title: 'เก่า', description: 'd', categoryId, priority: 'low', location: 'x' }),
+  ).rejects.toBeInstanceOf(VersionConflictError);
+});
+
+test('listTickets finds by ticket number or title, ignoring case, and filters by category and report day', async () => {
+  const otherCategory = await newCategory();
+  const tag = `Zq${crypto.randomUUID().slice(0, 8)}`;
+  const hit = await createTicket(reporter.db, { ...ticketInput(categoryId), title: `แอร์ ${tag} (ห้อง 2, ชั้น 3)` });
+  const elsewhere = await createTicket(reporter.db, { ...ticketInput(otherCategory), title: `ไฟ ${tag}` });
+  const ids = async (f: Parameters<typeof listTickets>[1]) => (await listTickets(admin.db, { limit: 100, ...f })).items.map((t) => t.id);
+
+  expect(await ids({ q: tag.toLowerCase() })).toEqual([elsewhere.id, hit.id]);
+  expect(await ids({ q: `${tag} (ห้อง 2, ชั้น` })).toEqual([hit.id]);
+  expect(await ids({ q: hit.ticketNo })).toEqual([hit.id]);
+  expect(await ids({ q: tag, categoryId: otherCategory })).toEqual([elsewhere.id]);
+  expect(await ids({ q: '.*' })).toEqual([]);
+  // the search and the cursor are both or-filters; paging must keep the search
+  const first = await listTickets(admin.db, { q: tag, limit: 1 });
+  expect(first.items.map((t) => t.id)).toEqual([elsewhere.id]);
+  const second = await listTickets(admin.db, { q: tag, limit: 1, cursor: first.nextCursor! });
+  expect(second.items.map((t) => t.id)).toEqual([hit.id]);
+  expect(second.nextCursor).toBeNull();
+
+  const backdated = await service.from('tickets').update({ created_at: '2026-01-15T17:30:00Z' }).eq('id', hit.id);
+  if (backdated.error) throw backdated.error;
+  // 00:30 on 16 January in Bangkok
+  expect(await ids({ q: tag, from: '2026-01-16', to: '2026-01-16' })).toEqual([hit.id]);
+  expect(await ids({ q: tag, from: '2026-01-15', to: '2026-01-15' })).toEqual([]);
 });

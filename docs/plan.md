@@ -1046,6 +1046,44 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 - [x] **Step 2: ทำให้ผ่าน** แล้วตรวจในเบราว์เซอร์ (`e2e/smoke.spec.ts`: ใบที่เสร็จแล้วออกจากงานของฉันไปอยู่ประวัติงาน, หน้า 404 ภาษาไทย)
 - [x] **Step 3: Commit**
 
+### Task 34: แจ้งเตือนเมื่อมีความเห็นใหม่
+
+ความเห็นใหม่ไม่เคยแจ้งใคร ผู้แจ้งถามแล้วช่างไม่รู้ ทำให้ความเห็นเป็นเหตุการณ์แจ้งเตือนชนิดหนึ่งในตารางเดิม ไม่สร้างระบบใหม่
+- `0027_comment_notify.sql`: trigger บน `ticket_comments` เพิ่มแถว `ticket_events` (`action = 'comment'`, ผู้เขียนเป็น actor) และ trigger `notify_ticket_event` ส่งทั้งแถวที่มี `to_status` และแถว `comment`
+- core `notify.ts`: `NotifyKind = TicketStatus | 'comment'` (`notifyKind(action, toStatus)`) เป็น key ของ `RECIPIENTS` และ `MESSAGES`; `comment` ไปถึงผู้แจ้งและช่างผู้รับผิดชอบ หรือ admin ทุกคนเมื่อยังไม่มีช่าง (ตัดผู้เขียนออก) ข้อความ "ความเห็นใหม่ RQ-…" ไม่มีเนื้อความเห็น (อีเมลก็ไม่มี และไม่มีบรรทัดสถานะ)
+- `notify-ticket-event` อ่าน `action` จาก payload; `Notification.kind` แทน `toStatus`; timeline ของใบงานไม่แสดงแถว `comment` เพราะความเห็นแสดงในส่วนความเห็นอยู่แล้ว
+
+- [x] **Step 1: เทสต์** core `notify.test.ts`/`email.test.ts`, `process.test.ts`, `NotificationList.test.tsx`, pgTAP `notify.sql`, api `notifications.test.ts`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 35: แก้ไขรายละเอียดใบงาน
+
+เลือกหมวดผิดแล้วแก้ไม่ได้ รายงานรายหมวดผิดถาวร
+- `0028_edit_ticket.sql`: enum `ticket_event_action` เพิ่ม `edited`; RPC `update_ticket_details(p_ticket_id, p_expected_version, p_title, p_description, p_category_id, p_priority, p_location)` แก้ `title`, `description`, `category_id`, `priority`, `location` ได้โดย admin (ใบที่ยังไม่ปิดหรือยกเลิก) หรือผู้แจ้งเจ้าของใบขณะสถานะ `new`; อื่น ๆ `forbidden_edit`, version ไม่ตรง `version_conflict`; บันทึก event `edited` ที่ `detail` เป็นชื่อช่องที่เปลี่ยน (คั่นด้วย `,`) ไม่มีอะไรเปลี่ยนก็ไม่บันทึกและ version ไม่ขยับ; การเปลี่ยนอุปกรณ์ยังไม่ทำ (ต้องแยกช่องค้นหาอุปกรณ์ออกจาก `TicketForm` ก่อน)
+- core `canEditTicket` (สิทธิ์เดียวกัน ใช้ซ่อนปุ่ม), `editTicketSchema` (เลือกช่องจาก `createTicketSchema`), `editedNote` แปลงชื่อช่องใน timeline (เว็บและแอป); api `updateTicketDetails` (`ForbiddenEditError`); เว็บ `EditTicketForm` ในหน้าใบงาน
+
+- [x] **Step 1: เทสต์** pgTAP `edit_ticket.sql`, api, core `actions.test.ts`, web `EditTicketForm.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 36: ค้นหาและกรองใบงาน (เว็บ)
+
+admin กรองได้แค่สถานะ หาใบเก่าไม่ได้
+- `listTickets` รับ `q` (เลขใบหรือหัวข้อ ไม่สนตัวพิมพ์), `from`/`to` (วันที่แจ้งตามเวลาไทย ทั้งสองวันรวม), `categoryId`, `branchId`; `q` ค้นแบบ `imatch` ที่ escape อักขระพิเศษทุกตัว เหมือน `listEquipment` (`escapeRegex` ย้ายไป `postgrest.ts`); core `bangkokDayBounds`
+- หน้า `/tickets` มีฟอร์ม GET ค้นหาทุกบทบาท และตัวกรองหมวด สาขา ช่วงวันที่สำหรับ admin; ลิงก์แบ่งหน้าเก็บค่าทั้งหมด; core `ticketSearchSchema` ตรวจค่า (วันที่ผิดแสดงข้อความไทยแล้วไม่กรอง)
+- migration `0029_ticket_list_index.sql`: index `tickets (created_at desc, id desc)` ที่ทุกรายการและ cursor ใช้
+
+- [x] **Step 1: เทสต์** api `listTickets` แต่ละตัวกรอง, core `ticketSearchSchema`, e2e ค้นหาด้วยหัวข้อ
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 37: เบอร์โทรและแก้ชื่อตัวเอง
+
+ช่างติดต่อผู้แจ้งไม่ได้ และผู้ใช้แก้ชื่อตัวเองไม่ได้
+- `0030_profile_phone.sql`: `profiles.phone` (ตัวเลข ขีด ช่องว่าง วงเล็บ หรือ +, 9–20 ตัว) และ grant update (`display_name`, `phone`) ให้เจ้าของแถว (RLS `profiles_update` เดิม); `ticket_people` คืน `phone` ด้วย
+- core `myProfileSchema`; api `updateMyProfile`, `Account.phone`, `TicketDetail.phones`; เว็บ `/account` ฟอร์มแก้ชื่อและเบอร์; หน้าใบงาน (เว็บและแอป) แสดงเบอร์ของผู้แจ้งและช่างเป็นลิงก์ `tel:`
+
+- [x] **Step 1: เทสต์** pgTAP (แก้ role ตัวเองไม่ได้, แก้แถวคนอื่นไม่ได้), api, core, web `ProfileForm.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
 ---
 
 ## Self-Review

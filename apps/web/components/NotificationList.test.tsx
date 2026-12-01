@@ -10,8 +10,9 @@ const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 const items = [
-  { id: 2, ticketId: 'ticket-1', ticketNo: 'RQ-2611-0001', title: 'แอร์ไม่เย็น', toStatus: 'assigned', createdAt: '2026-11-10T04:30:00Z', readAt: null },
-  { id: 1, ticketId: 'ticket-1', ticketNo: 'RQ-2611-0001', title: 'แอร์ไม่เย็น', toStatus: 'new', createdAt: '2026-11-10T03:00:00Z', readAt: '2026-11-10T03:05:00Z' },
+  { id: 3, ticketId: 'ticket-1', ticketNo: 'RQ-2611-0001', title: 'แอร์ไม่เย็น', kind: 'comment', createdAt: '2026-11-10T05:00:00Z', readAt: null },
+  { id: 2, ticketId: 'ticket-1', ticketNo: 'RQ-2611-0001', title: 'แอร์ไม่เย็น', kind: 'assigned', createdAt: '2026-11-10T04:30:00Z', readAt: null },
+  { id: 1, ticketId: 'ticket-1', ticketNo: 'RQ-2611-0001', title: 'แอร์ไม่เย็น', kind: 'new', createdAt: '2026-11-10T03:00:00Z', readAt: '2026-11-10T03:05:00Z' },
 ] as const;
 
 beforeEach(() => {
@@ -60,9 +61,14 @@ test('อ่านทั้งหมด marks everything read and refreshes', as
 });
 
 test('no อ่านทั้งหมด button when everything is read, and an empty list says so', () => {
-  const { unmount } = render(<NotificationList items={[{ ...items[1] }]} />);
+  const { unmount } = render(<NotificationList items={[{ ...items[2] }]} />);
   expect(screen.queryByRole('button', { name: 'อ่านทั้งหมด' })).toBeNull();
   unmount();
   render(<NotificationList items={[]} />);
   expect(screen.getByText('ยังไม่มีการแจ้งเตือน')).toBeTruthy();
+});
+
+test('a comment notification reads as a new comment on the ticket', () => {
+  setup();
+  expect(screen.getByRole('button', { name: /ความเห็นใหม่ RQ-2611-0001/ })).toBeTruthy();
 });

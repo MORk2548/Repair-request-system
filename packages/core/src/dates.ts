@@ -22,9 +22,15 @@ const isRealDate = (s: string): boolean => {
   const [y, m, d] = s.split('-').map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d)).toISOString().startsWith(s);
 };
-const isoDate = z.string('วันที่ไม่ถูกต้อง').refine(isRealDate, 'วันที่ไม่ถูกต้อง');
+export const isoDate = z.string('วันที่ไม่ถูกต้อง').refine(isRealDate, 'วันที่ไม่ถูกต้อง');
 
 export const dateRangeSchema = z
   .object({ from: isoDate, to: isoDate })
   .refine((r) => r.from <= r.to, { message: 'วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด', path: ['from'] });
 export type DateRange = z.output<typeof dateRangeSchema>;
+
+// created_at bounds for tickets reported on Bangkok days from..to, both included (UTC+7 all year)
+export const bangkokDayBounds = (from: string | undefined, to: string | undefined): { gte?: string; lt?: string } => ({
+  ...(from && { gte: new Date(`${from}T00:00:00+07:00`).toISOString() }),
+  ...(to && { lt: new Date(Date.parse(`${to}T00:00:00+07:00`) + 86_400_000).toISOString() }),
+});

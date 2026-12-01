@@ -64,10 +64,25 @@ test.describe('full ticket cycle', () => {
     await expect(page.getByText('AC-0001 แอร์ห้องประชุมใหญ่')).toBeVisible();
     await expect(page.getByRole('img', { name: /^รูปก่อนซ่อม รูปที่ 1 ของใบ RQ-/ })).toBeVisible();
     await expect(statusBadge(page, 'ใหม่')).toBeVisible();
+
+    // while it is new the reporter can still fix the details, and the timeline says what changed
+    await page.getByRole('button', { name: 'แก้ไขรายละเอียด' }).click();
+    await page.getByLabel('ความเร่งด่วน').selectOption({ label: 'ด่วน' });
+    await page.getByRole('button', { name: 'บันทึกการแก้ไข' }).click();
+    await expect(page.getByText('แก้ไข: ความเร่งด่วน')).toBeVisible();
   });
 
   test('admin assigns the first technician', async ({ browser }) => {
     const page = await signIn(browser, ADMIN);
+    // the search finds this run's ticket by its title, and an unknown word finds nothing
+    await page.getByRole('searchbox', { name: 'ค้นหา' }).fill(RUN_ID);
+    await page.getByRole('button', { name: 'ค้นหา', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`q=${RUN_ID}`));
+    await expect(page.getByRole('row').filter({ hasText: TITLE })).toBeVisible();
+    await page.getByRole('searchbox', { name: 'ค้นหา' }).fill(`${RUN_ID}-none`);
+    await page.getByRole('button', { name: 'ค้นหา', exact: true }).click();
+    await expect(page.getByText('ไม่พบใบแจ้งซ่อมที่ตรงกับการค้นหา')).toBeVisible();
+
     await page.goto(ticketUrl);
     await actions(page).getByRole('button', { name: 'มอบหมายช่าง' }).click();
     await page.getByLabel('ช่าง', { exact: true }).selectOption({ label: FIRST_TECH.name });

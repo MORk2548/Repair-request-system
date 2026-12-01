@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isoDate } from './dates.ts';
 import type { TicketStatus } from './status.ts';
 
 export const PRIORITIES = ['low', 'normal', 'urgent'] as const;
@@ -35,6 +36,10 @@ export const createTicketSchema = z.object({
   clientRequestId: z.uuid(),
 });
 export type CreateTicketInput = z.output<typeof createTicketSchema>;
+
+// what update_ticket_details() (0028_edit_ticket.sql) may change after a ticket is filed
+export const editTicketSchema = createTicketSchema.pick({ title: true, description: true, location: true, categoryId: true, priority: true });
+export type EditTicketInput = z.output<typeof editTicketSchema>;
 
 export const resolutionSchema = requiredText('วิธีแก้ไข', 1, 1000);
 
@@ -77,4 +82,20 @@ export type Ticket = {
   updatedAt: string;
 };
 
-export type TicketEventAction = 'created' | 'status' | 'assigned' | 'reassigned' | 'comment';
+export const TICKET_EVENT_ACTIONS = ['created', 'status', 'assigned', 'reassigned', 'comment', 'edited'] as const;
+export type TicketEventAction = (typeof TICKET_EVENT_ACTIONS)[number];
+
+// /tickets?q=&from=&to=&category=&branch= query strings; a blank value means no filter
+const blank = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+const filterId = z.preprocess(blank, z.coerce.number({ error: 'ตัวกรองไม่ถูกต้อง' }).int({ error: 'ตัวกรองไม่ถูกต้อง' }).positive({ error: 'ตัวกรองไม่ถูกต้อง' }).max(2_147_483_647, { error: 'ตัวกรองไม่ถูกต้อง' }).optional());
+
+export const ticketSearchSchema = z
+  .object({
+    q: z.preprocess(blank, z.string().trim().max(100, 'คำค้นยาวได้ไม่เกิน 100 ตัวอักษร').optional()),
+    from: z.preprocess(blank, isoDate.optional()),
+    to: z.preprocess(blank, isoDate.optional()),
+    categoryId: filterId,
+    branchId: filterId,
+  })
+  .refine((s) => !s.from || !s.to || s.from <= s.to, { message: 'วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด', path: ['from'] });
+export type TicketSearch = z.output<typeof ticketSearchSchema>;
