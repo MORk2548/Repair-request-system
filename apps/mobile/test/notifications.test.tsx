@@ -2,11 +2,15 @@ import { countUnread, listNotifications, markNotificationsRead, type Notificatio
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import NotificationsScreen from '../app/(tabs)/notifications';
 import TabsLayout from '../app/(tabs)/_layout';
+import { UnreadProvider, useUnread } from '../lib/unread';
+import { Text } from 'react-native';
 
 jest.mock('@repair/api', () => ({ listNotifications: jest.fn(), countUnread: jest.fn(), markNotificationsRead: jest.fn() }));
 jest.mock('../lib/supabase', () => ({ db: {} }));
 jest.mock('../lib/useProfile', () => ({ useProfile: () => ({ userId: 'me', profile: { id: 'me', displayName: 'ฉัน', role: 'reporter', branchId: null } }) }));
 jest.mock('../lib/push', () => ({ signOut: jest.fn() }));
+// a plain function, so resetAllMocks keeps its subscription
+jest.mock('expo-notifications', () => ({ addNotificationReceivedListener: () => ({ remove: () => {} }) }));
 const mockRouter = { push: jest.fn() };
 let mockPath = '/tickets';
 jest.mock('expo-router', () => {
@@ -91,4 +95,23 @@ test('the notifications tab shows the unread count, refreshed when the user move
   await rerender(<TabsLayout />);
   expect(await screen.findByText('notifications:-')).toBeTruthy();
   expect(screen.getByText('tickets:-')).toBeTruthy();
+});
+
+function Badge() {
+  return <Text>{`badge:${useUnread().count}`}</Text>;
+}
+
+test('"อ่านทั้งหมด" also clears the tab badge', async () => {
+  jest.mocked(countUnread).mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+  jest.mocked(listNotifications).mockResolvedValue([item(2)]);
+  const user = userEvent.setup();
+  await render(
+    <UnreadProvider>
+      <Badge />
+      <NotificationsScreen />
+    </UnreadProvider>,
+  );
+  expect(await screen.findByText('badge:1')).toBeTruthy();
+  await user.press(await screen.findByRole('button', { name: 'อ่านทั้งหมด' }));
+  expect(await screen.findByText('badge:0')).toBeTruthy();
 });

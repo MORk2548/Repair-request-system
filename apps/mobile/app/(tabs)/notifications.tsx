@@ -6,6 +6,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { Screen } from '../../components/Screen';
 import { Alert, Button, useUi } from '../../components/ui';
 import { db } from '../../lib/supabase';
+import { useUnread } from '../../lib/unread';
 
 function Row({ n, onPress }: { n: Notification; onPress: () => void }) {
   const { colors, styles } = useUi();
@@ -35,6 +36,7 @@ export default function NotificationsScreen() {
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { refresh: refreshBadge } = useUnread();
 
   const reload = useCallback(async () => {
     try {
@@ -64,6 +66,7 @@ export default function NotificationsScreen() {
     setBusy(true);
     try {
       await markNotificationsRead(db, 'all');
+      refreshBadge();
       await reload();
     } catch {
       setFailed(true);

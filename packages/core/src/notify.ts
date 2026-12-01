@@ -27,11 +27,12 @@ const RECIPIENTS: Readonly<Record<NotifyKind, (t: TicketPeople, s: Staff) => (st
   new: (t, s) => [...[...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)), t.reporterId],
   assigned: (t) => [t.assigneeId, t.reporterId],
   in_progress: (t) => [t.reporterId, t.assigneeId],
-  on_hold: (t, s) => [t.reporterId, ...s.adminIds],
+  on_hold: (t, s) => [t.reporterId, t.assigneeId, ...s.adminIds],
   done: (t, s) => [t.reporterId, ...s.adminIds],
   closed: (t, s) => [t.assigneeId, ...s.adminIds],
-  cancelled: (t, s) => [t.assigneeId, ...s.adminIds],
-  released: (t, s) => [...[...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)), t.reporterId],
+  cancelled: (t, s) => [t.reporterId, t.assigneeId, ...s.adminIds],
+  // transition_ticket() writes this event before clearing the assignee, so assigneeId is the technician who held the ticket
+  released: (t, s) => [...[...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)), t.reporterId, t.assigneeId],
   // until a technician holds the ticket, admins answer the reporter
   comment: (t, s) => [t.reporterId, ...(t.assigneeId ? [t.assigneeId] : s.adminIds)],
 };
@@ -52,13 +53,13 @@ const MESSAGES: Readonly<Record<NotifyKind, NotifyMessage>> = {
   closed: { title: 'ปิดงาน', body: 'ใบแจ้งซ่อมนี้ปิดงานแล้ว' },
   cancelled: { title: 'ยกเลิกใบแจ้ง', body: 'ใบแจ้งซ่อมนี้ถูกยกเลิกแล้ว' },
   comment: { title: 'ความเห็นใหม่', body: 'มีความเห็นใหม่ในใบแจ้งซ่อม' },
-  released: { title: 'งานกลับเข้าคิว', body: 'ช่างคืนงาน ใบแจ้งซ่อมนี้รอช่างรับงานใหม่' },
+  released: { title: 'งานกลับเข้าคิว', body: 'ใบแจ้งซ่อมนี้ถูกคืนเข้าคิว รอช่างรับงานใหม่' },
 };
 
 // what a reporter reads instead, where it differs from the staff message
 const REPORTER_MESSAGES: Readonly<Partial<Record<NotifyKind, NotifyMessage>>> = {
   new: { title: 'เปิดงานแจ้งซ่อมให้คุณแล้ว', body: 'เจ้าหน้าที่เปิดใบแจ้งซ่อมแทนคุณแล้ว ติดตามสถานะได้ในระบบ' },
-  released: { title: 'งานกลับเข้าคิว', body: 'ช่างคืนงาน ใบแจ้งซ่อมของคุณกลับเข้าคิวรอช่างรับงานใหม่' },
+  released: { title: 'งานกลับเข้าคิว', body: 'ใบแจ้งซ่อมของคุณกลับเข้าคิว รอช่างรับงานใหม่' },
 };
 
 export type Audience = 'staff' | 'reporter';

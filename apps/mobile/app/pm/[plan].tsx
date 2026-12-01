@@ -115,7 +115,8 @@ export default function InspectScreen() {
             <>
               {items.map((item, i) => (
                 <Choices
-                  key={item}
+                  // items may repeat a text; their order is fixed
+                  key={i}
                   label={`${i + 1}. ${item}`}
                   options={RESULT_CHOICES}
                   value={results[i] ?? null}

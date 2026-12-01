@@ -63,6 +63,21 @@ begin
     raise exception using errcode = 'P0001', message = 'invalid_cost';
   end if;
 
+  -- a return to the queue writes its event first: notify_ticket_event() reads the ticket's assignee in this
+  -- statement, so the technician who held it is still there and hears about it (RECIPIENTS.released in @repair/core)
+  if p_to = 'new' then
+    insert into public.ticket_events (ticket_id, actor_id, action, from_status, to_status, detail)
+    values (
+      p_ticket_id, auth.uid(),
+      case when v_from = 'new' and p_to = 'assigned' then 'assigned' else 'status' end::public.ticket_event_action,
+      v_from, p_to,
+      case
+        when (v_from::text || '>' || p_to::text) in ('done>in_progress', 'in_progress>on_hold', 'assigned>new') then pg_catalog.btrim(p_resolution)
+        when p_to = 'done' or v_from = 'done' then v_ticket.resolution
+      end
+    );
+  end if;
+
   update public.tickets set
     status = p_to,
     version = version + 1,
@@ -78,16 +93,18 @@ begin
     perform public.sync_equipment_status(v_ticket.equipment_id);
   end if;
 
-  insert into public.ticket_events (ticket_id, actor_id, action, from_status, to_status, detail)
-  values (
-    p_ticket_id, auth.uid(),
-    case when v_from = 'new' and p_to = 'assigned' then 'assigned' else 'status' end::public.ticket_event_action,
-    v_from, p_to,
-    case
-      when (v_from::text || '>' || p_to::text) in ('done>in_progress', 'in_progress>on_hold', 'assigned>new') then pg_catalog.btrim(p_resolution)
-      when p_to = 'done' or v_from = 'done' then v_ticket.resolution
-    end
-  );
+  if p_to <> 'new' then
+    insert into public.ticket_events (ticket_id, actor_id, action, from_status, to_status, detail)
+    values (
+      p_ticket_id, auth.uid(),
+      case when v_from = 'new' and p_to = 'assigned' then 'assigned' else 'status' end::public.ticket_event_action,
+      v_from, p_to,
+      case
+        when (v_from::text || '>' || p_to::text) in ('done>in_progress', 'in_progress>on_hold', 'assigned>new') then pg_catalog.btrim(p_resolution)
+        when p_to = 'done' or v_from = 'done' then v_ticket.resolution
+      end
+    );
+  end if;
   return v_ticket;
 end $$;
 

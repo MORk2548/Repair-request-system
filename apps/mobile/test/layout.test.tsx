@@ -15,6 +15,7 @@ jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   getLastNotificationResponseAsync: jest.fn(async () => null),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
 const mockEnv: { envError: string | null } = jest.requireMock('../lib/env');
 

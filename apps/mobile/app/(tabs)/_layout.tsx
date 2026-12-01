@@ -1,10 +1,9 @@
-import { countUnread } from '@repair/api';
-import { Tabs, usePathname } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Tabs } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 import { useUi } from '../../components/ui';
 import { signOut } from '../../lib/push';
 import { db } from '../../lib/supabase';
+import { UnreadProvider, useUnread } from '../../lib/unread';
 import { useProfile } from '../../lib/useProfile';
 
 function SignOutButton() {
@@ -22,26 +21,17 @@ function SignOutButton() {
   );
 }
 
-// the unread count for the badge, read again on every move between screens (opening a notification marks it read)
-function useUnreadCount(): number {
-  const path = usePathname();
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    let live = true;
-    countUnread(db).then(
-      (n) => live && setCount(n),
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [path]);
-  return count;
+export default function TabsLayout() {
+  return (
+    <UnreadProvider>
+      <TabsWithBadge />
+    </UnreadProvider>
+  );
 }
 
-export default function TabsLayout() {
+function TabsWithBadge() {
   const { colors } = useUi();
-  const unread = useUnreadCount();
+  const { count: unread } = useUnread();
   const { profile } = useProfile();
   return (
     <Tabs

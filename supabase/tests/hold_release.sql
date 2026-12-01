@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -61,6 +61,10 @@ select is((public.transition_ticket('50000000-0000-0000-0000-000000000001', 'on_
 select is((public.transition_ticket('50000000-0000-0000-0000-000000000001', 'in_progress', 5)).status::text, 'in_progress', 'and resumes it');
 
 -- returning to the queue
+reset role;
+delete from vault.secrets where name in ('notify_function_url', 'notify_webhook_secret');
+select vault.create_secret('http://kong:8000/functions/v1/notify-ticket-event', 'notify_function_url');
+select vault.create_secret('test-secret', 'notify_webhook_secret');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000d');
 select throws_ok($$ select public.transition_ticket('50000000-0000-0000-0000-000000000002', 'new', 1, null, 'not mine') $$, 'P0001', 'forbidden_transition', 'another technician cannot return it');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
@@ -71,6 +75,15 @@ select is(
   'the assignee returns it to the queue and is cleared from it'
 );
 select is((select count(*)::int from public.tickets where id = '50000000-0000-0000-0000-000000000002'), 1, 'and still sees it in the queue');
+reset role;
+select is(
+  (select pg_catalog.convert_from(body, 'UTF8')::jsonb ->> 'assignee_id' from net.http_request_queue
+   where pg_catalog.convert_from(body, 'UTF8')::jsonb ->> 'ticket_id' = '50000000-0000-0000-0000-000000000002'
+   order by id desc limit 1),
+  '00000000-0000-0000-0000-00000000000c',
+  'the return notification still names the technician who held the ticket'
+);
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
 
 -- cancelling during a repair
 select throws_ok($$ select public.transition_ticket('50000000-0000-0000-0000-000000000003', 'cancelled', 1) $$, 'P0001', 'forbidden_transition', 'a technician cannot cancel a repair');
