@@ -651,6 +651,8 @@ test('VersionConflictError shows reload message', /* … */);
 
 ### Task 12.3: แอปมือถือ build ด้วย EAS
 
+พักไว้ (2026-12-01): ผู้ใช้ตัดสินใจยังไม่ปล่อยแอปมือถือ โค้ดแอปเก็บไว้ตามเดิม ไม่ต้องทำ step ด้านล่างจนกว่าจะกลับมาเปิดใหม่
+
 - [ ] **Step 1:** สมัครบัญชี Expo แล้ว `npx eas init` ใน `apps/mobile` (เขียน `extra.eas.projectId` ลง `app.json`) — ไม่มี project id แอปจะข้ามการลงทะเบียน push; push บน Android ต้องอัปโหลด FCM credentials (ไฟล์ service account ของ Firebase) ด้วย `eas credentials` และ push บน iOS ต้องมี Apple Developer account ให้ EAS สร้าง APNs key
 - [ ] **Step 2: build** ด้วย `eas build --profile preview` (internal distribution) ชี้ไปที่ project จริง
 - [ ] **Step 3: ลองบนมือถือจริงหนึ่งเครื่อง:** สร้างใบ → admin มอบหมาย → ได้ push ภายใน 1 นาที
@@ -1082,6 +1084,51 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 - core `myProfileSchema`; api `updateMyProfile`, `Account.phone`, `TicketDetail.phones`; เว็บ `/account` ฟอร์มแก้ชื่อและเบอร์; หน้าใบงาน (เว็บและแอป) แสดงเบอร์ของผู้แจ้งและช่างเป็นลิงก์ `tel:`
 
 - [x] **Step 1: เทสต์** pgTAP (แก้ role ตัวเองไม่ได้, แก้แถวคนอื่นไม่ได้), api, core, web `ProfileForm.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 38: พักงานรออะไหล่ คืนงานเข้าคิว และยกเลิกระหว่างซ่อม
+
+งานที่รออะไหล่ค้างเป็น "กำลังดำเนินการ" ทำให้สถิติเพี้ยน ช่างรับงานผิดแล้วคืนไม่ได้ และใบที่เริ่มซ่อมแล้วยกเลิกไม่ได้
+- สถานะใหม่ `on_hold` (รออะไหล่) อยู่ระหว่าง `in_progress` กับ `done` และนับเป็นงานเปิด (`OPEN_STATUSES`); `0031_on_hold_status.sql` เพิ่มค่า enum อย่างเดียว เพราะค่าใหม่ใช้ใน transaction เดียวกันไม่ได้
+- `0032_hold_release_cancel.sql`: แถวใหม่ใน `status_transitions` (และ `TRANSITIONS` ใน core ให้ตรงกัน): `in_progress → on_hold` และ `on_hold → in_progress` (ช่างผู้รับผิดชอบ, admin), `on_hold → cancelled` และ `in_progress → cancelled` (admin), `assigned → new` (คืนงานเข้าคิว: ช่างผู้รับผิดชอบ, admin; ล้างช่างออก); `transition_ticket` ต้องมีเหตุผลสำหรับพักงานและคืนงาน (`reason_required`) และเก็บเป็น detail ของ event; `reassign_ticket` ส่งต่อจาก `on_hold` ได้; `sync_equipment_status` ถืออุปกรณ์ของใบ `on_hold` เป็น `under_repair`; dashboard นับ `on_hold` ใน "กำลังซ่อม", รายงานสาขานับเป็นงานค้าง, `admin-users` นับเป็นงานค้างเมื่อปิดบัญชีช่าง
+- core: ตาราง `REASON_PROMPTS` (key `from>to`) เป็นที่เดียวที่บอกว่าการเปลี่ยนไหนต้องมีเหตุผลและชื่อช่องภาษาไทย ใช้ทั้งปุ่ม (`ticketActions`), ฟอร์ม (เว็บและแอป แทนแผง reopen เดิม) และบันทึกใน timeline (`reasonNote`); `eventLabel` เรียก `assigned → new` ว่า "คืนงานเข้าคิว"; แจ้งเตือนชนิดใหม่ `released` (ใบกลับเข้าคิว ไปถึงช่างและ admin แบบเดียวกับใบใหม่ ผู้แจ้ง และช่างที่ถือใบอยู่ ซึ่ง `transition_ticket` บันทึก event ก่อนล้างช่าง) และ `on_hold` (ผู้แจ้ง ช่าง และ admin); ยกเลิกแจ้งผู้แจ้งด้วย; ใบที่คืนเข้าคิวนับเกินกำหนดจากเวลาแจ้งเดิมตามกฎเดิม
+- สีของ `.status-on_hold` (เว็บ ทั้งสองธีม) และ `statusColor` (แอป) ผ่าน 4.5:1
+
+- [x] **Step 1: เทสต์** pgTAP `hold_release.sql`, parity, core `actions`/`notify`/`display`/`overdue`, web/mobile `StatusActions`, api
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 39: หน้าการแจ้งเตือนในแอปมือถือ
+
+แอปมีแค่แท็บใบงานและตั้งค่า ถ้าพลาด push ไปก็ไม่มีที่ดูย้อนหลัง
+- แท็บใหม่ "แจ้งเตือน" (`app/(tabs)/notifications.tsx`) ใช้ `listNotifications`, `countUnread`, `markNotificationsRead` เหมือนเว็บ: แตะแล้วทำเครื่องหมายว่าอ่านและเปิดใบงาน, "อ่านทั้งหมด", ดึงลงเพื่อรีเฟรช, โหลดใหม่เมื่อกลับมาที่แท็บ; ตัวเลขยังไม่อ่านบนไอคอนแท็บ (`tabBarBadge`, อ่านใหม่ทุกครั้งที่เปลี่ยนหน้า); ข้อความจาก core `messageFor`
+
+- [x] **Step 1: เทสต์** `test/notifications.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 40: บันทึกผลตรวจ PM ในแอปมือถือ
+
+ช่างตรวจ PM ที่หน้างาน แต่บันทึกผลได้เฉพาะบนเว็บ
+- แท็บ "งาน PM" (ช่างและ admin) แสดงรอบที่ยังไม่บันทึกผลจาก `getCalendar` (เกินกำหนดย้อนหลัง 30 วันเท่ากับอีเมลเตือน ถึงล่วงหน้า `PM_EARLY_DAYS`; `listPlans` ให้แค่รอบถัดไปจึงไม่เห็นรอบที่เลยมาแล้ว) เรียงตามวันครบกำหนด ป้ายเกินกำหนด/ครบกำหนด; แตะแล้วไปหน้า `pm/[plan].tsx` บันทึกผลรอบนั้น: แต่ละรายการตรวจเลือกผ่าน/ไม่ผ่าน, หมายเหตุ, เมื่อมีข้อไม่ผ่านเปิดใบแจ้งซ่อมได้ (หัวข้อ หมวด) แล้วเรียก `recordInspection`; ข้อผิดพลาดใช้ `INSPECTION_ERROR_MESSAGES` เหมือนเว็บ
+- กฎเดิมทั้งหมดอยู่ใน `record_inspection()` อยู่แล้ว ไม่มี migration
+
+- [x] **Step 1: เทสต์** `test/pm.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 41: ชื่อคนในใบงานแบบไม่ scan ทั้งตาราง และ index ของ tickets
+
+view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ comments ทั้งหมดแล้วเรียก `can_see_ticket()` ทีละแถว ทุกครั้งที่เปิดหน้าใบงาน (ดู `explain` แล้ว: seq scan ทั้งสี่ตาราง) จึงช้าลงตามข้อมูลสะสม
+- `0033_ticket_people_rpc.sql`: ลบ view แล้วสร้าง RPC `ticket_people(p_ticket_id uuid)` (security definer) คืน `id, display_name, phone` เฉพาะผู้แจ้ง ช่าง ผู้ทำ event และผู้เขียนความเห็นของใบนั้น เบอร์เฉพาะผู้แจ้งกับช่าง (กฎเดิมของ `0030`) และคืนว่างเมื่อผู้เรียกมองไม่เห็นใบ; `getTicket` เรียก RPC นี้แทน
+- index `tickets(equipment_id)` และ `tickets(category_id)` (ประวัติอุปกรณ์, sync สถานะอุปกรณ์, รายงาน, ตัวกรองหมวด); `tickets(created_at desc, id desc)` มีแล้วใน `0029`
+
+- [x] **Step 1: เทสต์** pgTAP `rls.sql`, `profile_phone.sql` (ใบที่มองไม่เห็นคืนว่าง), api `getTicket`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 42: CORS ของ admin-users และ CSP ที่ส่งซ้ำ
+
+- `admin-users` ตอบ `Access-Control-Allow-Origin: *`: ให้ตอบเฉพาะ origin ของ `WEB_BASE_URL` (และ `localhost`/`127.0.0.1` พอร์ตใดก็ได้เมื่อ `WEB_BASE_URL` เป็น localhost เพื่อให้ dev 3000/3001/3100 และ e2e 3200 ใช้ได้โดยไม่ต้องตั้ง env เพิ่ม) พร้อม `Vary: Origin`; origin อื่นไม่ได้ header นี้ (Vercel preview หรือโดเมนใหม่ใน 12.4 ต้องแก้ secret `WEB_BASE_URL` ก่อน ฟอร์ม admin บนเบราว์เซอร์จึงจะใช้ได้; local Kong ใส่ `*` ทับเอง จึงเห็นผลเฉพาะบน cloud) กฎอยู่ใน `handler.ts` (`corsHeaders`) เพื่อให้ Vitest ทดสอบได้
+- `next.config.ts` ส่ง `Content-Security-Policy: frame-ancestors 'none'` ซ้ำกับ CSP เต็มของ middleware: ลบออก header อื่นคงไว้ (`X-Frame-Options: DENY` ยังกันการ frame ไฟล์ static ที่ middleware ไม่ผ่าน)
+
+- [x] **Step 1: เทสต์** `admin-users/handler.test.ts` (`corsHeaders`)
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
 ---

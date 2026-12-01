@@ -23,9 +23,9 @@ test('a reporter reopening a done ticket notifies the assignee', () => expect(to
 
 test('done notifies the reporter and admins', () => expect(to('done', 't1')).toEqual(['a1', 'a2', 'r1']));
 
-test('closed and cancelled notify the assignee and admins', () => {
+test('closed notifies the assignee and admins, and cancelled also the reporter', () => {
   expect(to('closed', 'r1')).toEqual(['a1', 'a2', 't1']);
-  expect(to('cancelled', 'a1', { reporterId: 'r1', assigneeId: null })).toEqual(['a2']);
+  expect(to('cancelled', 'a1', { reporterId: 'r1', assigneeId: null })).toEqual(['a2', 'r1']);
 });
 
 test('no duplicates when reporter is also admin', () =>
@@ -97,3 +97,22 @@ test('notifyKind is the status of a status event, comment for a comment, and not
 
 test('a comment message names the ticket and never carries the comment', () =>
   expect(messageFor('comment', 'RQ-2611-0001')).toEqual({ title: 'ความเห็นใหม่ RQ-2611-0001', body: 'มีความเห็นใหม่ในใบแจ้งซ่อม' }));
+
+test('a status event back to new is a return to the queue, not a new ticket', () => {
+  expect(notifyKind('created', 'new')).toBe('new');
+  expect(notifyKind('status', 'new')).toBe('released');
+});
+
+test('a ticket back in the queue reaches staff like a new one and tells its reporter, never the technician who returned it', () => {
+  // the event carries the technician who held the ticket; they are the actor when they return it themself
+  expect(to('released', 't1')).toEqual(['a1', 'a2', 'r1', 't2']);
+  expect(to('released', 'a1')).toEqual(['a2', 'r1', 't1', 't2']);
+  expect(messageFor('released', 'RQ-2611-0001')).toEqual({ title: 'งานกลับเข้าคิว RQ-2611-0001', body: 'ใบแจ้งซ่อมนี้ถูกคืนเข้าคิว รอช่างรับงานใหม่' });
+  expect(messageFor('released', 'RQ-2611-0001', 'reporter').body).toBe('ใบแจ้งซ่อมของคุณกลับเข้าคิว รอช่างรับงานใหม่');
+});
+
+test('a paused repair tells the reporter, the admins and the technician when an admin paused it', () => {
+  expect(to('on_hold', 't1')).toEqual(['a1', 'a2', 'r1']);
+  expect(to('on_hold', 'a1')).toEqual(['a2', 'r1', 't1']);
+  expect(messageFor('on_hold', 'RQ-2611-0001').title).toBe('รออะไหล่ RQ-2611-0001');
+});

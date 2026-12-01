@@ -1,5 +1,5 @@
 import { getTicket, listTechnicians, type Technician, type TicketDetail } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, confirmDeadline, editedNote, eventLabel, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, confirmDeadline, editedNote, eventLabel, reasonNote, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -189,9 +189,7 @@ export default function TicketScreen() {
                 {e.action === 'created' && intakeNote(e.detail, name(e.actorId)) ? (
                   <Text style={{ color: colors.text }}>{intakeNote(e.detail, name(e.actorId))}</Text>
                 ) : null}
-                {e.action === 'status' && e.fromStatus === 'done' && e.toStatus === 'in_progress' && e.detail ? (
-                  <Text style={{ color: colors.text }}>อาการที่ยังพบ: {e.detail}</Text>
-                ) : null}
+                {reasonNote(e) ? <Text style={{ color: colors.text }}>{reasonNote(e)}</Text> : null}
                 {e.action === 'status' && autoCloseNote(e.detail) ? <Text style={{ color: colors.text }}>{autoCloseNote(e.detail)}</Text> : null}
                 {e.action === 'reassigned' && e.detail ? <Text style={{ color: colors.text }}>เหตุผล: {e.detail}</Text> : null}
                 {e.action === 'edited' && editedNote(e.detail) ? <Text style={{ color: colors.text }}>{editedNote(e.detail)}</Text> : null}

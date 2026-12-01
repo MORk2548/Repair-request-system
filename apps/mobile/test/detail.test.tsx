@@ -230,3 +230,14 @@ test("the reporter's phone is shown and a tap opens the dialer", async () => {
   await user.press(screen.getByRole('link', { name: 'โทร 081-234 5678' }));
   expect(dial).toHaveBeenCalledWith('tel:0812345678');
 });
+
+test('the technician pauses a repair with what it waits for', async () => {
+  const user = await open(detail({ status: 'in_progress' }), { id: 'tech-1', role: 'technician' });
+  await user.press(screen.getByRole('button', { name: 'พักงาน (รออะไหล่)' }));
+  await user.press(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(await screen.findByText('กรุณากรอกสิ่งที่รอ เช่น อะไหล่')).toBeTruthy();
+  jest.mocked(transitionTicket).mockResolvedValue(detail({ status: 'on_hold' }));
+  await user.type(screen.getByLabelText('สิ่งที่รอ เช่น อะไหล่'), 'คอมเพรสเซอร์');
+  await user.press(screen.getByRole('button', { name: 'ยืนยัน' }));
+  expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 't-1', expectedVersion: 3, to: 'on_hold', reason: 'คอมเพรสเซอร์' });
+});

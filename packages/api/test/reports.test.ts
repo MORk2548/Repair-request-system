@@ -29,7 +29,7 @@ beforeAll(async () => {
 test('admin gets a camelCase summary of the range', async () => {
   const s = await getTicketSummary(admin.db, { from: day, to: day });
   expect(s.total).toBe(2);
-  expect(s.byStatus).toHaveLength(6);
+  expect(s.byStatus).toHaveLength(7);
   expect(s.byStatus[0]).toEqual({ status: 'new', count: 2 });
   expect(s.byCategory).toEqual([{ categoryId, name: expect.any(String), count: 2 }]);
   expect(s.byAssignee).toEqual([{ assigneeId: null, name: null, count: 2 }]);

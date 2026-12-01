@@ -44,8 +44,8 @@ insert into public.ticket_comments (ticket_id, author_id, body)
 values ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000e', 'admin note');
 
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
-select is((select phone from public.ticket_people where id = '00000000-0000-0000-0000-00000000000a'), '081-234 5678', 'the technician on the ticket reads the reporter''s phone');
-select is((select phone from public.ticket_people where id = '00000000-0000-0000-0000-00000000000e'), null, 'but not the phone of an admin who only commented');
+select is((select phone from public.ticket_people('40000000-0000-0000-0000-000000000001') where id = '00000000-0000-0000-0000-00000000000a'), '081-234 5678', 'the technician on the ticket reads the reporter''s phone');
+select is((select phone from public.ticket_people('40000000-0000-0000-0000-000000000001') where id = '00000000-0000-0000-0000-00000000000e'), null, 'but not the phone of an admin who only commented');
 reset role;
 select ok(not has_column_privilege('anon', 'public.profiles', 'phone', 'select'), 'anon cannot read phones');
 

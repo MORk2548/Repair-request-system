@@ -1,12 +1,12 @@
 import { ForbiddenTransitionError, VersionConflictError, attachPhoto, reassignTicket, transitionTicket, type Db, type Technician } from '@repair/api';
-import { MAX_PHOTOS, costSchema, reopenReasonSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction } from '@repair/core';
+import { MAX_PHOTOS, costSchema, reasonSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction, type TicketStatus } from '@repair/core';
 import { useRef, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { pickPhotos, preparePhoto, type PreparedPhoto } from '../lib/photos';
 import { db } from '../lib/supabase';
 import { Alert, Button, Choices, Field, useUi } from './ui';
 
-type Panel = 'idle' | 'assign' | 'done' | 'reopen' | 'reassign' | 'cancel' | 'conflict';
+type Panel = 'idle' | 'assign' | 'done' | 'reason' | 'reassign' | 'cancel' | 'conflict';
 type FieldName = 'assignee' | 'resolution' | 'reason' | 'cost' | 'afterPhotos' | 'symptom';
 
 // the same panels and messages as the web StatusActions
@@ -34,6 +34,8 @@ export function StatusActions({
   const [reason, setReason] = useState('');
   const [cost, setCost] = useState('');
   const [symptom, setSymptom] = useState('');
+  // the move the reason panel is for (REASON_PROMPTS in @repair/core) and the label of its field
+  const [move, setMove] = useState<{ to: TicketStatus; label: string }>({ to: 'in_progress', label: 'เหตุผล' });
   const [afterPhotos, setAfterPhotos] = useState<PreparedPhoto[]>([]);
 
   const base = { ticketId: ticket.id, expectedVersion: ticket.version };
@@ -84,7 +86,10 @@ export function StatusActions({
     if (a.kind === 'reassign') return open('reassign');
     if (a.needs === 'assignee') return open('assign');
     if (a.needs === 'resolution') return open('done');
-    if (a.needs === 'reason') return open('reopen');
+    if (a.needs === 'reason') {
+      setMove({ to: a.to, label: a.reasonLabel });
+      return open('reason');
+    }
     if (a.to === 'cancelled') return open('cancel');
     void run((db) => transitionTicket(db, { ...base, to: a.to }));
   }
@@ -98,8 +103,8 @@ export function StatusActions({
     if (panel === 'done' && !parsedResolution.success) found.resolution = parsedResolution.error.issues[0]!.message;
     const parsedCost = costSchema.safeParse(cost);
     if (panel === 'done' && !parsedCost.success) found.cost = parsedCost.error.issues[0]!.message;
-    const parsedSymptom = reopenReasonSchema.safeParse(symptom);
-    if (panel === 'reopen' && !parsedSymptom.success) found.symptom = parsedSymptom.error.issues[0]!.message;
+    const parsedSymptom = reasonSchema(move.label).safeParse(symptom);
+    if (panel === 'reason' && !parsedSymptom.success) found.symptom = parsedSymptom.error.issues[0]!.message;
     setFieldErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -114,7 +119,7 @@ export function StatusActions({
         await transitionTicket(db, { ...base, to: 'done', resolution: parsedResolution.data, cost: parsedCost.data });
       });
     }
-    if (panel === 'reopen' && parsedSymptom.success) void run((db) => transitionTicket(db, { ...base, to: 'in_progress', reason: parsedSymptom.data }));
+    if (panel === 'reason' && parsedSymptom.success) void run((db) => transitionTicket(db, { ...base, to: move.to, reason: parsedSymptom.data }));
     // a technician who hands the ticket over can no longer see it
     if (panel === 'reassign' && assignee) {
       void run((db) => reassignTicket(db, { ...base, assigneeId: assignee, reason: reason.trim() }), user.role === 'technician' ? onLeave : onChanged);
@@ -166,8 +171,8 @@ export function StatusActions({
               <Field label="เหตุผล" value={reason} onChangeText={setReason} error={fieldErrors.reason} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
             </>
           )}
-          {panel === 'reopen' && (
-            <Field label="อาการที่ยังพบ" value={symptom} onChangeText={setSymptom} error={fieldErrors.symptom} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
+          {panel === 'reason' && (
+            <Field label={move.label} value={symptom} onChangeText={setSymptom} error={fieldErrors.symptom} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
           )}
           {panel === 'done' && (
             <>

@@ -428,6 +428,7 @@ main { width: min(70rem, calc(100% - 4.2rem)); margin: 1.75rem auto 3.25rem; }
 .status-new { background: var(--primary-soft); color: var(--primary-dark); }
 .status-assigned { background: var(--assigned-soft); color: var(--assigned); }
 .status-in_progress { background: var(--warning-soft); color: var(--warning); }
+.status-on_hold { background: var(--danger-soft); color: var(--danger); }
 .status-done { background: var(--success-soft); color: var(--success); }
 .status-closed, .status-cancelled { background: var(--surface-soft); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
 
@@ -467,6 +468,7 @@ td .stack { min-width: 12rem; }
 .bar-new { background: var(--primary-dark); }
 .bar-assigned { background: var(--assigned); }
 .bar-in_progress { background: var(--warning); }
+.bar-on_hold { background: var(--danger); }
 .bar-done { background: var(--success); }
 .bar-closed, .bar-cancelled { background: var(--muted); }
 .bar-value { min-width: 5.5rem; font-variant-numeric: tabular-nums; font-weight: 600; }

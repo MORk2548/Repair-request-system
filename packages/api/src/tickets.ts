@@ -4,7 +4,7 @@ import {
   editTicketSchema,
   onBehalfSchema,
   overdueCutoff,
-  reopenReasonSchema,
+  reasonSchema,
   resolutionSchema,
   type CreateTicketInput,
   type EditTicketInput,
@@ -153,19 +153,15 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
       return s.signedUrl;
     });
   }
-  const personIds = [row.reporter_id, row.assignee_id, ...comments.map((c) => c.author_id), ...events.map((e) => e.actor_id)];
-  const people = await db
-    .from('ticket_people')
-    .select()
-    .in('id', [...new Set(personIds.filter((p) => p !== null))]);
+  const people = await db.rpc('ticket_people', { p_ticket_id: row.id });
   if (people.error) throwDbError(people.error);
   return {
     ...toTicket(row),
     categoryName: category?.name ?? null,
     branchName: branch?.name ?? null,
     equipment: equipment && { assetTag: equipment.asset_tag, name: equipment.name },
-    people: Object.fromEntries(people.data.map((p) => [p.id!, p.display_name!])),
-    phones: Object.fromEntries(people.data.flatMap((p) => (p.phone ? [[p.id!, p.phone]] : []))),
+    people: Object.fromEntries(people.data.map((p) => [p.id, p.display_name])),
+    phones: Object.fromEntries(people.data.flatMap((p) => (p.phone ? [[p.id, p.phone]] : []))),
     photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]!, kind: a.kind as PhotoKind })),
     comments: comments.map(toComment),
     // a comment event only exists to notify; the comment itself is in comments
@@ -198,7 +194,7 @@ export async function transitionTicket(
     assigneeId?: string;
     resolution?: string;
     cost?: number | null;
-    // why a done ticket goes back to in_progress; the RPC takes it in p_resolution
+    // the reason a move in REASON_PROMPTS needs (a reopen, a pause, a return to the queue); the RPC takes it in p_resolution
     reason?: string;
   },
 ): Promise<Ticket> {
@@ -209,7 +205,7 @@ export async function transitionTicket(
     ...(a.assigneeId !== undefined && { p_assignee: a.assigneeId }),
     ...(a.resolution !== undefined && { p_resolution: resolutionSchema.parse(a.resolution) }),
     ...(a.cost != null && { p_cost: a.cost }),
-    ...(a.reason !== undefined && { p_resolution: reopenReasonSchema.parse(a.reason) }),
+    ...(a.reason !== undefined && { p_resolution: reasonSchema('เหตุผล').parse(a.reason) }),
   });
   if (error) throwDbError(error);
   return toTicket(data);

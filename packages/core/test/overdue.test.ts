@@ -45,3 +45,12 @@ test('open tickets come first: overdue, then urgent, then oldest; finished ones 
     'closed-old',
   ]);
 });
+
+test('a ticket on hold is open work and sorts before finished tickets', () => {
+  const now = new Date('2026-11-20T00:00:00Z');
+  const rows = [
+    { status: 'done' as const, priority: 'normal' as const, createdAt: '2026-11-19T00:00:00Z' },
+    { status: 'on_hold' as const, priority: 'normal' as const, createdAt: '2026-11-01T00:00:00Z' },
+  ];
+  expect([...rows].sort(compareOpenFirst(now)).map((r) => r.status)).toEqual(['on_hold', 'done']);
+});

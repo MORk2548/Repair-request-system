@@ -1,11 +1,13 @@
 import type { EquipmentStatus } from './admin.ts';
 import type { Role, TicketStatus } from './status.ts';
+import { REASON_PROMPTS } from './actions.ts';
 import type { Priority, TicketEventAction } from './ticket.ts';
 
 export const STATUS_LABELS: Readonly<Record<TicketStatus, string>> = {
   new: 'ใหม่',
   assigned: 'มอบหมายแล้ว',
   in_progress: 'กำลังดำเนินการ',
+  on_hold: 'รออะไหล่',
   done: 'แก้ไขเสร็จ',
   closed: 'ปิดงาน',
   cancelled: 'ยกเลิก',
@@ -51,8 +53,18 @@ const EDITED_FIELD_LABELS: Readonly<Record<string, string>> = {
 export const editedNote = (detail: string | null): string | null =>
   detail ? `แก้ไข: ${detail.split(',').map((f) => EDITED_FIELD_LABELS[f] ?? f).join(', ')}` : null;
 
-export const eventLabel = (e: { action: TicketEventAction; toStatus: TicketStatus | null }): string =>
-  e.action === 'status' && e.toStatus ? STATUS_LABELS[e.toStatus] : EVENT_LABELS[e.action];
+type EventLike = { action: TicketEventAction; fromStatus?: TicketStatus | null; toStatus: TicketStatus | null };
+
+export const eventLabel = (e: EventLike): string => {
+  if (e.action !== 'status' || !e.toStatus) return EVENT_LABELS[e.action];
+  return e.fromStatus === 'assigned' && e.toStatus === 'new' ? 'คืนงานเข้าคิว' : STATUS_LABELS[e.toStatus];
+};
+
+// the reason a move in REASON_PROMPTS was made with, as the timeline shows it
+export const reasonNote = (e: EventLike & { detail: string | null }): string | null => {
+  const label = e.action === 'status' && e.fromStatus && e.toStatus ? REASON_PROMPTS[`${e.fromStatus}>${e.toStatus}`] : undefined;
+  return label && e.detail ? `${label}: ${e.detail}` : null;
+};
 
 const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
 const two = (n: number) => String(n).padStart(2, '0');

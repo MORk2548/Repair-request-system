@@ -48,8 +48,8 @@ select is((pg_temp.summary()->>'total')::int, 3, 'counts the tickets in range, b
 select is(pg_temp.category_count('rpt-cat-a'), 2::bigint, 'a ticket created 2090-11-30T17:30Z counts on 1 Dec Bangkok');
 select is(pg_temp.category_count('rpt-cat-b'), 1::bigint, 'only the mid-month category b ticket is in range');
 select is((pg_temp.summary()->>'avg_resolve_hours')::numeric, 3.0, 'two done tickets taking 2 and 4 hours average 3');
-select is(jsonb_array_length(pg_temp.summary()->'by_status'), 6, 'by_status lists every status');
-select is((select jsonb_agg(s->>'status') from jsonb_array_elements(pg_temp.summary()->'by_status') s), '["new","assigned","in_progress","done","closed","cancelled"]'::jsonb, 'by_status follows enum order');
+select is(jsonb_array_length(pg_temp.summary()->'by_status'), 7, 'by_status lists every status');
+select is((select jsonb_agg(s->>'status') from jsonb_array_elements(pg_temp.summary()->'by_status') s), '["new","assigned","in_progress","on_hold","done","closed","cancelled"]'::jsonb, 'by_status follows enum order');
 select is((select (s->>'count')::int from jsonb_array_elements(pg_temp.summary()->'by_status') s where s->>'status' = 'closed'), 0, 'a status with no tickets is listed with zero');
 select is((select (s->>'count')::int from jsonb_array_elements(pg_temp.summary()->'by_status') s where s->>'status' = 'done'), 2, 'done count');
 select is(

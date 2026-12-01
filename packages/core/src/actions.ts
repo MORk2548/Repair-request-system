@@ -2,20 +2,34 @@ import { canReassign, nextStatuses, type Role, type TicketStatus } from './statu
 import type { Ticket } from './ticket.ts';
 
 export type TicketAction =
-  | { kind: 'transition'; to: TicketStatus; label: string; needs?: 'assignee' | 'resolution' | 'reason' }
+  | { kind: 'transition'; to: TicketStatus; label: string; needs?: 'assignee' | 'resolution' }
+  | { kind: 'transition'; to: TicketStatus; label: string; needs: 'reason'; reasonLabel: string }
   | { kind: 'take'; label: 'รับงาน' }
   | { kind: 'reassign'; label: 'ส่งต่อช่างคนอื่น' };
 
-type TransitionAction = Extract<TicketAction, { kind: 'transition' }>;
+type Move = `${TicketStatus}>${TicketStatus}`;
 
-const TRANSITION_BUTTONS: Partial<Record<`${TicketStatus}>${TicketStatus}`, Pick<TransitionAction, 'label' | 'needs'>>> = {
+// the moves that need a reason and the Thai label of its field; transition_ticket() (0032_hold_release_cancel.sql)
+// refuses them without one and keeps it as the event detail, which reasonNote() shows on the timeline
+export const REASON_PROMPTS: Readonly<Partial<Record<Move, string>>> = {
+  'done>in_progress': 'อาการที่ยังพบ',
+  'in_progress>on_hold': 'สิ่งที่รอ เช่น อะไหล่',
+  'assigned>new': 'เหตุผลที่คืนงาน',
+};
+
+const TRANSITION_BUTTONS: Partial<Record<Move, { label: string; needs?: 'assignee' | 'resolution' }>> = {
   'new>assigned': { label: 'มอบหมายช่าง', needs: 'assignee' },
   'new>cancelled': { label: 'ยกเลิกใบแจ้ง' },
   'assigned>in_progress': { label: 'เริ่มงาน' },
   'assigned>cancelled': { label: 'ยกเลิกใบแจ้ง' },
+  'assigned>new': { label: 'คืนงานเข้าคิว' },
   'in_progress>done': { label: 'เสร็จงาน', needs: 'resolution' },
+  'in_progress>on_hold': { label: 'พักงาน (รออะไหล่)' },
+  'in_progress>cancelled': { label: 'ยกเลิกใบแจ้ง' },
+  'on_hold>in_progress': { label: 'ทำงานต่อ' },
+  'on_hold>cancelled': { label: 'ยกเลิกใบแจ้ง' },
   'done>closed': { label: 'ปิดงาน' },
-  'done>in_progress': { label: 'ขอแก้ไขใหม่', needs: 'reason' },
+  'done>in_progress': { label: 'ขอแก้ไขใหม่' },
 };
 
 // mirrors the ownership checks in transition_ticket() and reassign_ticket(); the database still decides
@@ -29,7 +43,12 @@ export function ticketActions(
   if (user.role === 'technician' && status === 'new') return next.includes('assigned') ? [{ kind: 'take', label: 'รับงาน' }] : [];
   if (user.role === 'technician' && ticket.assigneeId !== user.id) return [];
 
-  const actions: TicketAction[] = next.map((to) => ({ kind: 'transition', to, ...TRANSITION_BUTTONS[`${status}>${to}`]! }));
+  const actions: TicketAction[] = next.map((to): TicketAction => {
+    const move: Move = `${status}>${to}`;
+    const reasonLabel = REASON_PROMPTS[move];
+    const button = TRANSITION_BUTTONS[move]!;
+    return reasonLabel ? { kind: 'transition', to, label: button.label, needs: 'reason', reasonLabel } : { kind: 'transition', to, ...button };
+  });
   if (canReassign(status, user.role)) actions.push({ kind: 'reassign', label: 'ส่งต่อช่างคนอื่น' });
   return actions;
 }

@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { handle, type Deps, type Profile } from './handler.ts';
+import { corsHeaders, handle, type Deps, type Profile } from './handler.ts';
 
 const ADMIN = '00000000-0000-4000-8000-000000000001';
 const OTHER = '00000000-0000-4000-8000-000000000002';
@@ -196,4 +196,21 @@ test('a failed audit write does not fail a change that already happened', async 
   const r = await call({ action: 'update', userId: OTHER, displayName: 'ช่างสอง' });
   expect(r.status).toBe(200);
   expect(deps.updateProfile).toHaveBeenCalled();
+});
+
+test('CORS allows only the web app origin', () => {
+  const prod = 'https://repair.example.org';
+  expect(corsHeaders('https://repair.example.org', prod)['Access-Control-Allow-Origin']).toBe('https://repair.example.org');
+  expect(corsHeaders('https://evil.example', prod)['Access-Control-Allow-Origin']).toBeUndefined();
+  expect(corsHeaders(null, prod)['Access-Control-Allow-Origin']).toBeUndefined();
+  expect(corsHeaders('http://localhost:3200', prod)['Access-Control-Allow-Origin']).toBeUndefined();
+  expect(corsHeaders('https://evil.example', prod).Vary).toBe('Origin');
+});
+
+test('CORS allows any local port while the web app itself is local', () => {
+  for (const origin of ['http://localhost:3000', 'http://localhost:3200', 'http://127.0.0.1:3100']) {
+    expect(corsHeaders(origin, 'http://localhost:3000')['Access-Control-Allow-Origin']).toBe(origin);
+  }
+  expect(corsHeaders('http://localhost.evil.example', 'http://localhost:3000')['Access-Control-Allow-Origin']).toBeUndefined();
+  expect(corsHeaders('https://evil.example', 'http://localhost:3000')['Access-Control-Allow-Origin']).toBeUndefined();
 });
