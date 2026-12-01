@@ -1084,6 +1084,34 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 - [x] **Step 1: เทสต์** pgTAP (แก้ role ตัวเองไม่ได้, แก้แถวคนอื่นไม่ได้), api, core, web `ProfileForm.test.tsx`
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
+### Task 38: พักงานรออะไหล่ คืนงานเข้าคิว และยกเลิกระหว่างซ่อม
+
+งานที่รออะไหล่ค้างเป็น "กำลังดำเนินการ" ทำให้สถิติเพี้ยน ช่างรับงานผิดแล้วคืนไม่ได้ และใบที่เริ่มซ่อมแล้วยกเลิกไม่ได้
+- สถานะใหม่ `on_hold` (รออะไหล่) อยู่ระหว่าง `in_progress` กับ `done` และนับเป็นงานเปิด (`OPEN_STATUSES`); `0031_on_hold_status.sql` เพิ่มค่า enum อย่างเดียว เพราะค่าใหม่ใช้ใน transaction เดียวกันไม่ได้
+- `0032_hold_release_cancel.sql`: แถวใหม่ใน `status_transitions` (และ `TRANSITIONS` ใน core ให้ตรงกัน): `in_progress → on_hold` และ `on_hold → in_progress` (ช่างผู้รับผิดชอบ, admin), `on_hold → cancelled` และ `in_progress → cancelled` (admin), `assigned → new` (คืนงานเข้าคิว: ช่างผู้รับผิดชอบ, admin; ล้างช่างออก); `transition_ticket` ต้องมีเหตุผลสำหรับพักงานและคืนงาน (`reason_required`) และเก็บเป็น detail ของ event; `reassign_ticket` ส่งต่อจาก `on_hold` ได้; `sync_equipment_status` ถืออุปกรณ์ของใบ `on_hold` เป็น `under_repair`; dashboard นับ `on_hold` ใน "กำลังซ่อม", รายงานสาขานับเป็นงานค้าง, `admin-users` นับเป็นงานค้างเมื่อปิดบัญชีช่าง
+- core: ตาราง `REASON_PROMPTS` (key `from>to`) เป็นที่เดียวที่บอกว่าการเปลี่ยนไหนต้องมีเหตุผลและชื่อช่องภาษาไทย ใช้ทั้งปุ่ม (`ticketActions`), ฟอร์ม (เว็บและแอป แทนแผง reopen เดิม) และบันทึกใน timeline (`reasonNote`); `eventLabel` เรียก `assigned → new` ว่า "คืนงานเข้าคิว"; แจ้งเตือนชนิดใหม่ `released` (ใบกลับเข้าคิว ไปถึงช่างและ admin แบบเดียวกับใบใหม่ และผู้แจ้ง) และ `on_hold` (ผู้แจ้งและ admin)
+- สีของ `.status-on_hold` (เว็บ ทั้งสองธีม) และ `statusColor` (แอป) ผ่าน 4.5:1
+
+- [ ] **Step 1: เทสต์** pgTAP `hold_release.sql`, parity, core `actions`/`notify`/`display`/`overdue`, web/mobile `StatusActions`, api
+- [ ] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 39: หน้าการแจ้งเตือนในแอปมือถือ
+
+แอปมีแค่แท็บใบงานและตั้งค่า ถ้าพลาด push ไปก็ไม่มีที่ดูย้อนหลัง
+- แท็บใหม่ "แจ้งเตือน" (`app/(tabs)/notifications.tsx`) ใช้ `listNotifications`, `countUnread`, `markNotificationsRead` เหมือนเว็บ: แตะแล้วทำเครื่องหมายว่าอ่านและเปิดใบงาน, "อ่านทั้งหมด", ดึงลงเพื่อรีเฟรช, โหลดใหม่เมื่อกลับมาที่แท็บ; ตัวเลขยังไม่อ่านบนไอคอนแท็บ (`tabBarBadge`); ข้อความจาก core `messageFor`
+
+- [ ] **Step 1: เทสต์** `test/notifications.test.tsx`
+- [ ] **Step 2: ทำให้ผ่าน รัน Commit**
+
+### Task 40: บันทึกผลตรวจ PM ในแอปมือถือ
+
+ช่างตรวจ PM ที่หน้างาน แต่บันทึกผลได้เฉพาะบนเว็บ
+- แท็บ "งาน PM" (ช่างและ admin) แสดงแผนจาก `listPlans` เรียงตามรอบถัดไป ป้ายเกินกำหนด/ถึงกำหนด; แตะแล้วไปหน้า `pm/[plan].tsx` บันทึกผลรอบนั้น: แต่ละรายการตรวจเลือกผ่าน/ไม่ผ่าน, หมายเหตุ, เมื่อมีข้อไม่ผ่านเปิดใบแจ้งซ่อมได้ (หัวข้อ หมวด) แล้วเรียก `recordInspection`; ข้อผิดพลาดใช้ `INSPECTION_ERROR_MESSAGES` เหมือนเว็บ
+- กฎเดิมทั้งหมดอยู่ใน `record_inspection()` อยู่แล้ว ไม่มี migration
+
+- [ ] **Step 1: เทสต์** `test/pm.test.tsx`
+- [ ] **Step 2: ทำให้ผ่าน รัน Commit**
+
 ---
 
 ## Self-Review
