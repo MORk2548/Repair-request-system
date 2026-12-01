@@ -1059,11 +1059,11 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 ### Task 35: แก้ไขรายละเอียดใบงาน
 
 เลือกหมวดผิดแล้วแก้ไม่ได้ รายงานรายหมวดผิดถาวร
-- `0028_edit_ticket.sql`: enum `ticket_event_action` เพิ่ม `edited`; RPC `update_ticket_details(p_ticket_id, p_expected_version, p_input jsonb)` แก้ `title`, `description`, `category_id`, `priority`, `location`, `equipment_id` ได้โดย admin (ใบที่ยังไม่ปิดหรือยกเลิก) หรือผู้แจ้งเจ้าของใบขณะสถานะ `new`; อื่น ๆ `forbidden_edit`, version ไม่ตรง `version_conflict`; บันทึก event `edited` ที่ `detail` เป็นชื่อช่องที่เปลี่ยน (คั่นด้วย `,`) และ sync สถานะอุปกรณ์เดิมกับใหม่; ไม่มีอะไรเปลี่ยนก็ไม่บันทึก
-- core `ticketActions` เพิ่มปุ่ม "แก้ไขรายละเอียด" ตามสิทธิ์เดียวกัน, `EDITABLE_FIELD_LABELS` แปลงชื่อช่องใน timeline; api `updateTicketDetails` (`ForbiddenEditError`); เว็บ `EditTicketForm` ในหน้าใบงาน ใช้ `ticketSchema` เดิม
+- `0028_edit_ticket.sql`: enum `ticket_event_action` เพิ่ม `edited`; RPC `update_ticket_details(p_ticket_id, p_expected_version, p_title, p_description, p_category_id, p_priority, p_location)` แก้ `title`, `description`, `category_id`, `priority`, `location` ได้โดย admin (ใบที่ยังไม่ปิดหรือยกเลิก) หรือผู้แจ้งเจ้าของใบขณะสถานะ `new`; อื่น ๆ `forbidden_edit`, version ไม่ตรง `version_conflict`; บันทึก event `edited` ที่ `detail` เป็นชื่อช่องที่เปลี่ยน (คั่นด้วย `,`) ไม่มีอะไรเปลี่ยนก็ไม่บันทึกและ version ไม่ขยับ; การเปลี่ยนอุปกรณ์ยังไม่ทำ (ต้องแยกช่องค้นหาอุปกรณ์ออกจาก `TicketForm` ก่อน)
+- core `canEditTicket` (สิทธิ์เดียวกัน ใช้ซ่อนปุ่ม), `editTicketSchema` (เลือกช่องจาก `createTicketSchema`), `editedNote` แปลงชื่อช่องใน timeline (เว็บและแอป); api `updateTicketDetails` (`ForbiddenEditError`); เว็บ `EditTicketForm` ในหน้าใบงาน
 
-- [ ] **Step 1: เทสต์** pgTAP `edit_ticket.sql`, api, core `actions.test.ts`, web `EditTicketForm.test.tsx`
-- [ ] **Step 2: ทำให้ผ่าน รัน Commit**
+- [x] **Step 1: เทสต์** pgTAP `edit_ticket.sql`, api, core `actions.test.ts`, web `EditTicketForm.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
 ### Task 36: ค้นหาและกรองใบงาน (เว็บ)
 

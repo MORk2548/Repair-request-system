@@ -33,3 +33,8 @@ export function ticketActions(
   if (canReassign(status, user.role)) actions.push({ kind: 'reassign', label: 'ส่งต่อช่างคนอื่น' });
   return actions;
 }
+
+// mirrors update_ticket_details() in 0028_edit_ticket.sql; the database still decides
+export const canEditTicket = (ticket: Pick<Ticket, 'status' | 'reporterId'>, user: { id: string; role: Role }): boolean =>
+  (user.role === 'admin' && ticket.status !== 'closed' && ticket.status !== 'cancelled') ||
+  (user.role === 'reporter' && ticket.reporterId === user.id && ticket.status === 'new');

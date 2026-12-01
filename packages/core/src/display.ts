@@ -36,7 +36,20 @@ export const EVENT_LABELS: Readonly<Record<TicketEventAction, string>> = {
   assigned: 'มอบหมายงาน',
   reassigned: 'ส่งต่องาน',
   comment: 'แสดงความคิดเห็น',
+  edited: 'แก้ไขรายละเอียด',
 };
+
+// update_ticket_details() stores the changed columns, comma separated, as the edited event's detail
+const EDITED_FIELD_LABELS: Readonly<Record<string, string>> = {
+  title: 'หัวข้อ',
+  description: 'รายละเอียด',
+  category_id: 'หมวดหมู่',
+  priority: 'ความเร่งด่วน',
+  location: 'สถานที่',
+};
+
+export const editedNote = (detail: string | null): string | null =>
+  detail ? `แก้ไข: ${detail.split(',').map((f) => EDITED_FIELD_LABELS[f] ?? f).join(', ')}` : null;
 
 export const eventLabel = (e: { action: TicketEventAction; toStatus: TicketStatus | null }): string =>
   e.action === 'status' && e.toStatus ? STATUS_LABELS[e.toStatus] : EVENT_LABELS[e.action];

@@ -36,6 +36,10 @@ export const createTicketSchema = z.object({
 });
 export type CreateTicketInput = z.output<typeof createTicketSchema>;
 
+// what update_ticket_details() (0028_edit_ticket.sql) may change after a ticket is filed
+export const editTicketSchema = createTicketSchema.pick({ title: true, description: true, location: true, categoryId: true, priority: true });
+export type EditTicketInput = z.output<typeof editTicketSchema>;
+
 export const resolutionSchema = requiredText('วิธีแก้ไข', 1, 1000);
 
 export const commentSchema = requiredText('ความคิดเห็น', 1, 1000);
@@ -77,5 +81,5 @@ export type Ticket = {
   updatedAt: string;
 };
 
-export const TICKET_EVENT_ACTIONS = ['created', 'status', 'assigned', 'reassigned', 'comment'] as const;
+export const TICKET_EVENT_ACTIONS = ['created', 'status', 'assigned', 'reassigned', 'comment', 'edited'] as const;
 export type TicketEventAction = (typeof TICKET_EVENT_ACTIONS)[number];

@@ -735,10 +735,39 @@ isOneToOne: false
         to: "tickets"
         isOneToOne: true
         isSetofReturn: false
+      } },
+"update_ticket_details":
+{ Args: { "p_category_id": number,"p_description": string,"p_expected_version": number,"p_location": string,"p_priority": Database["public"]['Enums']["ticket_priority"],"p_ticket_id": string,"p_title": string }; Returns: {
+              "assignee_id": string | null,
+"branch_id": number | null,
+"category_id": number,
+"client_request_id": string,
+"created_at": string,
+"description": string,
+"equipment_id": number | null,
+"id": string,
+"intake_channel": Database["public"]['Enums']["intake_channel"],
+"location": string,
+"priority": Database["public"]['Enums']["ticket_priority"],
+"repair_cost": number | null,
+"reporter_id": string,
+"resolution": string | null,
+"resolved_at": string | null,
+"status": Database["public"]['Enums']["ticket_status"],
+"ticket_no": string,
+"title": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tickets"
+        isOneToOne: true
+        isSetofReturn: false
       } }
           }
           Enums: {
-            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","inspection_result": "pass"|"fail","intake_channel": "self"|"phone"|"walk_in"|"email","pm_unit": "day"|"week"|"month","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
+            "app_role": "reporter"|"technician"|"admin","equipment_status": "active"|"under_repair"|"retired"|"defect","inspection_result": "pass"|"fail","intake_channel": "self"|"phone"|"walk_in"|"email","pm_unit": "day"|"week"|"month","ticket_event_action": "created"|"status"|"assigned"|"reassigned"|"comment"|"edited","ticket_priority": "low"|"normal"|"urgent","ticket_status": "new"|"assigned"|"in_progress"|"done"|"closed"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -858,7 +887,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"inspection_result": ["pass", "fail"],"intake_channel": ["self", "phone", "walk_in", "email"],"pm_unit": ["day", "week", "month"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
+            "app_role": ["reporter", "technician", "admin"],"equipment_status": ["active", "under_repair", "retired", "defect"],"inspection_result": ["pass", "fail"],"intake_channel": ["self", "phone", "walk_in", "email"],"pm_unit": ["day", "week", "month"],"ticket_event_action": ["created", "status", "assigned", "reassigned", "comment", "edited"],"ticket_priority": ["low", "normal", "urgent"],"ticket_status": ["new", "assigned", "in_progress", "done", "closed", "cancelled"]
           }
         }
 } as const

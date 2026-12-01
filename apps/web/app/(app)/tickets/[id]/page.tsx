@@ -1,10 +1,11 @@
-import { getTicket, listTechnicians, markNotificationsRead } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, confirmDeadline, eventLabel, formatBaht, formatThaiDateTime, intakeNote } from '@repair/core';
+import { getTicket, listCategories, listTechnicians, markNotificationsRead } from '@repair/api';
+import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, canEditTicket, confirmDeadline, editedNote, eventLabel, formatBaht, formatThaiDateTime, intakeNote } from '@repair/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { CommentList } from '../../../../components/CommentList';
 import { DeleteTicket } from '../../../../components/DeleteTicket';
+import { EditTicketForm } from '../../../../components/EditTicketForm';
 import { StatusActions } from '../../../../components/StatusActions';
 import { OverdueBadge } from '../../../../components/TicketTable';
 import { getSession } from '../../../../lib/session';
@@ -12,9 +13,10 @@ import { getSession } from '../../../../lib/session';
 export default async function TicketPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { db, user, role } = await getSession();
-  const [ticket, technicians] = await Promise.all([
+  const [ticket, technicians, categories] = await Promise.all([
     getTicket(db, id),
     role === 'reporter' ? [] : listTechnicians(db),
+    role === 'technician' ? [] : listCategories(db),
     // opening the ticket reads its notifications; a failure here must not break the page
     markNotificationsRead(db, { ticketId: id }).catch(() => {}),
   ]);
@@ -93,6 +95,8 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         {ticket.photos.length > 0 && ticket.status === 'closed' && <p className="muted">รูปจะถูกลบอัตโนมัติเมื่อปิดงานครบ 1 เดือน</p>}
       </article>
 
+      {canEditTicket(ticket, { id: user.id, role }) && <EditTicketForm key={`edit-${ticket.version}`} ticket={ticket} categories={categories} />}
+
       {/* keyed by version so a refresh after any change starts the panel fresh */}
       <StatusActions key={ticket.version} ticket={ticket} user={{ id: user.id, role }} technicians={technicians} />
 
@@ -107,6 +111,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
               </div>
               {e.action === 'created' && intakeNote(e.detail, name(e.actorId)) && <p className="note">{intakeNote(e.detail, name(e.actorId))}</p>}
               {e.action === 'reassigned' && e.detail && <p className="note">เหตุผล: {e.detail}</p>}
+              {e.action === 'edited' && editedNote(e.detail) && <p className="note">{editedNote(e.detail)}</p>}
               {e.action === 'status' && e.toStatus === 'done' && e.detail && <p className="note">วิธีแก้ไข: {e.detail}</p>}
               {e.action === 'status' && e.fromStatus === 'done' && e.toStatus === 'in_progress' && e.detail && <p className="note">อาการที่ยังพบ: {e.detail}</p>}
               {e.action === 'status' && autoCloseNote(e.detail) && <p className="note">{autoCloseNote(e.detail)}</p>}

@@ -1,10 +1,12 @@
 import {
   createTicketSchema,
+  editTicketSchema,
   onBehalfSchema,
   overdueCutoff,
   reopenReasonSchema,
   resolutionSchema,
   type CreateTicketInput,
+  type EditTicketInput,
   type OnBehalfInput,
   type Ticket,
   type TicketStatus,
@@ -151,6 +153,22 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
     // a comment event only exists to notify; the comment itself is in comments
     events: events.filter((e) => e.action !== 'comment').map(toTicketEvent),
   };
+}
+
+// an admin, or the reporter while the ticket is new (update_ticket_details in 0028_edit_ticket.sql)
+export async function updateTicketDetails(db: Db, a: { ticketId: string; expectedVersion: number } & EditTicketInput): Promise<Ticket> {
+  const input = editTicketSchema.parse(a);
+  const { data, error } = await db.rpc('update_ticket_details', {
+    p_ticket_id: a.ticketId,
+    p_expected_version: a.expectedVersion,
+    p_title: input.title,
+    p_description: input.description,
+    p_category_id: input.categoryId,
+    p_priority: input.priority,
+    p_location: input.location,
+  });
+  if (error) throwDbError(error);
+  return toTicket(data);
 }
 
 export async function transitionTicket(

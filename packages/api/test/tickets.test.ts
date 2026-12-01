@@ -9,6 +9,8 @@ import {
   createTicket,
   getTicket,
   listTickets,
+  updateTicketDetails,
+  ForbiddenEditError,
   reassignTicket,
   transitionTicket,
 } from '../src/index';
@@ -196,4 +198,24 @@ test('getTicket shows a reporter the names of a deactivated category and retired
 
 test('getTicket returns null for an id that is not a uuid', async () => {
   expect(await getTicket(reporter.db, 'not-a-uuid')).toBeNull();
+});
+
+test('updateTicketDetails saves the edit for the owner of a new ticket, and refuses a technician', async () => {
+  const t = await createTicket(reporter.db, ticketInput(categoryId));
+  const edited = await updateTicketDetails(reporter.db, {
+    ticketId: t.id,
+    expectedVersion: t.version,
+    title: 'หัวข้อที่แก้แล้ว',
+    description: t.description,
+    categoryId,
+    priority: 'urgent',
+    location: t.location,
+  });
+  expect(edited).toMatchObject({ title: 'หัวข้อที่แก้แล้ว', priority: 'urgent', version: t.version + 1 });
+  await expect(
+    updateTicketDetails(tech.db, { ticketId: t.id, expectedVersion: edited.version, title: 'ช่างแก้', description: 'd', categoryId, priority: 'low', location: 'x' }),
+  ).rejects.toBeInstanceOf(ForbiddenEditError);
+  await expect(
+    updateTicketDetails(reporter.db, { ticketId: t.id, expectedVersion: t.version, title: 'เก่า', description: 'd', categoryId, priority: 'low', location: 'x' }),
+  ).rejects.toBeInstanceOf(VersionConflictError);
 });
