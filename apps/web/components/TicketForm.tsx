@@ -311,7 +311,7 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null, 
             <button type="button" className="button" onClick={() => void run(() => uploadPhotos(ticket))}>
               ลองอัปโหลดรูปอีกครั้ง
             </button>
-            <Link href="/tickets">ไปที่รายการใบแจ้งซ่อม</Link>
+            <Link className="button button-secondary" href="/tickets">ไปที่รายการใบแจ้งซ่อม</Link>
           </div>
         </div>
       ) : (

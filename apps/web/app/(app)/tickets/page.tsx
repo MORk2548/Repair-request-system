@@ -172,7 +172,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           ) : tab === 'mine' ? (
             <>
               <p>ไม่มีงานค้างที่มอบหมายให้คุณ</p>
-              <Link href={href({ tab: 'queue' })}>ดูคิวใบใหม่ที่รอช่างรับ</Link>
+              <Link className="button button-secondary" href={href({ tab: 'queue' })}>ดูคิวใบใหม่ที่รอช่างรับ</Link>
             </>
           ) : tab === 'queue' ? (
             <p>ไม่มีใบใหม่รอรับงาน</p>
@@ -194,8 +194,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
       />
       {(cursor || nextCursor) && (
         <nav className="pager" aria-label="หน้า">
-          {cursor && <Link href={href(keep)}>หน้าแรก</Link>}
-          {nextCursor && <Link href={href({ ...keep, cursor: nextCursor })}>ถัดไป</Link>}
+          {cursor && <Link className="button button-secondary" href={href(keep)}>หน้าแรก</Link>}
+          {nextCursor && <Link className="button button-secondary" href={href({ ...keep, cursor: nextCursor })}>ถัดไป</Link>}
         </nav>
       )}
     </>

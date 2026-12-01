@@ -43,7 +43,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   return (
     <div className="stack">
       <p>
-        <Link href="/tickets">กลับไปที่รายการใบแจ้งซ่อม</Link>
+        <Link className="button button-secondary" href="/tickets">กลับไปที่รายการใบแจ้งซ่อม</Link>
       </p>
 
       <article className="panel">

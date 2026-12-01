@@ -398,7 +398,6 @@ main { width: min(70rem, calc(100% - 4.2rem)); margin: 1.75rem auto 3.25rem; }
 .badge-overdue { display: inline-block; margin: .25rem 0 0 .35rem; padding: .15rem .55rem; border: 1px solid currentColor; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-size: .75rem; font-weight: 700; white-space: nowrap; }
 
 .pager { display: flex; justify-content: center; align-items: center; gap: 1.25rem; margin-top: 1.25rem; }
-.pager a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .5rem; }
 
 /* Settings: a row of large radio choices */
 

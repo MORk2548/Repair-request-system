@@ -15,7 +15,7 @@ export function ErrorPanel({ error, reset }: { error: Error & { digest?: string 
         </button>
       </p>
       <p>
-        <Link href="/tickets">กลับไปที่รายการใบแจ้งซ่อม</Link>
+        <Link className="button button-secondary" href="/tickets">กลับไปที่รายการใบแจ้งซ่อม</Link>
       </p>
     </div>
   );
