@@ -1131,6 +1131,18 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 - [x] **Step 1: เทสต์** `admin-users/handler.test.ts` (`corsHeaders`)
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
+### Task 43: CI บน GitHub Actions
+
+ตอนนี้เทสต์รันแค่ในเครื่อง PR ที่ทำให้เทสต์พังจึงเข้า main ได้ และ PR #47 ที่ merge เข้าผิด branch ไม่มีอะไรเตือน
+- `.github/workflows/ci.yml` รันทุก PR และทุก push เข้า main สองงานขนานกัน:
+  - `check`: `corepack pnpm install --frozen-lockfile`, `typecheck`, `test` (core, web, mobile, Edge Functions), `--filter web build` (ค่า `NEXT_PUBLIC_*` ของ local stack ไม่ใช่ความลับ)
+  - `db`: ตั้ง local Supabase บน runner (Docker มีอยู่แล้ว; ข้าม studio, imgproxy, logflare, vector, supavisor), คัดลอก `supabase/functions/.env.example`, แล้ว `test:db` และ `test:e2e` (ติดตั้ง Chromium); ล้มเหลวเก็บ Playwright trace เป็น artifact
+- ไม่มีความลับใน CI: ทุกอย่างรันกับ local stack บน runner
+- การบังคับให้ผ่าน CI ก่อน merge (branch protection) ผู้ใช้ตั้งเองใน GitHub
+
+- [ ] **Step 1:** เขียน workflow แล้วเปิด PR ดูให้เขียวทั้งสองงาน
+- [ ] **Step 2: Commit**
+
 ---
 
 ## Self-Review
