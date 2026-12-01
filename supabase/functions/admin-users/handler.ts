@@ -28,6 +28,28 @@ export type AuditEntry = {
 
 export type Result = { status: number; body: unknown };
 
+const isLocal = (url: URL) => url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+const parseUrl = (s: string) => {
+  try {
+    return new URL(s);
+  } catch {
+    return null;
+  }
+};
+
+// only the web app may call this from a browser; while it runs locally, so may any local port (dev servers, e2e)
+export function corsHeaders(origin: string | null, webBaseUrl: string): Record<string, string> {
+  const web = new URL(webBaseUrl);
+  const from = origin ? parseUrl(origin) : null;
+  const allowed = from !== null && (from.origin === web.origin || (isLocal(web) && isLocal(from)));
+  return {
+    ...(allowed && { 'Access-Control-Allow-Origin': from.origin }),
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
 const fail = (status: number, error: string): Result => ({ status, body: { error } });
 
 // the change has already happened by now, so a lost audit row is logged rather than reported as a failed change

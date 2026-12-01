@@ -13,8 +13,7 @@ const config: NextConfig = {
       {
         source: '/:path*',
         headers: [
-          // no other site may frame these pages (clickjacking); a full CSP still needs testing against Next's inline scripts
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          // middleware.ts sends the full Content-Security-Policy on every page it serves
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

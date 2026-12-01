@@ -1,16 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { handle, type Deps, type Profile } from './handler.ts';
+import { corsHeaders, handle, type Deps, type Profile } from './handler.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const webBaseUrl = Deno.env.get('WEB_BASE_URL') ?? 'http://localhost:3000';
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
 
 type ProfileRow = { id: string; display_name: string; role: Profile['role']; department_id: number | null; branch_id: number | null; is_active: boolean };
 const PROFILE_COLUMNS = 'id, display_name, role, department_id, branch_id, is_active';
@@ -92,6 +86,7 @@ const deps: Deps = {
 };
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req.headers.get('Origin'), webBaseUrl);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || null;
   const body: unknown = await req.json().catch(() => null);
