@@ -5,10 +5,18 @@ import { toNotification, type Notification } from './rows';
 // !inner drops a notification whose event or ticket the caller can no longer see (RLS hides the joined row)
 const VISIBLE = 'id, read_at, ticket_events!inner(ticket_id, action, to_status, created_at, tickets!inner(ticket_no, title))';
 
-export async function listNotifications(db: Db, { limit = 30 }: { limit?: number } = {}): Promise<Notification[]> {
-  const { data, error } = await db.from('notifications').select(VISIBLE).order('id', { ascending: false }).limit(limit);
+// keyset paging on id: ids grow with time, and a new row arriving between pages cannot shift the next page
+export async function listNotifications(
+  db: Db,
+  { limit = 30, before, unreadOnly = false }: { limit?: number; before?: number | undefined; unreadOnly?: boolean } = {},
+): Promise<{ items: Notification[]; nextCursor: number | null }> {
+  let query = db.from('notifications').select(VISIBLE).order('id', { ascending: false }).limit(limit + 1);
+  if (before !== undefined) query = query.lt('id', before);
+  if (unreadOnly) query = query.is('read_at', null);
+  const { data, error } = await query;
   if (error) throwDbError(error);
-  return data.map(toNotification);
+  const items = data.slice(0, limit).map(toNotification);
+  return { items, nextCursor: data.length > limit ? items.at(-1)!.id : null };
 }
 
 export async function countUnread(db: Db): Promise<number> {

@@ -1,10 +1,11 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { NotificationPopover } from './NotificationPopover';
 import { activeLink, type NavLink } from './SideNav';
 
 // today comes from the server so the server and client render the same date
-export function Topbar({ links, name, today }: { links: NavLink[]; name: string; today: string }) {
+export function Topbar({ links, name, today, unread }: { links: NavLink[]; name: string; today: string; unread: number }) {
   const page = activeLink(links, usePathname());
   return (
     <header className="topbar">
@@ -16,6 +17,8 @@ export function Topbar({ links, name, today }: { links: NavLink[]; name: string;
         <b aria-current="page">{page?.label ?? 'ระบบแจ้งซ่อม'}</b>
       </nav>
       <div className="topbar-right">
+        <NotificationPopover unread={unread} />
+        <span className="topbar-divider" aria-hidden="true" />
         <span className="today-chip">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" strokeWidth="1.7" />
