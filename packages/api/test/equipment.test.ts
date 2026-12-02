@@ -1,8 +1,10 @@
 import { beforeAll, expect, test } from 'vitest';
 import {
   DuplicateSerialError,
+  EquipmentInUseError,
   ForbiddenError,
   createTicket,
+  deleteEquipment,
   getEquipment,
   getEquipmentHistory,
   listEquipment,
@@ -64,4 +66,17 @@ test('an admin adds equipment types; pickers leave out inactive ones', async () 
   const off = await saveEquipmentType(admin.db, { name: `type-${tag}`, isActive: false });
   expect((await listEquipmentTypes(reporter.db)).map((t) => t.id)).not.toContain(off.id);
   expect((await listEquipmentTypes(reporter.db, { includeInactive: true })).map((t) => t.id)).toContain(off.id);
+});
+
+test('an admin deletes equipment that no ticket uses; equipment with a ticket is refused', async () => {
+  const free = await saveEquipment(admin.db, { name: `free ${tag}`, departmentId: null, status: 'active' });
+  const used = await saveEquipment(admin.db, { name: `used ${tag}`, departmentId: null, status: 'active' });
+  const categoryId = await newCategory();
+  await createTicket(reporter.db, { ...ticketInput(categoryId), equipmentId: used.id });
+
+  await expect(deleteEquipment(tech.db, free.id)).rejects.toBeInstanceOf(ForbiddenError);
+  await expect(deleteEquipment(admin.db, used.id)).rejects.toBeInstanceOf(EquipmentInUseError);
+  await deleteEquipment(admin.db, free.id);
+  expect(await getEquipment(admin.db, free.id)).toBeNull();
+  expect(await getEquipment(admin.db, used.id)).not.toBeNull();
 });
