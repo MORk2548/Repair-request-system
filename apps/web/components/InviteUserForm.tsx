@@ -34,8 +34,7 @@ export function InviteUserForm({ departments, branches = [] }: { departments: De
   }
 
   return (
-    <form className="panel" onSubmit={submit} noValidate aria-label="เชิญผู้ใช้">
-      <h2>เชิญผู้ใช้</h2>
+    <form onSubmit={submit} noValidate aria-label="เชิญผู้ใช้">
       <div className="row">
         <Field label="อีเมล" error={errors.email}>
           {(p) => <input {...p} type="email" value={fields.email} onChange={(e) => set('email')(e.target.value)} />}
