@@ -10,9 +10,9 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 beforeEach(() => vi.resetAllMocks());
 
-async function signIn(password: string) {
+async function signIn(password: string, next?: string) {
   const user = userEvent.setup();
-  render(<LoginForm />);
+  render(<LoginForm {...(next && { next })} />);
   await user.type(screen.getByLabelText('อีเมล'), 'admin@helpdesk.test');
   await user.type(screen.getByLabelText('รหัสผ่าน'), password);
   await user.click(screen.getByRole('button', { name: 'เข้าสู่ระบบ' }));
@@ -33,6 +33,13 @@ test('a successful sign-in goes to /tickets', async () => {
 
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/tickets'));
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a successful sign-in returns to the page that asked for it', async () => {
+  signInWithPassword.mockResolvedValue({ data: {}, error: null });
+  await signIn('helpdesk-dev', '/tickets/new?equipment=7');
+
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/tickets/new?equipment=7'));
 });
 
 test('the eye button shows and hides the password', async () => {

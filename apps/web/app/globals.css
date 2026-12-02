@@ -665,10 +665,17 @@ td .stack { min-width: 12rem; }
 .cal-list .cal-item { font-size: .875rem; }
 
 /* Printing a report: only the content, no sidebar, menus or buttons; colors kept for the bars */
+.qr-card { display: flex; align-items: center; gap: 1rem; }
+.qr-code { width: 9rem; flex: none; background: #fff; }
+.qr-code svg { display: block; width: 100%; height: auto; }
+
 @media print {
   .sidebar, .topbar, .skip-link, .no-print, .sidebar-menu { display: none !important; }
   .app-shell { display: block; }
   main { padding: 0; }
   .panel, .summary, .table-wrap { box-shadow: none; break-inside: avoid; }
   .bar, .status { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* the equipment page prints only its QR label */
+  .print-label > :not(.qr-label) { display: none; }
+  .qr-label { border: 1px solid #000; }
 }
