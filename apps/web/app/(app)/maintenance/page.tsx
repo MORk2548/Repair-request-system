@@ -2,6 +2,7 @@ import { adminListUsers, listCheckTypes, listEquipment, listPlans, listTechnicia
 import { bangkokToday } from '@repair/core';
 import { redirect } from 'next/navigation';
 import { CheckTypeForm, CheckTypeRow, PlanForm, PlanRow, type Person } from '../../../components/Maintenance';
+import { Modal } from '../../../components/Modal';
 import { getSession } from '../../../lib/session';
 
 export default async function MaintenancePage() {
@@ -33,13 +34,14 @@ export default async function MaintenancePage() {
       </header>
 
       <section className="stack" aria-labelledby="plans">
-        <h2 id="plans">แผน PM</h2>
-        {isAdmin && (
-          <details className="panel">
-            <summary>เพิ่มแผน PM</summary>
-            <PlanForm {...lookups} />
-          </details>
-        )}
+        <div className="row between">
+          <h2 id="plans">แผน PM</h2>
+          {isAdmin && (
+            <Modal label="เพิ่มแผน PM" title="เพิ่มแผน PM" description="กำหนดอุปกรณ์ ประเภทการตรวจเช็ค ผู้รับผิดชอบ และรอบการตรวจ">
+              <PlanForm {...lookups} />
+            </Modal>
+          )}
+        </div>
         {plans.length === 0 ? (
           <div className="panel empty">
             <p>{isAdmin ? 'ยังไม่มีแผน PM' : 'ยังไม่มีแผนที่คุณรับผิดชอบ'}</p>

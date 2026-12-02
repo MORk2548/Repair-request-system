@@ -2,6 +2,7 @@ import { adminListUsers, listBranches, listDepartments } from '@repair/api';
 import { ROLES, ROLE_LABELS } from '@repair/core';
 import Link from 'next/link';
 import { InviteUserForm } from '../../../../components/InviteUserForm';
+import { Modal } from '../../../../components/Modal';
 import { UserRow } from '../../../../components/UserRow';
 import { filterUsers, isFiltered, type UserSearch } from '../../../../lib/directory';
 import { getSession } from '../../../../lib/session';
@@ -19,10 +20,15 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
 
   return (
     <div className="stack">
-      <header className="page-head">
-        <div className="eyebrow">ผู้ดูแลระบบ</div>
-        <h1>ผู้ใช้</h1>
-        <p>เชิญผู้ใช้ใหม่ทางอีเมล แก้บทบาท แผนก และสาขา หรือปิดใช้งานบัญชี ผู้ใช้ที่ไม่ระบุสาขาคือทีมกลาง ได้รับแจ้งเตือนใบใหม่ทุกสาขา</p>
+      <header className="page-head page-head-action">
+        <div>
+          <div className="eyebrow">ผู้ดูแลระบบ</div>
+          <h1>ผู้ใช้</h1>
+          <p>เชิญผู้ใช้ใหม่ทางอีเมล แก้บทบาท แผนก และสาขา หรือปิดใช้งานบัญชี ผู้ใช้ที่ไม่ระบุสาขาคือทีมกลาง ได้รับแจ้งเตือนใบใหม่ทุกสาขา</p>
+        </div>
+        <Modal label="เพิ่มผู้ใช้งาน" title="เพิ่มผู้ใช้งาน" description="ส่งคำเชิญทางอีเมล ผู้ใช้ตั้งรหัสผ่านเองจากลิงก์ในอีเมล">
+          <InviteUserForm departments={departments.filter((d) => d.isActive)} branches={branches.filter((b) => b.isActive)} />
+        </Modal>
       </header>
       <form className="panel row" method="get" aria-label="ค้นหาผู้ใช้">
         <div className="field">
@@ -84,10 +90,6 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           )}
         </div>
       </form>
-      <details className="panel">
-        <summary>เชิญผู้ใช้ใหม่</summary>
-        <InviteUserForm departments={departments.filter((d) => d.isActive)} branches={branches.filter((b) => b.isActive)} />
-      </details>
       <p className="muted" role="status">
         พบ {shown.length} จาก {users.length} คน
       </p>
