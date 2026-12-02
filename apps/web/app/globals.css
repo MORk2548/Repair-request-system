@@ -519,6 +519,8 @@ tbody tr:hover { background: var(--surface-soft); }
 .row-link:focus-visible { box-shadow: none; }
 td .button { min-height: 2.75rem; }
 td .actions { flex-wrap: nowrap; }
+/* width 0 + min-width 100%: an error under row buttons wraps to the cell instead of widening the table */
+td .alert { width: 0; min-width: 100%; white-space: normal; }
 .ticket-subject { min-width: 12rem; font-weight: 600; overflow-wrap: anywhere; white-space: normal; }
 .ticket-table a { font-weight: 600; font-variant-numeric: tabular-nums; }
 td .stack { min-width: 12rem; }
