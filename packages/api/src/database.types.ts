@@ -549,6 +549,9 @@ isOneToOne: false
 "dashboard_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"delete_equipment":
+{ Args: { "p_equipment_id": number }; Returns: undefined
+                           },
 "delete_ticket":
 { Args: { "p_ticket_id": string }; Returns: (string)[]
                            },

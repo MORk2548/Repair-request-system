@@ -3,7 +3,9 @@
 import {
   DuplicateAssetTagError,
   DuplicateSerialError,
+  EquipmentInUseError,
   ForbiddenError,
+  deleteEquipment,
   saveEquipment,
   updateEquipmentPlacement,
   type Branch,
@@ -28,6 +30,21 @@ const nameOf = (list: { id: number; name: string }[] | undefined, id: number | n
 
 export function EquipmentRow({ equipment, canEditAll, ...lookups }: { equipment: Equipment } & EquipmentLookups & Mode) {
   const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const { pending, error, setError, run } = useAction();
+
+  async function remove() {
+    const ok = await run(
+      (db) => deleteEquipment(db, equipment.id),
+      (e) => {
+        if (!(e instanceof EquipmentInUseError)) return false;
+        setError('ลบไม่ได้ เพราะมีใบแจ้งซ่อมหรือแผน PM แล้ว ให้เปลี่ยนสถานะเป็นปลดระวางแทน');
+        return true;
+      },
+    );
+    if (ok) toast(`ลบอุปกรณ์ ${equipment.assetTag} แล้ว`);
+    else setConfirming(false);
+  }
 
   if (editing) {
     return (
@@ -56,9 +73,30 @@ export function EquipmentRow({ equipment, canEditAll, ...lookups }: { equipment:
       <td>{[equipment.installLocation, lookups.branches && equipment.branchId ? nameOf(lookups.branches, equipment.branchId) : null].filter(Boolean).join(' · ') || '-'}</td>
       <td>{EQUIPMENT_STATUS_LABELS[equipment.status]}</td>
       <td>
-        <button type="button" className="button button-secondary" aria-label={`แก้ไข ${equipment.assetTag}`} onClick={() => setEditing(true)}>
-          {canEditAll ? 'แก้ไข' : 'ย้าย/แก้ผู้ถือครอง'}
-        </button>
+        <div className="actions">
+          {confirming ? (
+            <>
+              <button type="button" className="button button-danger" disabled={pending} aria-busy={pending} onClick={remove}>
+                ยืนยันลบ {equipment.assetTag}
+              </button>
+              <button type="button" className="button button-secondary" disabled={pending} onClick={() => setConfirming(false)}>
+                ยกเลิก
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="button button-secondary" aria-label={`แก้ไข ${equipment.assetTag}`} onClick={() => setEditing(true)}>
+                {canEditAll ? 'แก้ไข' : 'ย้าย/แก้ผู้ถือครอง'}
+              </button>
+              {canEditAll && (
+                <button type="button" className="button button-danger" aria-label={`ลบ ${equipment.assetTag}`} onClick={() => { setError(null); setConfirming(true); }}>
+                  ลบ
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        <ActionError error={error} />
       </td>
     </tr>
   );

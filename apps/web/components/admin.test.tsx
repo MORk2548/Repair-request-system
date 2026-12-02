@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminError, BranchInUseError, DuplicateAssetTagError, adminCreateUser, adminSendPasswordReset, adminUpdateUser, saveBranch, saveCategory, saveEquipment, updateEquipmentPlacement, DuplicateSerialError, type Equipment } from '@repair/api';
+import { AdminError, BranchInUseError, DuplicateAssetTagError, EquipmentInUseError, adminCreateUser, deleteEquipment, adminSendPasswordReset, adminUpdateUser, saveBranch, saveCategory, saveEquipment, updateEquipmentPlacement, DuplicateSerialError, type Equipment } from '@repair/api';
 import type { AdminUser } from '@repair/core';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -19,6 +19,7 @@ vi.mock('@repair/api', async (importOriginal) => ({
   saveCategory: vi.fn(),
   saveDepartment: vi.fn(),
   saveEquipment: vi.fn(),
+  deleteEquipment: vi.fn(),
   updateEquipmentPlacement: vi.fn(),
 }));
 vi.mock('../lib/supabase-browser', () => ({ createBrowserDb: () => ({}) }));
@@ -221,4 +222,33 @@ test('a duplicate serial number is shown on its field', async () => {
   await u.click(screen.getByRole('button', { name: 'เพิ่มอุปกรณ์' }));
   await waitFor(() => expect(screen.getByText('หมายเลขเครื่องนี้มีอยู่แล้ว')).toBeTruthy());
   expect(saveEquipment).toHaveBeenCalledWith({}, expect.objectContaining({ assetTag: '', serialNo: 'SN1' }));
+});
+
+test('an admin deletes equipment only after confirming', async () => {
+  vi.mocked(deleteEquipment).mockResolvedValue(undefined);
+  const u = userEvent.setup();
+  inTable(<EquipmentRow equipment={pc} canEditAll departments={departments} />);
+  render(<Toaster />);
+  await u.click(screen.getByRole('button', { name: 'ลบ AST-00007' }));
+  expect(deleteEquipment).not.toHaveBeenCalled();
+  await u.click(screen.getByRole('button', { name: 'ยกเลิก' }));
+  await u.click(screen.getByRole('button', { name: 'ลบ AST-00007' }));
+  await u.click(screen.getByRole('button', { name: 'ยืนยันลบ AST-00007' }));
+  expect(deleteEquipment).toHaveBeenCalledWith({}, 7);
+  expect(await screen.findByText('ลบอุปกรณ์ AST-00007 แล้ว')).toBeTruthy();
+  expect(router.refresh).toHaveBeenCalled();
+});
+
+test('equipment with repair history cannot be deleted and says to retire it', async () => {
+  vi.mocked(deleteEquipment).mockRejectedValue(new EquipmentInUseError('equipment_in_use'));
+  const u = userEvent.setup();
+  inTable(<EquipmentRow equipment={pc} canEditAll departments={departments} />);
+  await u.click(screen.getByRole('button', { name: 'ลบ AST-00007' }));
+  await u.click(screen.getByRole('button', { name: 'ยืนยันลบ AST-00007' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('ลบไม่ได้ เพราะมีใบแจ้งซ่อมหรือแผน PM แล้ว ให้เปลี่ยนสถานะเป็นปลดระวางแทน');
+});
+
+test('a technician sees no delete button', () => {
+  inTable(<EquipmentRow equipment={pc} canEditAll={false} departments={departments} />);
+  expect(screen.queryByRole('button', { name: 'ลบ AST-00007' })).toBeNull();
 });

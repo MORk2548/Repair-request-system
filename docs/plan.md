@@ -1169,6 +1169,16 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 - [x] **Step 2: ทำให้ผ่าน** แล้ว `gen:types`, รัน `test`, `test:db`, `test:e2e` และแก้ `AGENTS.md` ส่วน Notifications
 - [x] **Step 3: Commit** `git commit -m "feat: grouped, paged notification list"`
 
+### Task 46: ลบอุปกรณ์ในทะเบียนทรัพย์สิน
+
+admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ หรือนำเข้า CSV ผิดแถว) แล้วเอาออกไม่ได้ ทำได้แค่เปลี่ยนเป็นปลดระวาง ซึ่งยังค้างอยู่ในรายการและตัวกรอง
+- `0035_delete_equipment.sql`: RPC `delete_equipment(p_equipment_id int)` เฉพาะ admin (`forbidden`) ลบเฉพาะอุปกรณ์ที่ยังไม่มีใบแจ้งซ่อมหรือแผน PM เลย ไม่อย่างนั้น `equipment_in_use` (→ `EquipmentInUseError`) เพื่อไม่ให้ประวัติซ่อมหาย อุปกรณ์แบบนั้นให้ปลดระวางแทนเหมือนเดิม; ไม่มี id นั้น `not_found`; บันทึก `admin_audit_log` action `equipment.delete` พร้อมรหัสทรัพย์สินและชื่อ
+- api `deleteEquipment(db, id)`; เว็บ `/equipment` แถวของ admin มีปุ่ม "ลบ" ที่ต้องกดยืนยันอีกครั้ง ("ยืนยันลบ <รหัส>" / "ยกเลิก") สำเร็จแล้วแสดง toast และ refresh; ถ้าใช้งานอยู่ แสดงว่าลบไม่ได้และให้ปลดระวางแทน ช่างไม่เห็นปุ่ม
+
+- [x] **Step 1: เทสต์** pgTAP `delete_equipment.sql` (admin ลบได้และมี audit, ช่างไม่ได้, มีใบหรือแผนแล้วลบไม่ได้), api `equipment.test.ts`, web `admin.test.tsx` (ยืนยันก่อนลบ, ข้อความเมื่อใช้งานอยู่, ช่างไม่เห็นปุ่ม)
+- [x] **Step 2: ทำให้ผ่าน** แล้ว `gen:types`, รัน `test`, `test:db`, `typecheck` และแก้ `AGENTS.md`
+- [x] **Step 3: Commit** `git commit -m "feat: delete unused equipment from the register"`
+
 ---
 
 ## Self-Review
