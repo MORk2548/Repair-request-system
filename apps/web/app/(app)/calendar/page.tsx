@@ -108,7 +108,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   ];
 
   const grid = (weeks: string[][]) => (
-    <div className="table-wrap">
+    <div className="cal-scroll">
       <table className="calendar">
         <caption className="visually-hidden">ปฏิทินงาน {formatThaiDate(range.from)} ถึง {formatThaiDate(range.to)}</caption>
         <thead>
@@ -148,11 +148,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <p>งานซ่อมตามวันที่แจ้ง รอบตรวจเช็ค PM ตามวันครบกำหนด{role === 'technician' ? ' (เฉพาะแผนของคุณ)' : ''} และวันหมดประกันของอุปกรณ์</p>
       </header>
 
-      <form className="panel row" method="get" aria-label="กรองปฏิทิน">
+      <form className="panel cal-filters" method="get" aria-label="กรองปฏิทิน">
         <input type="hidden" name="view" value={view} />
         <input type="hidden" name="date" value={anchor} />
         <input type="hidden" name="f" value="1" />
-        <fieldset className="choice-group">
+        <fieldset className="cal-layers">
           <legend>แสดง</legend>
           <label className="choice">
             <input type="checkbox" name="t" value="1" defaultChecked={layers.tickets} /> งานซ่อม
@@ -205,60 +205,54 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             </select>
           </div>
         )}
-        <div className="actions">
-          <button type="submit" className="button">
-            แสดงผล
-          </button>
-        </div>
+        <button type="submit" className="button">
+          แสดงผล
+        </button>
       </form>
 
-      <nav className="cal-nav" aria-label="เลื่อนช่วงเวลา">
-        <Link className="button button-secondary" href={href({ date: shiftAnchor(view, anchor, -1) })}>
-          ก่อนหน้า
-        </Link>
-        <Link className="button button-secondary" href={href({ date: today })}>
-          วันนี้
-        </Link>
-        <Link className="button button-secondary" href={href({ date: shiftAnchor(view, anchor, 1) })}>
-          ถัดไป
-        </Link>
-        <strong>
-          {formatThaiDate(range.from)} – {formatThaiDate(range.to)}
-        </strong>
-        <span className="admin-tabs" role="group" aria-label="มุมมอง">
-          {CALENDAR_VIEWS.map((v) => (
-            <Link key={v} href={href({ view: v, date: anchor })} aria-current={v === view ? 'page' : undefined}>
-              {CALENDAR_VIEW_LABELS[v]}
-            </Link>
-          ))}
-        </span>
-      </nav>
-
-      <ul className="cal-legend" aria-label="คำอธิบายสี">
-        <li><span className="cal-item cal-late">รอรับงานเกิน 1 วัน</span></li>
-        <li><span className="cal-item cal-pm-overdue">PM เกินกำหนด</span></li>
-        <li><span className="cal-item cal-pm-due">PM ยังไม่ถึงกำหนด</span></li>
-        <li><span className="cal-item cal-pm-done">PM ตรวจแล้ว</span></li>
-        <li><span className="cal-item cal-warranty">วันหมดประกัน</span></li>
-      </ul>
-
-      {view === 'month' && grid(monthGrid(anchor))}
-      {view === 'week' && grid([weekDays(anchor)])}
-      {view === 'list' &&
-        (listDays.length === 0 ? (
-          <div className="panel empty">
-            <p>ไม่มีรายการในช่วงนี้</p>
-          </div>
-        ) : (
-          <ol className="cal-list">
-            {listDays.map((d) => (
-              <li key={d} className="panel">
-                <h2 className={d === today ? 'cal-today' : undefined}>{formatThaiDate(d)}</h2>
-                {dayItems(d)}
-              </li>
+      <section className="cal-board" aria-labelledby="cal-range">
+        <div className="cal-toolbar">
+          <h2 id="cal-range">
+            {formatThaiDate(range.from)} – {formatThaiDate(range.to)}
+          </h2>
+          <nav className="cal-step" aria-label="เลื่อนช่วงเวลา">
+            <Link href={href({ date: shiftAnchor(view, anchor, -1) })}>‹ ก่อนหน้า</Link>
+            <Link href={href({ date: today })}>วันนี้</Link>
+            <Link href={href({ date: shiftAnchor(view, anchor, 1) })}>ถัดไป ›</Link>
+          </nav>
+          <span className="cal-step" role="group" aria-label="มุมมอง">
+            {CALENDAR_VIEWS.map((v) => (
+              <Link key={v} href={href({ view: v, date: anchor })} aria-current={v === view ? 'page' : undefined}>
+                {CALENDAR_VIEW_LABELS[v]}
+              </Link>
             ))}
-          </ol>
-        ))}
+          </span>
+        </div>
+
+        {view === 'month' && grid(monthGrid(anchor))}
+        {view === 'week' && grid([weekDays(anchor)])}
+        {view === 'list' &&
+          (listDays.length === 0 ? (
+            <p className="cal-empty">ไม่มีรายการในช่วงนี้</p>
+          ) : (
+            <ol className="cal-list">
+              {listDays.map((d) => (
+                <li key={d}>
+                  <h3 className={d === today ? 'cal-today' : undefined}>{formatThaiDate(d)}</h3>
+                  {dayItems(d)}
+                </li>
+              ))}
+            </ol>
+          ))}
+
+        <ul className="cal-legend" aria-label="คำอธิบายสี">
+          <li><span className="cal-item cal-late">รอรับงานเกิน 1 วัน</span></li>
+          <li><span className="cal-item cal-pm-overdue">PM เกินกำหนด</span></li>
+          <li><span className="cal-item cal-pm-due">PM ยังไม่ถึงกำหนด</span></li>
+          <li><span className="cal-item cal-pm-done">PM ตรวจแล้ว</span></li>
+          <li><span className="cal-item cal-warranty">วันหมดประกัน</span></li>
+        </ul>
+      </section>
     </div>
   );
 }
