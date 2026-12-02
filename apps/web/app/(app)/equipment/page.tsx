@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { EquipmentImport } from '../../../components/EquipmentImport';
 import { EquipmentForm, EquipmentRow } from '../../../components/EquipmentRow';
+import { Modal } from '../../../components/Modal';
 import { filterEquipment, isFiltered, type EquipmentSearch } from '../../../lib/directory';
 import { getSession } from '../../../lib/session';
 
@@ -24,15 +25,27 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="stack">
-      <header className="page-head">
-        <div className="eyebrow">{canEditAll ? 'ผู้ดูแลระบบ' : 'งานช่าง'}</div>
-        <h1>ทะเบียนทรัพย์สิน</h1>
-        <p>
-          {canEditAll
-            ? 'เพิ่ม แก้ไข และลบอุปกรณ์ที่ลงทะเบียนผิด อุปกรณ์ที่มีใบแจ้งซ่อมหรือแผน PM แล้วลบไม่ได้ ให้เปลี่ยนสถานะเป็น "ปลดระวาง" แทน'
-            : 'ช่างเพิ่มอุปกรณ์ใหม่ได้ และแก้ไขได้เฉพาะสถานที่ ผู้ถือครอง แผนก และหมายเหตุ'}{' '}
-          สถานะ "กำลังซ่อม" และ "ใช้งาน" เปลี่ยนเองตามใบแจ้งซ่อม ส่วน "ชำรุด" และ "ปลดระวาง" ไม่ถูกเปลี่ยนอัตโนมัติ
-        </p>
+      <header className="page-head page-head-action">
+        <div>
+          <div className="eyebrow">{canEditAll ? 'ผู้ดูแลระบบ' : 'งานช่าง'}</div>
+          <h1>ทะเบียนทรัพย์สิน</h1>
+          <p>
+            {canEditAll
+              ? 'เพิ่ม แก้ไข และลบอุปกรณ์ที่ลงทะเบียนผิด อุปกรณ์ที่มีใบแจ้งซ่อมหรือแผน PM แล้วลบไม่ได้ ให้เปลี่ยนสถานะเป็น "ปลดระวาง" แทน'
+              : 'ช่างเพิ่มอุปกรณ์ใหม่ได้ และแก้ไขได้เฉพาะสถานที่ ผู้ถือครอง แผนก และหมายเหตุ'}{' '}
+            สถานะ "กำลังซ่อม" และ "ใช้งาน" เปลี่ยนเองตามใบแจ้งซ่อม ส่วน "ชำรุด" และ "ปลดระวาง" ไม่ถูกเปลี่ยนอัตโนมัติ
+          </p>
+        </div>
+        <div className="head-buttons">
+          {canEditAll && (
+            <Modal label="นำเข้า CSV" title="นำเข้าอุปกรณ์จาก CSV" description="ดาวน์โหลดแม่แบบ กรอกข้อมูล แล้วเลือกไฟล์เพื่อนำเข้าหลายรายการ">
+              <EquipmentImport />
+            </Modal>
+          )}
+          <Modal label="เพิ่มอุปกรณ์" title="เพิ่มอุปกรณ์" description="ลงทะเบียนอุปกรณ์ใหม่ เว้นรหัสทรัพย์สินว่างไว้ ระบบจะออกรหัสให้">
+            <EquipmentForm {...lookups} />
+          </Modal>
+        </div>
       </header>
       <form className="panel row" method="get" aria-label="ค้นหาอุปกรณ์">
         <div className="field">
@@ -96,16 +109,6 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
           )}
         </div>
       </form>
-      <details className="panel">
-        <summary>เพิ่มอุปกรณ์</summary>
-        <EquipmentForm {...lookups} />
-      </details>
-      {canEditAll && (
-        <details className="panel">
-          <summary>นำเข้าหลายรายการจาก CSV</summary>
-          <EquipmentImport />
-        </details>
-      )}
       <p className="muted" role="status">
         พบ {items.length} จาก {all.length} รายการ
       </p>
