@@ -1,30 +1,24 @@
 import { listBranches, listDepartments, listEquipment, listEquipmentTypes } from '@repair/api';
 import { EQUIPMENT_STATUSES, EQUIPMENT_STATUS_LABELS, type EquipmentStatus } from '@repair/core';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { EquipmentImport } from '../../../components/EquipmentImport';
 import { EquipmentForm, EquipmentRow } from '../../../components/EquipmentRow';
+import { filterEquipment, isFiltered, type EquipmentSearch } from '../../../lib/directory';
 import { getSession } from '../../../lib/session';
 
-type Search = { q?: string; type?: string; status?: string; branch?: string };
-
-export default async function EquipmentPage({ searchParams }: { searchParams: Promise<Search> }) {
+export default async function EquipmentPage({ searchParams }: { searchParams: Promise<EquipmentSearch> }) {
   const { db, role } = await getSession();
   if (role === 'reporter') redirect('/tickets');
-  const { q = '', type = '', status = '', branch = '' } = await searchParams;
+  const search = await searchParams;
+  const { q = '', type = '', status = '', branch = '', department = '' } = search;
   const [all, departments, branches, types] = await Promise.all([
     listEquipment(db, { includeInactive: true }),
     listDepartments(db, { includeInactive: true }),
     listBranches(db, { includeInactive: true }),
     listEquipmentTypes(db, { includeInactive: true }),
   ]);
-  const text = q.trim().toLowerCase();
-  const items = all.filter(
-    (e) =>
-      (!text || [e.assetTag, e.name, e.serialNo, e.hostName, e.brand, e.model, e.userName].some((v) => v?.toLowerCase().includes(text))) &&
-      (!type || e.typeId === Number(type)) &&
-      (!status || e.status === status) &&
-      (!branch || e.branchId === Number(branch)),
-  );
+  const items = filterEquipment(all, search);
   const canEditAll = role === 'admin';
   const lookups = { departments, branches, types };
 
@@ -40,19 +34,10 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
           สถานะ "กำลังซ่อม" และ "ใช้งาน" เปลี่ยนเองตามใบแจ้งซ่อม ส่วน "ชำรุด" และ "ปลดระวาง" ไม่ถูกเปลี่ยนอัตโนมัติ
         </p>
       </header>
-      <details className="panel">
-        <summary>เพิ่มอุปกรณ์</summary>
-        <EquipmentForm {...lookups} />
-      </details>
-      {canEditAll && (
-        <div className="panel">
-          <EquipmentImport />
-        </div>
-      )}
       <form className="panel row" method="get" aria-label="ค้นหาอุปกรณ์">
         <div className="field">
           <label htmlFor="q">ค้นหา</label>
-          <input id="q" name="q" defaultValue={q} placeholder="รหัส ชื่อ SN ชื่อเครื่อง ยี่ห้อ หรือผู้ใช้งาน" />
+          <input id="q" name="q" defaultValue={q} type="search" placeholder="รหัส ชื่อ SN ชื่อเครื่อง ยี่ห้อ หรือผู้ใช้งาน" />
         </div>
         <div className="field">
           <label htmlFor="type">ประเภท</label>
@@ -89,12 +74,38 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
             </select>
           </div>
         )}
+        <div className="field">
+          <label htmlFor="department">แผนก</label>
+          <select id="department" name="department" defaultValue={department}>
+            <option value="">ทั้งหมด</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="actions">
           <button type="submit" className="button">
             ค้นหา
           </button>
+          {isFiltered(search) && (
+            <Link href="/equipment" className="button button-secondary">
+              ล้างตัวกรอง
+            </Link>
+          )}
         </div>
       </form>
+      <details className="panel">
+        <summary>เพิ่มอุปกรณ์</summary>
+        <EquipmentForm {...lookups} />
+      </details>
+      {canEditAll && (
+        <details className="panel">
+          <summary>นำเข้าหลายรายการจาก CSV</summary>
+          <EquipmentImport />
+        </details>
+      )}
       <p className="muted" role="status">
         พบ {items.length} จาก {all.length} รายการ
       </p>
@@ -119,6 +130,13 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
             {items.map((e) => (
               <EquipmentRow key={e.id} equipment={e} canEditAll={canEditAll} {...lookups} />
             ))}
+            {items.length === 0 && (
+              <tr>
+                <td colSpan={9} className="muted">
+                  ไม่พบอุปกรณ์ที่ตรงกับการค้นหา
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

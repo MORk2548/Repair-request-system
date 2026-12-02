@@ -1058,6 +1058,7 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 - [x] **Step 1: เทสต์** core `notify.test.ts`/`email.test.ts`, `process.test.ts`, `NotificationList.test.tsx`, pgTAP `notify.sql`, api `notifications.test.ts`
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
+
 ### Task 35: แก้ไขรายละเอียดใบงาน
 
 เลือกหมวดผิดแล้วแก้ไม่ได้ รายงานรายหมวดผิดถาวร
@@ -1066,6 +1067,7 @@ pg_cron `pm-reminders` 00:07 UTC (07:07 เวลาไทย) เรียก `
 
 - [x] **Step 1: เทสต์** pgTAP `edit_ticket.sql`, api, core `actions.test.ts`, web `EditTicketForm.test.tsx`
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
 
 ### Task 36: ค้นหาและกรองใบงาน (เว็บ)
 
@@ -1077,6 +1079,7 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 - [x] **Step 1: เทสต์** api `listTickets` แต่ละตัวกรอง, core `ticketSearchSchema`, e2e ค้นหาด้วยหัวข้อ
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
+
 ### Task 37: เบอร์โทรและแก้ชื่อตัวเอง
 
 ช่างติดต่อผู้แจ้งไม่ได้ และผู้ใช้แก้ชื่อตัวเองไม่ได้
@@ -1085,6 +1088,7 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 
 - [x] **Step 1: เทสต์** pgTAP (แก้ role ตัวเองไม่ได้, แก้แถวคนอื่นไม่ได้), api, core, web `ProfileForm.test.tsx`
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
 
 ### Task 38: พักงานรออะไหล่ คืนงานเข้าคิว และยกเลิกระหว่างซ่อม
 
@@ -1097,6 +1101,7 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 - [x] **Step 1: เทสต์** pgTAP `hold_release.sql`, parity, core `actions`/`notify`/`display`/`overdue`, web/mobile `StatusActions`, api
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
+
 ### Task 39: หน้าการแจ้งเตือนในแอปมือถือ
 
 แอปมีแค่แท็บใบงานและตั้งค่า ถ้าพลาด push ไปก็ไม่มีที่ดูย้อนหลัง
@@ -1104,6 +1109,7 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 
 - [x] **Step 1: เทสต์** `test/notifications.test.tsx`
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
 
 ### Task 40: บันทึกผลตรวจ PM ในแอปมือถือ
 
@@ -1114,6 +1120,7 @@ admin กรองได้แค่สถานะ หาใบเก่าไ�
 - [x] **Step 1: เทสต์** `test/pm.test.tsx`
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
+
 ### Task 41: ชื่อคนในใบงานแบบไม่ scan ทั้งตาราง และ index ของ tickets
 
 view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ comments ทั้งหมดแล้วเรียก `can_see_ticket()` ทีละแถว ทุกครั้งที่เปิดหน้าใบงาน (ดู `explain` แล้ว: seq scan ทั้งสี่ตาราง) จึงช้าลงตามข้อมูลสะสม
@@ -1123,6 +1130,7 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 - [x] **Step 1: เทสต์** pgTAP `rls.sql`, `profile_phone.sql` (ใบที่มองไม่เห็นคืนว่าง), api `getTicket`
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
+
 ### Task 42: CORS ของ admin-users และ CSP ที่ส่งซ้ำ
 
 - `admin-users` ตอบ `Access-Control-Allow-Origin: *`: ให้ตอบเฉพาะ origin ของ `WEB_BASE_URL` (และ `localhost`/`127.0.0.1` พอร์ตใดก็ได้เมื่อ `WEB_BASE_URL` เป็น localhost เพื่อให้ dev 3000/3001/3100 และ e2e 3200 ใช้ได้โดยไม่ต้องตั้ง env เพิ่ม) พร้อม `Vary: Origin`; origin อื่นไม่ได้ header นี้ (Vercel preview หรือโดเมนใหม่ใน 12.4 ต้องแก้ secret `WEB_BASE_URL` ก่อน ฟอร์ม admin บนเบราว์เซอร์จึงจะใช้ได้; local Kong ใส่ `*` ทับเอง จึงเห็นผลเฉพาะบน cloud) กฎอยู่ใน `handler.ts` (`corsHeaders`) เพื่อให้ Vitest ทดสอบได้
@@ -1130,6 +1138,7 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 
 - [x] **Step 1: เทสต์** `admin-users/handler.test.ts` (`corsHeaders`)
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
 
 ### Task 43: CI บน GitHub Actions
 
@@ -1152,6 +1161,7 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 
 - [x] **Step 1: เทสต์** `TicketForm.test.tsx` (อุปกรณ์ที่ส่งมา), `LoginForm.test.tsx` และ `lib/returnPath.test.ts`
 - [x] **Step 2: ทำให้ผ่าน รัน Commit**
+
 
 ### Task 45: หน้าต่างแจ้งเตือนที่รับรายการจำนวนมากได้
 
@@ -1178,6 +1188,16 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 1: เทสต์** pgTAP `delete_equipment.sql` (admin ลบได้และมี audit, ช่างไม่ได้, มีใบหรือแผนแล้วลบไม่ได้), api `equipment.test.ts`, web `admin.test.tsx` (ยืนยันก่อนลบ, ข้อความเมื่อใช้งานอยู่, ช่างไม่เห็นปุ่ม)
 - [x] **Step 2: ทำให้ผ่าน** แล้ว `gen:types`, รัน `test`, `test:db`, `typecheck` และแก้ `AGENTS.md`
 - [x] **Step 3: Commit** `git commit -m "feat: delete unused equipment from the register"`
+
+### Task 47: ค้นหาผู้ใช้และทะเบียนทรัพย์สินได้ง่าย (เว็บ)
+
+หน้าผู้ใช้ไม่มีการค้นหา ต้องไล่ตารางทั้งหน้า ส่วนทะเบียนทรัพย์สินมีช่องค้นหาแต่อยู่ใต้ฟอร์มเพิ่มและนำเข้า
+- `apps/web/lib/directory.ts`: `filterUsers` (คำค้นในชื่อหรืออีเมล, บทบาท, แผนก, สาขา โดย `none` = ทีมกลาง, สถานะ `active`|`inactive`) และ `filterEquipment` (ย้ายตัวกรองเดิมออกจากหน้า เพิ่มแผนกและ SN จอ) เป็นฟังก์ชันล้วน ไม่แตะฐานข้อมูล
+- `/admin/users`: ฟอร์ม GET ค้นหาอยู่บนสุด ฟอร์มเชิญผู้ใช้พับใน `<details>` แบบเดียวกับ "เพิ่มอุปกรณ์" มี "พบ N จาก M คน", ลิงก์ล้างตัวกรอง และแถวว่างเมื่อไม่พบ
+- `/equipment`: ย้ายฟอร์มค้นหาขึ้นบนสุด พับการนำเข้า CSV ใน `<details>` เพิ่มตัวกรองแผนก ลิงก์ล้างตัวกรอง และแถวว่างเมื่อไม่พบ
+
+- [x] **Step 1: เทสต์** `lib/directory.test.ts`
+- [x] **Step 2: ทำให้ผ่าน รัน Commit**
 
 ---
 

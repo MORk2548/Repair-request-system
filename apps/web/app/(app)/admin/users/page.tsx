@@ -1,15 +1,21 @@
 import { adminListUsers, listBranches, listDepartments } from '@repair/api';
+import { ROLES, ROLE_LABELS } from '@repair/core';
+import Link from 'next/link';
 import { InviteUserForm } from '../../../../components/InviteUserForm';
 import { UserRow } from '../../../../components/UserRow';
+import { filterUsers, isFiltered, type UserSearch } from '../../../../lib/directory';
 import { getSession } from '../../../../lib/session';
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<UserSearch> }) {
+  const search = await searchParams;
+  const { q = '', role = '', department = '', branch = '', active = '' } = search;
   const { db, user } = await getSession();
   const [users, departments, branches] = await Promise.all([
     adminListUsers(db),
     listDepartments(db, { includeInactive: true }),
     listBranches(db, { includeInactive: true }),
   ]);
+  const shown = filterUsers(users, search);
 
   return (
     <div className="stack">
@@ -18,7 +24,73 @@ export default async function AdminUsersPage() {
         <h1>ผู้ใช้</h1>
         <p>เชิญผู้ใช้ใหม่ทางอีเมล แก้บทบาท แผนก และสาขา หรือปิดใช้งานบัญชี ผู้ใช้ที่ไม่ระบุสาขาคือทีมกลาง ได้รับแจ้งเตือนใบใหม่ทุกสาขา</p>
       </header>
-      <InviteUserForm departments={departments.filter((d) => d.isActive)} branches={branches.filter((b) => b.isActive)} />
+      <form className="panel row" method="get" aria-label="ค้นหาผู้ใช้">
+        <div className="field">
+          <label htmlFor="q">ค้นหา</label>
+          <input id="q" name="q" type="search" defaultValue={q} placeholder="ชื่อหรืออีเมล" />
+        </div>
+        <div className="field">
+          <label htmlFor="role">บทบาท</label>
+          <select id="role" name="role" defaultValue={role}>
+            <option value="">ทั้งหมด</option>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_LABELS[r]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="department">แผนก</label>
+          <select id="department" name="department" defaultValue={department}>
+            <option value="">ทั้งหมด</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        {branches.length > 0 && (
+          <div className="field">
+            <label htmlFor="branch">สาขา</label>
+            <select id="branch" name="branch" defaultValue={branch}>
+              <option value="">ทั้งหมด</option>
+              <option value="none">ไม่ระบุ (ทีมกลาง)</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="field">
+          <label htmlFor="active">สถานะ</label>
+          <select id="active" name="active" defaultValue={active}>
+            <option value="">ทั้งหมด</option>
+            <option value="active">ใช้งาน</option>
+            <option value="inactive">ปิดใช้งาน</option>
+          </select>
+        </div>
+        <div className="actions">
+          <button type="submit" className="button">
+            ค้นหา
+          </button>
+          {isFiltered(search) && (
+            <Link href="/admin/users" className="button button-secondary">
+              ล้างตัวกรอง
+            </Link>
+          )}
+        </div>
+      </form>
+      <details className="panel">
+        <summary>เชิญผู้ใช้ใหม่</summary>
+        <InviteUserForm departments={departments.filter((d) => d.isActive)} branches={branches.filter((b) => b.isActive)} />
+      </details>
+      <p className="muted" role="status">
+        พบ {shown.length} จาก {users.length} คน
+      </p>
       <div className="table-wrap">
         <table>
           <thead>
@@ -35,9 +107,16 @@ export default async function AdminUsersPage() {
             </tr>
           </thead>
           <tbody>
-            {users.map((u) => (
+            {shown.map((u) => (
               <UserRow key={u.id} user={u} departments={departments} branches={branches} isSelf={u.id === user.id} />
             ))}
+            {shown.length === 0 && (
+              <tr>
+                <td colSpan={7} className="muted">
+                  ไม่พบผู้ใช้ที่ตรงกับการค้นหา
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
