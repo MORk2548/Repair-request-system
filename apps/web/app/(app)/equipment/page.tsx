@@ -113,13 +113,12 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
         <table>
           <thead>
             <tr>
-              <th>รหัสทรัพย์สิน</th>
-              <th>ชื่อ</th>
-              <th>ประเภท</th>
-              <th>ยี่ห้อ รุ่น</th>
-              <th>SN</th>
-              <th>ผู้ใช้งาน</th>
-              <th>สถานที่</th>
+              <th>รหัส</th>
+              <th>อุปกรณ์</th>
+              <th>ประเภท / รุ่น</th>
+              <th>S/N</th>
+              <th>ผู้ถือครอง</th>
+              <th>ที่ตั้ง</th>
               <th>สถานะ</th>
               <th>
                 <span className="visually-hidden">จัดการ</span>
@@ -132,7 +131,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
             ))}
             {items.length === 0 && (
               <tr>
-                <td colSpan={9} className="muted">
+                <td colSpan={8} className="muted">
                   ไม่พบอุปกรณ์ที่ตรงกับการค้นหา
                 </td>
               </tr>
