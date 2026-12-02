@@ -1,8 +1,9 @@
 import { AuthShell } from '../../components/AuthShell';
 import { LoginForm } from '../../components/LoginForm';
+import { returnPath } from '../../lib/returnPath';
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string | string[] }> }) {
+  const { error, next } = await searchParams;
   return (
     <AuthShell>
       {error === 'link' && (
@@ -10,7 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           ลิงก์ไม่ถูกต้องหรือหมดอายุ
         </p>
       )}
-      <LoginForm />
+      <LoginForm next={returnPath(next)} />
     </AuthShell>
   );
 }

@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { createBrowserDb } from '../lib/supabase-browser';
 import { PasswordInput } from './PasswordInput';
 
-export function LoginForm() {
+export function LoginForm({ next = '/tickets' }: { next?: string }) {
   const router = useRouter();
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
@@ -21,7 +21,7 @@ export function LoginForm() {
     });
     setSending(false);
     if (error) return setFailed(true);
-    router.replace('/tickets');
+    router.replace(next);
     router.refresh();
   }
 

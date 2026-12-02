@@ -549,6 +549,9 @@ isOneToOne: false
 "dashboard_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"delete_equipment":
+{ Args: { "p_equipment_id": number }; Returns: undefined
+                           },
 "delete_ticket":
 { Args: { "p_ticket_id": string }; Returns: (string)[]
                            },
@@ -585,6 +588,9 @@ isOneToOne: false
                            },
 "pm_report":
 { Args: { "p_from": string,"p_to": string,"p_today"?: string }; Returns: Json
+                           },
+"purge_read_notifications":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "reassign_ticket":
 { Args: { "p_assignee": string,"p_expected_version": number,"p_reason": string,"p_ticket_id": string }; Returns: {

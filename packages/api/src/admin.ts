@@ -154,6 +154,12 @@ function throwEquipmentError(error: { code?: string; message: string } | null): 
   throwDbError(error);
 }
 
+// Admin only. Equipment that a ticket or PM plan uses is refused with EquipmentInUseError; retire it instead.
+export async function deleteEquipment(db: Db, id: number): Promise<void> {
+  const { error } = await db.rpc('delete_equipment', { p_equipment_id: id });
+  if (error) throwDbError(error);
+}
+
 export async function saveEquipmentType(db: Db, { id, ...input }: WithId<EquipmentTypeInput>): Promise<EquipmentType> {
   const v = equipmentTypeSchema.parse(input);
   const row = { name: v.name, is_active: v.isActive };

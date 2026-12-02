@@ -225,8 +225,37 @@ main:focus { outline: none; }
 .notification:hover { background: var(--surface-soft); }
 .notification-unread { background: var(--primary-soft); border-color: var(--primary); }
 .notification-unread strong::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .5rem; border-radius: 50%; background: var(--primary); }
-.notification-body { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+.notification-head { display: flex; align-items: baseline; gap: .75rem; }
+.notification-head .when { margin-left: auto; flex: 0 0 auto; }
+/* one line each, so a busy day stays short; the full title is on the ticket */
+.notification-head strong, .notification-body { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notification-body { color: var(--muted); font-size: .875rem; }
 .notification .when { color: var(--muted); font-size: .8125rem; }
+.notification-day + .notification-day { margin-top: 1.25rem; }
+.notification-day h2 { margin: 0 0 .5rem; color: var(--muted); font-size: .8125rem; font-weight: 500; }
+
+.bell { position: relative; }
+.bell-button {
+  position: relative; display: grid; place-items: center;
+  width: 2.5rem; height: 2.5rem;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink);
+}
+.bell-button:hover, .bell-button[aria-expanded="true"] { border-color: var(--primary); }
+.bell-button svg { width: 1.2rem; height: 1.2rem; }
+.bell-button .nav-badge { position: absolute; top: -.35rem; right: -.55rem; margin: 0; }
+.bell-panel {
+  position: absolute; z-index: 20; top: calc(100% + .5rem); right: 0;
+  display: grid; gap: .5rem;
+  width: min(26rem, 90vw); max-height: 30rem; overflow-y: auto;
+  padding: .75rem;
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); box-shadow: var(--shadow-pop);
+}
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.bell-head .button { min-height: 2.25rem; padding: .3rem .75rem; font-size: .8125rem; }
+.bell-note { margin: .5rem 0; color: var(--muted); font-size: .875rem; }
+.bell-all { justify-self: center; padding: .35rem; font-size: .875rem; }
 
 .menu-toggle { display: none; }
 
@@ -641,34 +670,63 @@ td .stack { min-width: 12rem; }
 .choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .choice-row > span { flex: 1 1 16rem; }
 
-/* Work calendar: a month or week grid of days, each with small links; colors reuse the checked status pairs */
-.cal-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-.cal-nav > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+/* Work calendar: one framed board (toolbar, day grid or list, legend) so nothing floats; colors reuse the checked status pairs */
+.cal-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); align-items: end; gap: .75rem 1rem; padding: 1.1rem 1.25rem; }
+.cal-filters .field { margin: 0; }
+.cal-layers { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; padding: 0 0 .75rem; border: 0; border-bottom: 1px solid var(--line); }
+.cal-layers legend { float: left; margin-right: .5rem; padding: 0; font-size: .875rem; font-weight: 600; }
+.cal-layers .choice { min-height: 2.75rem; padding: .35rem .8rem; border-radius: 999px; font-size: .875rem; }
+
+.cal-board { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }
+.cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .9rem 1.25rem; border-bottom: 1px solid var(--line); }
+.cal-toolbar h2 { flex: 1 1 14rem; margin: 0; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.cal-step { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+.cal-step a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .9rem; color: var(--ink); font-size: .875rem; text-decoration: none; }
+.cal-step a + a { border-left: 1px solid var(--line); }
+.cal-step a:hover { background: var(--surface-soft); color: var(--primary-dark); }
+.cal-step a[aria-current="page"] { background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; }
+
+.cal-scroll { overflow-x: auto; }
 .calendar { table-layout: fixed; min-width: 46rem; }
-.calendar th { text-align: center; }
-.calendar td { height: 7rem; vertical-align: top; padding: .35rem; overflow: hidden; }
+.calendar th { padding: .55rem; text-align: center; border-bottom: 1px solid var(--line); }
+.calendar :is(th, td) + :is(th, td) { border-left: 1px solid var(--line); }
+.calendar td { height: 7.5rem; vertical-align: top; padding: .4rem; overflow: hidden; white-space: normal; }
+.calendar tbody tr:last-child td { border-bottom: 0; }
 .calendar td.cal-other { background: var(--surface-soft); }
-.calendar td.cal-other .cal-day { color: var(--muted); }
-.cal-today .cal-day, h2.cal-today { color: var(--primary-dark); font-weight: 800; }
-.cal-day { font-size: .875rem; font-weight: 600; margin-bottom: .25rem; }
+.calendar td.cal-other .cal-day { color: var(--muted); font-weight: 400; }
+.calendar td.cal-today { background: var(--primary-soft); }
+.cal-day { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-bottom: .3rem; border-radius: 50%; font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-today .cal-day { background: var(--primary); color: var(--surface); }
+h3.cal-today { color: var(--primary-dark); }
 .cal-items { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
-.cal-item { display: block; max-width: 100%; padding: .15rem .4rem; border-radius: .4rem; font-size: .75rem; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; word-break: break-word; text-decoration: none; }
-.cal-more { font-size: .75rem; }
+.cal-item { display: block; max-width: 100%; padding: .15rem .4rem; border-left: 3px solid currentColor; border-radius: .3rem; font-size: .75rem; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; word-break: break-word; text-decoration: none; }
+.cal-more { display: inline-block; padding: .1rem .4rem; font-size: .75rem; font-weight: 600; }
 .cal-late { background: var(--danger-soft); color: var(--danger); }
-.cal-pm-overdue { background: var(--warning-soft); color: var(--warning); box-shadow: inset 0 0 0 1px currentColor; }
-.cal-pm-due { background: var(--surface-soft); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.cal-pm-overdue { background: var(--warning-soft); color: var(--warning); }
+.cal-pm-due { background: var(--surface-soft); color: var(--muted); border-left-style: dashed; }
 .cal-pm-done { background: var(--success-soft); color: var(--success); }
 .cal-warranty { background: var(--assigned-soft); color: var(--assigned); }
-.cal-legend { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-.cal-list { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
-.cal-list h2 { font-size: 1rem; margin: 0 0 .5rem; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 0; padding: .75rem 1.25rem; border-top: 1px solid var(--line); background: var(--surface-soft); list-style: none; }
+.cal-list { margin: 0; padding: 0; list-style: none; }
+.cal-list > li { display: grid; grid-template-columns: minmax(8rem, 11rem) 1fr; gap: .5rem 1.25rem; padding: .9rem 1.25rem; }
+.cal-list > li + li { border-top: 1px solid var(--line); }
+.cal-list h3 { margin: 0; font-size: .9375rem; }
 .cal-list .cal-item { font-size: .875rem; }
+.cal-empty { margin: 0; padding: 2.5rem 1.25rem; text-align: center; color: var(--muted); }
+@media (max-width: 760px) { .cal-list > li { grid-template-columns: 1fr; } }
 
 /* Printing a report: only the content, no sidebar, menus or buttons; colors kept for the bars */
+.qr-card { display: flex; align-items: center; gap: 1rem; }
+.qr-code { width: 9rem; flex: none; background: #fff; }
+.qr-code svg { display: block; width: 100%; height: auto; }
+
 @media print {
   .sidebar, .topbar, .skip-link, .no-print, .sidebar-menu { display: none !important; }
   .app-shell { display: block; }
   main { padding: 0; }
   .panel, .summary, .table-wrap { box-shadow: none; break-inside: avoid; }
   .bar, .status { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* the equipment page prints only its QR label */
+  .print-label > :not(.qr-label) { display: none; }
+  .qr-label { border: 1px solid #000; }
 }

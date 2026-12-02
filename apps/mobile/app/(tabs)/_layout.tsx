@@ -58,7 +58,7 @@ function TabsWithBadge() {
           title: 'การแจ้งเตือน',
           tabBarLabel: 'แจ้งเตือน',
           tabBarIcon: () => null,
-          ...(unread > 0 && { tabBarBadge: unread }),
+          ...(unread > 0 && { tabBarBadge: unread > 99 ? '99+' : unread }),
           tabBarAccessibilityLabel: unread > 0 ? `แจ้งเตือน ยังไม่อ่าน ${unread} รายการ` : 'แจ้งเตือน',
         }}
       />

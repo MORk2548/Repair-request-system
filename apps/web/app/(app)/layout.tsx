@@ -87,7 +87,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
       <NotificationBell userId={user.id} />
       <Toaster />
       <div className="main-area">
-        <Topbar links={links} name={name} today={formatThaiDate(bangkokToday(new Date()))} />
+        <Topbar links={links} name={name} today={formatThaiDate(bangkokToday(new Date()))} unread={unread} />
         <main id="main" tabIndex={-1}>
           {children}
         </main>
