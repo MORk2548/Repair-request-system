@@ -20,7 +20,7 @@ import { Field, fieldErrors } from './Field';
 import { toast } from './Toast';
 import { ActionError, useAction } from './useAction';
 
-const COLUMNS = 9;
+const COLUMNS = 8;
 
 export type EquipmentLookups = { departments: Department[]; branches?: Branch[]; types?: EquipmentType[] };
 // an admin edits everything; a technician registers equipment and later only moves it
@@ -63,15 +63,24 @@ export function EquipmentRow({ equipment, canEditAll, ...lookups }: { equipment:
   return (
     <tr>
       <td className="nowrap">
-        <Link href={`/equipment/${equipment.id}`}>{equipment.assetTag}</Link>
+        <Link className="mono" href={`/equipment/${equipment.id}`}>{equipment.assetTag}</Link>
       </td>
-      <td>{equipment.name}</td>
-      <td>{nameOf(lookups.types, equipment.typeId)}</td>
-      <td>{[equipment.brand, equipment.model].filter(Boolean).join(' ') || '-'}</td>
-      <td>{equipment.serialNo ?? '-'}</td>
-      <td>{equipment.userName ?? '-'}</td>
+      <td>
+        <strong>{equipment.name}</strong>
+      </td>
+      <td>
+        {nameOf(lookups.types, equipment.typeId)}
+        {(equipment.brand || equipment.model) && <span className="cell-sub">{[equipment.brand, equipment.model].filter(Boolean).join(' ')}</span>}
+      </td>
+      <td className="mono muted">{equipment.serialNo ?? '-'}</td>
+      <td>
+        {equipment.userName ?? '-'}
+        {equipment.departmentId && <span className="cell-sub">{nameOf(lookups.departments, equipment.departmentId)}</span>}
+      </td>
       <td>{[equipment.installLocation, lookups.branches && equipment.branchId ? nameOf(lookups.branches, equipment.branchId) : null].filter(Boolean).join(' · ') || '-'}</td>
-      <td>{EQUIPMENT_STATUS_LABELS[equipment.status]}</td>
+      <td>
+        <span className={`status equipment-status equipment-${equipment.status}`}>{EQUIPMENT_STATUS_LABELS[equipment.status]}</span>
+      </td>
       <td>
         <div className="actions">
           {confirming ? (
