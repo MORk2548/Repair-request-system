@@ -24,28 +24,28 @@ beforeAll(async () => {
 });
 
 test('lists newest first with the ticket and status joined in', async () => {
-  const list = await listNotifications(reporter.db);
+  const { items: list } = await listNotifications(reporter.db);
   expect(list.map((n) => n.kind)).toEqual(['assigned', 'new']);
   expect(list[0]).toMatchObject({ ticketId, ticketNo, title: 'แอร์ไม่เย็น', readAt: null });
 });
 
 test('a notification whose ticket the caller cannot see is left out of the list and the count', async () => {
-  expect(await listNotifications(other.db)).toEqual([]);
+  expect(await listNotifications(other.db)).toEqual({ items: [], nextCursor: null });
   expect(await countUnread(other.db)).toBe(0);
 });
 
 test('reading lowers the count, and another user is untouched', async () => {
   expect(await countUnread(reporter.db)).toBe(2);
-  const [newest] = await listNotifications(reporter.db);
+  const [newest] = (await listNotifications(reporter.db)).items;
   await markNotificationsRead(reporter.db, { ids: [newest!.id] });
   expect(await countUnread(reporter.db)).toBe(1);
 
-  await markNotificationsRead(other.db, { ids: (await listNotifications(reporter.db)).map((n) => n.id) });
+  await markNotificationsRead(other.db, { ids: (await listNotifications(reporter.db)).items.map((n) => n.id) });
   expect(await countUnread(reporter.db)).toBe(1);
 
   await markNotificationsRead(reporter.db, { ticketId });
   expect(await countUnread(reporter.db)).toBe(0);
-  const read = (await listNotifications(reporter.db)).find((n) => n.id === newest!.id);
+  const read = (await listNotifications(reporter.db)).items.find((n) => n.id === newest!.id);
   expect(read?.readAt).not.toBeNull();
 });
 
@@ -64,5 +64,20 @@ test('a comment makes a ticket event that lists as a comment notification', asyn
   expect(ev.data).toMatchObject({ actor_id: reporter.id, to_status: null });
   const res = await service.from('notifications').insert({ user_id: reporter.id, event_id: ev.data.id });
   if (res.error) throw res.error;
-  expect((await listNotifications(reporter.db))[0]).toMatchObject({ kind: 'comment', ticketId });
+  expect((await listNotifications(reporter.db)).items[0]).toMatchObject({ kind: 'comment', ticketId });
+});
+
+test('pages by id with a cursor, and unreadOnly leaves read rows out', async () => {
+  const all = (await listNotifications(reporter.db)).items;
+  expect(all.length).toBeGreaterThanOrEqual(3);
+  const first = await listNotifications(reporter.db, { limit: 2 });
+  expect(first.items.map((n) => n.id)).toEqual(all.slice(0, 2).map((n) => n.id));
+  expect(first.nextCursor).toBe(all[1]!.id);
+  const second = await listNotifications(reporter.db, { limit: 2, before: first.nextCursor! });
+  expect(second.items.map((n) => n.id)).toEqual(all.slice(2, 4).map((n) => n.id));
+  expect(second.nextCursor).toBe(all.length > 4 ? all[3]!.id : null);
+
+  await markNotificationsRead(reporter.db, 'all');
+  await service.from('notifications').update({ read_at: null }).eq('id', all[1]!.id);
+  expect((await listNotifications(reporter.db, { unreadOnly: true })).items.map((n) => n.id)).toEqual([all[1]!.id]);
 });

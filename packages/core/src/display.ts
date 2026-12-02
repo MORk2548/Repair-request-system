@@ -75,6 +75,8 @@ export function formatThaiDateTime(iso: string): string {
   return `${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)}/${d.getUTCFullYear() + 543} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
 }
 
+export const formatThaiTime = (iso: string): string => formatThaiDateTime(iso).slice(-5);
+
 const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'] as const;
 
 // a yyyy-MM month (as dashboard_summary returns it) as "พ.ย. 2569"

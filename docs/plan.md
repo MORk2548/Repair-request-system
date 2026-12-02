@@ -1157,7 +1157,7 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 
 `RECIPIENTS.new` ส่งใบใหม่ทุกใบไปหา admin และช่างทุกคน และใบหนึ่งมีราว 5 เหตุการณ์ บวกความเห็น ถ้ามีวันละ 15 ใบ admin จะได้วันละ 30–50 รายการ (ประมาณการ) `/notifications` แสดง 30 การ์ดเรียงต่อกัน การ์ดละราว 95px รวมเป็นราว 2,900px บนคอมพิวเตอร์ และไม่พอแม้แต่วันเดียว ป้ายใน `SideNav` นับรายการยังไม่อ่านทั้งหมด (`countUnread`) แต่รายการที่เก่ากว่า 30 อันล่าสุดเปิดดูไม่ได้เลย และตาราง `notifications` ไม่มีการลบของเก่า
 
-**Data shape:** core `groupNotifications(items: Notification[]): NotificationGroup[]` โดย `NotificationGroup = { ticketId, ticketNo, title, latest: Notification, count: number, unread: boolean }` ใช้อันล่าสุดของใบเป็นหัวข้อ เรียงตาม `latest.id` จากใหม่ไปเก่า รวมกลุ่มเฉพาะรายการในหน้าที่โหลดมาแล้ว ใบเดียวกันจึงขึ้นซ้ำข้ามหน้าได้ ซึ่งยอมรับได้ การแบ่งวันใช้ `bangkokToday` และข้อความวันนี้ / เมื่อวาน / `formatThaiDate`
+**Data shape:** core `groupNotifications(items: Notification[]): NotificationGroup[]` โดย `NotificationGroup = { latest: Notification, count: number, unread: boolean }` (เลขใบและชื่อใบอ่านจาก `latest`) ใช้อันล่าสุดของใบเป็นหัวข้อ เรียงตาม `latest.id` จากใหม่ไปเก่า รวมกลุ่มเฉพาะรายการในหน้าที่โหลดมาแล้ว ใบเดียวกันจึงขึ้นซ้ำข้ามหน้าได้ ซึ่งยอมรับได้ การแบ่งวันใช้ `notificationSections(items, now)` (`bangkokToday` และข้อความวันนี้ / เมื่อวาน / `formatThaiDate`, จัดกลุ่มตามวันและเรียงวันใหม่ก่อน เพราะ event ที่ส่งช้าได้ id ใหม่กว่า event หลังจากมัน)
 
 - api `listNotifications(db, { limit = 30, before?: number, unreadOnly?: boolean })` คืน `{ items, nextCursor }` เป็น keyset บน `id < before` (`id` เป็น identity จึงเรียงตามเวลา) แล้วย้ายผู้เรียกเดิมให้ครบ
 - เว็บ `/notifications?filter=unread|all&before=` ใช้ค่าเริ่มต้น `unread` เมื่อมีรายการยังไม่อ่าน แถวละใบงาน 2 บรรทัด ตัดข้อความยาวเป็น "…": บรรทัดแรกเป็น `messageFor` ของรายการล่าสุด บรรทัดที่สองเป็นชื่อใบและ "และอีก N ความเคลื่อนไหว" เวลาอยู่ทางขวา หัวข้อแบ่งตามวัน และลิงก์ "โหลดเพิ่ม" เป็น GET ที่มี `before` ส่วน "อ่านทั้งหมด" ยังทำงานเหมือนเดิม คลิกแถวแล้วเปิดใบงาน การเปิดหน้าใบทำเครื่องหมายอ่านทั้งกลุ่มอยู่แล้วผ่าน `markNotificationsRead({ ticketId })`
@@ -1165,9 +1165,9 @@ view `ticket_people` (`0002`, `0030`) ไล่ tickets, events และ commen
 - มือถือ `(tabs)/notifications.tsx` ใช้ `groupNotifications` เหมือนกัน มีชิป ยังไม่อ่าน / ทั้งหมด และโหลดเพิ่มเมื่อเลื่อนถึงท้าย (`onEndReached` กับ `nextCursor`) โดยทิ้งหน้าที่มาถึงหลังผู้ใช้เปลี่ยนชิปแล้ว เหมือน `(tabs)/tickets.tsx`
 - `0034_notification_retention.sql`: pg_cron job `purge-read-notifications` รันทุกวัน ลบแถวที่ `read_at` เก่ากว่า 90 วัน ส่วนที่ยังไม่อ่านไม่ลบ ฟังก์ชันเรียกได้เฉพาะ service role
 
-- [ ] **Step 1: เทสต์** core `notifications.test.ts` (`groupNotifications`: รวมตามใบ นับ ยังไม่อ่านถ้ามีสักรายการ ลำดับ), api `notifications.test.ts` (`before`, `unreadOnly`, `nextCursor`), web `NotificationList.test.tsx` (แถวกลุ่ม หัวข้อวัน ลิงก์โหลดเพิ่ม), แผงกระดิ่ง (เปิด ปิดด้วย Escape สูงสุด 8 กลุ่ม), `SideNav.test.tsx` (`99+`), mobile `test/notifications.test.tsx` (ชิป โหลดเพิ่ม), pgTAP `notifications.sql` (purge ลบเฉพาะที่อ่านแล้วและเกิน 90 วัน)
-- [ ] **Step 2: ทำให้ผ่าน** แล้ว `gen:types`, รัน `test`, `test:db`, `test:e2e` และแก้ `AGENTS.md` ส่วน Notifications
-- [ ] **Step 3: Commit** `git commit -m "feat: grouped, paged notification list"`
+- [x] **Step 1: เทสต์** core `notifications.test.ts` (`groupNotifications`: รวมตามใบ นับ ยังไม่อ่านถ้ามีสักรายการ ลำดับ), api `notifications.test.ts` (`before`, `unreadOnly`, `nextCursor`), web `NotificationList.test.tsx` (แถวกลุ่ม หัวข้อวัน ลิงก์โหลดเพิ่ม), แผงกระดิ่ง (เปิด ปิดด้วย Escape สูงสุด 8 กลุ่ม), `SideNav.test.tsx` (`99+`), mobile `test/notifications.test.tsx` (ชิป โหลดเพิ่ม), pgTAP `notifications.sql` (purge ลบเฉพาะที่อ่านแล้วและเกิน 90 วัน)
+- [x] **Step 2: ทำให้ผ่าน** แล้ว `gen:types`, รัน `test`, `test:db`, `test:e2e` และแก้ `AGENTS.md` ส่วน Notifications
+- [x] **Step 3: Commit** `git commit -m "feat: grouped, paged notification list"`
 
 ---
 

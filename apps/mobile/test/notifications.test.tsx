@@ -1,5 +1,5 @@
 import { countUnread, listNotifications, markNotificationsRead, type Notification } from '@repair/api';
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import NotificationsScreen from '../app/(tabs)/notifications';
 import TabsLayout from '../app/(tabs)/_layout';
 import { UnreadProvider, useUnread } from '../lib/unread';
@@ -36,31 +36,36 @@ const item = (id: number, over: Partial<Notification> = {}): Notification => ({
   ...over,
 });
 
+const page = (items: Notification[], nextCursor: number | null = null) => ({ items, nextCursor });
+
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(markNotificationsRead).mockResolvedValue();
 });
 
-test('lists each notification with its Thai message and marks the unread ones', async () => {
-  jest.mocked(listNotifications).mockResolvedValue([item(2), item(1, { kind: 'comment', readAt: '2026-11-10T05:00:00Z' })]);
+test('one row per ticket under a day heading, headed by its newest notification', async () => {
+  jest.mocked(listNotifications).mockResolvedValue(
+    page([item(3, { ticketId: 'ticket-2', ticketNo: 'RQ-2611-0002', kind: 'comment' }), item(2), item(1, { kind: 'comment', readAt: '2026-11-10T05:00:00Z' })]),
+  );
   await render(<NotificationsScreen />);
-  expect(await screen.findByRole('button', { name: /มอบหมายงาน RQ-2611-0002 ยังไม่อ่าน/ })).toBeTruthy();
-  expect(screen.getByRole('button', { name: /ความเห็นใหม่ RQ-2611-0001/ })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /ความเห็นใหม่ RQ-2611-0001 ยังไม่อ่าน/ })).toBeNull();
-  expect(screen.getAllByText('10/11/2569 11:30')).toHaveLength(2);
+  // rows 3 and 2 are both on ticket-2, so they fold into one row headed by the newest
+  expect(await screen.findByRole('button', { name: 'ความเห็นใหม่ RQ-2611-0002 ยังไม่อ่าน แอร์ไม่เย็น · และอีก 1 ความเคลื่อนไหว' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'ความเห็นใหม่ RQ-2611-0001 แอร์ไม่เย็น' })).toBeTruthy();
+  expect(screen.getByRole('header', { name: '10/11/2569' })).toBeTruthy();
+  expect(screen.getAllByText('11:30')).toHaveLength(2);
 });
 
 test('tapping an unread one marks it read and opens its ticket', async () => {
-  jest.mocked(listNotifications).mockResolvedValue([item(2)]);
+  jest.mocked(listNotifications).mockResolvedValue(page([item(2)]));
   const user = userEvent.setup();
   await render(<NotificationsScreen />);
   await user.press(await screen.findByRole('button', { name: /มอบหมายงาน RQ-2611-0002/ }));
-  expect(markNotificationsRead).toHaveBeenCalledWith({}, { ids: [2] });
+  expect(markNotificationsRead).toHaveBeenCalledWith({}, { ticketId: 'ticket-2' });
   expect(mockRouter.push).toHaveBeenCalledWith('/tickets/ticket-2');
 });
 
 test('a failed mark still opens the ticket', async () => {
-  jest.mocked(listNotifications).mockResolvedValue([item(2)]);
+  jest.mocked(listNotifications).mockResolvedValue(page([item(2)]));
   jest.mocked(markNotificationsRead).mockRejectedValue(new Error('offline'));
   const user = userEvent.setup();
   await render(<NotificationsScreen />);
@@ -69,7 +74,7 @@ test('a failed mark still opens the ticket', async () => {
 });
 
 test('"อ่านทั้งหมด" marks everything read and reloads; with nothing unread it is gone', async () => {
-  jest.mocked(listNotifications).mockResolvedValueOnce([item(2)]).mockResolvedValueOnce([item(2, { readAt: '2026-11-10T06:00:00Z' })]);
+  jest.mocked(listNotifications).mockResolvedValueOnce(page([item(2)])).mockResolvedValueOnce(page([item(2, { readAt: '2026-11-10T06:00:00Z' })]));
   const user = userEvent.setup();
   await render(<NotificationsScreen />);
   await user.press(await screen.findByRole('button', { name: 'อ่านทั้งหมด' }));
@@ -78,7 +83,7 @@ test('"อ่านทั้งหมด" marks everything read and reloads; wit
 });
 
 test('an empty list says so, and a failed load says to pull to retry', async () => {
-  jest.mocked(listNotifications).mockResolvedValueOnce([]);
+  jest.mocked(listNotifications).mockResolvedValueOnce(page([]));
   const { unmount } = await render(<NotificationsScreen />);
   expect(await screen.findByText('ยังไม่มีการแจ้งเตือน')).toBeTruthy();
   await unmount();
@@ -103,7 +108,7 @@ function Badge() {
 
 test('"อ่านทั้งหมด" also clears the tab badge', async () => {
   jest.mocked(countUnread).mockResolvedValueOnce(1).mockResolvedValueOnce(0);
-  jest.mocked(listNotifications).mockResolvedValue([item(2)]);
+  jest.mocked(listNotifications).mockResolvedValue(page([item(2)]));
   const user = userEvent.setup();
   await render(
     <UnreadProvider>
@@ -114,4 +119,39 @@ test('"อ่านทั้งหมด" also clears the tab badge', async () =
   expect(await screen.findByText('badge:1')).toBeTruthy();
   await user.press(await screen.findByRole('button', { name: 'อ่านทั้งหมด' }));
   expect(await screen.findByText('badge:0')).toBeTruthy();
+});
+
+test('with unread ones the screen opens on ยังไม่อ่าน, and the chips reload with the filter', async () => {
+  jest.mocked(countUnread).mockResolvedValue(2);
+  jest.mocked(listNotifications).mockResolvedValue(page([item(2)]));
+  const user = userEvent.setup();
+  function Opened() {
+    return useUnread().count > 0 ? <NotificationsScreen /> : null;
+  }
+  await render(
+    <UnreadProvider>
+      <Opened />
+    </UnreadProvider>,
+  );
+  await screen.findByRole('button', { name: /มอบหมายงาน/ });
+  expect(listNotifications).toHaveBeenLastCalledWith({}, { limit: 20, unreadOnly: true });
+  await user.press(screen.getByRole('radio', { name: 'ทั้งหมด' }));
+  await waitFor(() => expect(listNotifications).toHaveBeenLastCalledWith({}, { limit: 20, unreadOnly: false }));
+});
+
+test('scrolling to the end loads the next page after the cursor', async () => {
+  jest.mocked(listNotifications)
+    .mockResolvedValueOnce(page([item(2)], 2))
+    .mockResolvedValueOnce(page([item(1, { ticketId: 'ticket-9', ticketNo: 'RQ-2611-0009' })]));
+  await render(<NotificationsScreen />);
+  await screen.findByRole('button', { name: /RQ-2611-0002/ });
+  await fireEvent(screen.getByTestId('notification-list'), 'onEndReached');
+  expect(listNotifications).toHaveBeenLastCalledWith({}, { limit: 20, before: 2, unreadOnly: false });
+  expect(await screen.findByRole('button', { name: /RQ-2611-0009/ })).toBeTruthy();
+});
+
+test('the tab badge stops at 99+', async () => {
+  jest.mocked(countUnread).mockResolvedValue(150);
+  await render(<TabsLayout />);
+  expect(await screen.findByText('notifications:99+')).toBeTruthy();
 });
