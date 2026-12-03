@@ -17,6 +17,9 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     listBranches(db, { includeInactive: true }),
   ]);
   const shown = filterUsers(users, search);
+  const activeUsers = shown.filter((u) => u.isActive);
+  const inactiveUsers = shown.filter((u) => !u.isActive);
+  const rowProps = { departments, branches, selfId: user.id };
 
   return (
     <div className="stack">
@@ -93,35 +96,55 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
       <p className="muted" role="status">
         พบ {shown.length} จาก {users.length} คน
       </p>
-      <div className="table-wrap">
-        <table>
-          <thead>
+      {active !== 'inactive' && <UsersTable users={activeUsers} empty="ไม่พบผู้ใช้ที่ตรงกับการค้นหา" {...rowProps} />}
+      {inactiveUsers.length > 0 && (
+        <details className="panel fold" open={active === 'inactive'}>
+          <summary>บัญชีที่ปิดใช้งาน ({inactiveUsers.length})</summary>
+          <UsersTable users={inactiveUsers} {...rowProps} />
+        </details>
+      )}
+    </div>
+  );
+}
+
+type UsersTableProps = {
+  users: Awaited<ReturnType<typeof adminListUsers>>;
+  departments: Awaited<ReturnType<typeof listDepartments>>;
+  branches: Awaited<ReturnType<typeof listBranches>>;
+  selfId: string;
+  empty?: string;
+};
+
+function UsersTable({ users, departments, branches, selfId, empty }: UsersTableProps) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ชื่อ</th>
+            <th>อีเมล</th>
+            <th>บทบาท</th>
+            <th>แผนก</th>
+            <th>สาขา</th>
+            <th>สถานะ</th>
+            <th>
+              <span className="visually-hidden">จัดการ</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {users.map((u) => (
+            <UserRow key={u.id} user={u} departments={departments} branches={branches} isSelf={u.id === selfId} />
+          ))}
+          {users.length === 0 && empty && (
             <tr>
-              <th>ชื่อ</th>
-              <th>อีเมล</th>
-              <th>บทบาท</th>
-              <th>แผนก</th>
-              <th>สาขา</th>
-              <th>สถานะ</th>
-              <th>
-                <span className="visually-hidden">จัดการ</span>
-              </th>
+              <td colSpan={7} className="muted">
+                {empty}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {shown.map((u) => (
-              <UserRow key={u.id} user={u} departments={departments} branches={branches} isSelf={u.id === user.id} />
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={7} className="muted">
-                  ไม่พบผู้ใช้ที่ตรงกับการค้นหา
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }
