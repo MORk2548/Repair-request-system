@@ -1,6 +1,10 @@
-import { getDashboard } from '@repair/api';
-import { thaiMonthLabel } from '@repair/core';
+import Link from 'next/link';
+import { getDashboard, listTickets } from '@repair/api';
+import { OPEN_STATUSES, compareOpenFirst, thaiMonthLabel } from '@repair/core';
+import { CategoryDonut } from '../../../components/CategoryDonut';
 import { CountTable } from '../../../components/CountTable';
+import { MonthBars } from '../../../components/MonthBars';
+import { TicketTable } from '../../../components/TicketTable';
 import { getSession } from '../../../lib/session';
 
 const WRENCH =
@@ -8,7 +12,16 @@ const WRENCH =
 
 export default async function DashboardPage() {
   const { db, role } = await getSession();
-  const d = await getDashboard(db);
+  const now = new Date();
+  // shortcut: ranks the 50 newest open tickets plus the 5 oldest overdue ones; an older urgent ticket can be missed, page through /tickets if that matters
+  const [d, open, overdue] = await Promise.all([
+    getDashboard(db),
+    listTickets(db, { statuses: OPEN_STATUSES, limit: 50 }),
+    listTickets(db, { overdue: true, limit: 5 }),
+  ]);
+  const seen = new Set(open.items.map((t) => t.id));
+  const urgent = [...open.items, ...overdue.items.filter((t) => !seen.has(t.id))].sort(compareOpenFirst(now)).slice(0, 5);
+  const months = d.monthly.map((m) => ({ key: m.month, label: thaiMonthLabel(m.month), count: m.count }));
   const cards = [
     { label: 'ทั้งหมด', value: d.total, tone: 'blue', icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' },
     { label: 'รอรับงาน', value: d.waiting, tone: 'amber', icon: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' },
@@ -37,30 +50,30 @@ export default async function DashboardPage() {
           </li>
         ))}
       </ul>
-      <section className="stack" aria-labelledby="by-month">
-        <h2 id="by-month">ใบแจ้งซ่อมรายเดือน (6 เดือนล่าสุด)</h2>
-        <CountTable
-          caption="จำนวนใบแจ้งซ่อมตามเดือนที่แจ้ง"
-          heading="เดือน"
-          total={d.monthly.reduce((n, m) => n + m.count, 0)}
-          rows={d.monthly.map((m) => ({ key: m.month, label: thaiMonthLabel(m.month), count: m.count }))}
-        />
-      </section>
-      <section className="stack" aria-labelledby="by-category">
-        <h2 id="by-category">ตามหมวดหมู่</h2>
-        {d.byCategory.length === 0 ? (
-          <div className="panel empty">
-            <p>ยังไม่มีใบแจ้งซ่อม</p>
+      <div className="dash-grid">
+        <section className="panel dash-panel" aria-labelledby="by-category">
+          <h2 id="by-category">งานซ่อมตามหมวดหมู่</h2>
+          <p className="dash-sub">สัดส่วนใบแจ้งซ่อมทั้งหมด</p>
+          {d.byCategory.length === 0 ? <p className="empty">ยังไม่มีใบแจ้งซ่อม</p> : <CategoryDonut slices={d.byCategory} />}
+        </section>
+        <section className="panel dash-panel" aria-labelledby="by-month">
+          <h2 id="by-month">แนวโน้มงานซ่อม</h2>
+          <p className="dash-sub">จำนวนใบแจ้งซ่อมย้อนหลัง 6 เดือน</p>
+          <MonthBars months={months} />
+          <div className="visually-hidden">
+            <CountTable caption="จำนวนใบแจ้งซ่อมตามเดือนที่แจ้ง" heading="เดือน" total={months.reduce((n, m) => n + m.count, 0)} rows={months} />
           </div>
-        ) : (
-          <CountTable
-            caption="จำนวนใบแจ้งซ่อมตามหมวดหมู่"
-            heading="หมวดหมู่"
-            total={d.total}
-            sorted
-            rows={d.byCategory.map((c) => ({ key: c.name, label: c.name, count: c.count, color: c.color }))}
-          />
-        )}
+        </section>
+      </div>
+      <section className="stack" aria-labelledby="urgent">
+        <div className="dash-head">
+          <div>
+            <h2 id="urgent">งานค้างที่ควรจัดการก่อน</h2>
+            <p className="dash-sub">งานเกินกำหนด งานด่วน และงานเก่าแสดงก่อน</p>
+          </div>
+          <Link href="/tickets">ดูทั้งหมด →</Link>
+        </div>
+        <TicketTable items={urgent} now={now} empty={<p>ไม่มีงานค้าง</p>} />
       </section>
     </div>
   );
