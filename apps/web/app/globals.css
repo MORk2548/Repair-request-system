@@ -703,6 +703,19 @@ td .stack { min-width: 12rem; }
 .stat-icon.green { color: var(--success); background: var(--success-soft); }
 .stat-value { font-size: 1.75rem; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .stat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: .85rem; }
+.dash-panel h2, .dash-head h2 { margin: 0; font-size: 1.0625rem; }
+.dash-sub { margin: .2rem 0 1rem; color: var(--muted); font-size: .8125rem; }
+.dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.dash-head .dash-sub { margin-bottom: 0; }
+.donut { display: grid; justify-items: center; gap: 1rem; }
+.donut svg { width: min(100%, 13rem); }
+.donut-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .8125rem; }
+.donut-legend .dot { display: inline-block; width: .6rem; height: .6rem; margin-right: .35rem; border-radius: 50%; }
+.month-bars { width: 100%; height: auto; }
+.month-bars rect { fill: var(--primary); }
+.month-bars text { fill: var(--muted); font-size: 13px; }
+@media (max-width: 760px) { .dash-grid { grid-template-columns: 1fr; } }
 
 .check-items { margin: 0; padding-left: 1.25rem; }
 .choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
