@@ -1,15 +1,29 @@
 import { listBranches, listCategories, listDepartments, listEquipmentTypes } from '@repair/api';
-import { LookupForm, LookupRow } from '../../../../components/LookupRow';
+import Link from 'next/link';
+import { LookupForm, LookupRow, type LookupKind } from '../../../../components/LookupRow';
 import { getSession } from '../../../../lib/session';
 
-export default async function AdminListsPage() {
+const TABS = [
+  { tab: 'branch', label: 'สาขา' },
+  { tab: 'department', label: 'แผนก' },
+  { tab: 'category', label: 'หมวดหมู่' },
+  { tab: 'equipmentType', label: 'ประเภทอุปกรณ์' },
+] as const satisfies readonly { tab: LookupKind; label: string }[];
+
+export default async function AdminListsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab: rawTab } = await searchParams;
+  const tab: LookupKind = TABS.find((t) => t.tab === rawTab)?.tab ?? 'branch';
   const { db } = await getSession();
-  const [departments, categories, branches, equipmentTypes] = await Promise.all([
+  const [branch, department, category, equipmentType] = await Promise.all([
+    listBranches(db, { includeInactive: true }),
     listDepartments(db, { includeInactive: true }),
     listCategories(db, { includeInactive: true }),
-    listBranches(db, { includeInactive: true }),
     listEquipmentTypes(db, { includeInactive: true }),
   ]);
+  const lists = { branch, department, category, equipmentType };
+  const label = TABS.find((t) => t.tab === tab)!.label;
+  const active = lists[tab].filter((i) => i.isActive);
+  const inactive = lists[tab].filter((i) => !i.isActive);
 
   return (
     <div className="stack">
@@ -19,106 +33,60 @@ export default async function AdminListsPage() {
         <p>รายการที่ปิดใช้งานจะไม่แสดงให้เลือกในฟอร์ม แต่ใบแจ้งซ่อมเดิมยังแสดงชื่อได้ จึงไม่มีการลบ</p>
       </header>
 
-      <section className="stack" aria-labelledby="branches">
-        <h2 id="branches">สาขา</h2>
-        <div className="panel">
-          <LookupForm kind="branch" />
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ชื่อ</th>
-                <th>สถานะ</th>
-                <th>
-                  <span className="visually-hidden">จัดการ</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {branches.map((b) => (
-                <LookupRow key={b.id} kind="branch" item={b} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <nav className="admin-tabs" aria-label="รายการที่จัดการ">
+        {TABS.map((t) => (
+          <Link key={t.tab} href={`/admin/lists?tab=${t.tab}`} aria-current={t.tab === tab ? 'page' : undefined}>
+            {t.label} ({lists[t.tab].length})
+          </Link>
+        ))}
+      </nav>
 
-      <section className="stack" aria-labelledby="departments">
-        <h2 id="departments">แผนก</h2>
+      <section className="stack" aria-labelledby="list-heading">
+        <h2 id="list-heading">{label}</h2>
         <div className="panel">
-          <LookupForm kind="department" />
+          <LookupForm key={tab} kind={tab} />
         </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ชื่อ</th>
-                <th>สถานะ</th>
-                <th>
-                  <span className="visually-hidden">จัดการ</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {departments.map((d) => (
-                <LookupRow key={d.id} kind="department" item={d} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <LookupTable kind={tab} items={active} empty={`ยังไม่มี${label}ที่ใช้งาน`} />
+        {inactive.length > 0 && (
+          <details className="panel fold">
+            <summary>ปิดใช้งาน ({inactive.length})</summary>
+            <LookupTable kind={tab} items={inactive} />
+          </details>
+        )}
       </section>
+    </div>
+  );
+}
 
-      <section className="stack" aria-labelledby="categories">
-        <h2 id="categories">หมวดหมู่</h2>
-        <div className="panel">
-          <LookupForm kind="category" />
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ชื่อ</th>
-                <th>ลำดับ</th>
-                <th>สถานะ</th>
-                <th>
-                  <span className="visually-hidden">จัดการ</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {categories.map((c) => (
-                <LookupRow key={c.id} kind="category" item={c} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+type Item = Parameters<typeof LookupRow>[0]['item'];
 
-      <section className="stack" aria-labelledby="equipment-types">
-        <h2 id="equipment-types">ประเภทอุปกรณ์</h2>
-        <div className="panel">
-          <LookupForm kind="equipmentType" />
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ชื่อ</th>
-                <th>สถานะ</th>
-                <th>
-                  <span className="visually-hidden">จัดการ</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {equipmentTypes.map((c) => (
-                <LookupRow key={c.id} kind="equipmentType" item={c} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+function LookupTable({ kind, items, empty }: { kind: LookupKind; items: Item[]; empty?: string }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ชื่อ</th>
+            {kind === 'category' && <th>ลำดับ</th>}
+            <th>สถานะ</th>
+            <th>
+              <span className="visually-hidden">จัดการ</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => (
+            <LookupRow key={i.id} kind={kind} item={i} />
+          ))}
+          {items.length === 0 && empty && (
+            <tr>
+              <td colSpan={kind === 'category' ? 4 : 3} className="muted">
+                {empty}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }
