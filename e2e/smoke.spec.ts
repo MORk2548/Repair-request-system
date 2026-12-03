@@ -172,6 +172,8 @@ test('a deactivated user cannot sign in until reactivated', async ({ browser }) 
   const setActive = async (active: boolean) => {
     await row.getByRole('button', { name: active ? 'เปิดใช้งาน' : 'ปิดใช้งาน', exact: true }).click();
     await row.getByRole('button', { name: 'ยืนยัน', exact: true }).click();
+    // a deactivated account moves into the folded list below the table
+    if (!active) await admin.getByText(/^บัญชีที่ปิดใช้งาน/).click();
     await expect(row.getByRole('cell', { name: active ? 'ใช้งาน' : 'ปิดใช้งาน', exact: true })).toBeVisible();
   };
 
