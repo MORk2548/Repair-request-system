@@ -708,6 +708,7 @@ td .stack { min-width: 12rem; }
 .dash-sub { margin: .2rem 0 1rem; color: var(--muted); font-size: .8125rem; }
 .dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
 .dash-head .dash-sub { margin-bottom: 0; }
+.dash-head .button { flex: 0 0 auto; color: var(--primary); }
 .donut { display: grid; justify-items: center; gap: 1rem; }
 .donut svg { width: min(100%, 13rem); }
 .donut-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .8125rem; }

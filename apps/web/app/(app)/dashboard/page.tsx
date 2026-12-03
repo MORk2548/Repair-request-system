@@ -71,7 +71,9 @@ export default async function DashboardPage() {
             <h2 id="urgent">งานค้างที่ควรจัดการก่อน</h2>
             <p className="dash-sub">งานเกินกำหนด งานด่วน และงานเก่าแสดงก่อน</p>
           </div>
-          <Link href="/tickets">ดูทั้งหมด →</Link>
+          <Link href="/tickets" className="button button-secondary">
+            ดูทั้งหมด <span aria-hidden="true">→</span>
+          </Link>
         </div>
         <TicketTable items={urgent} now={now} empty={<p>ไม่มีงานค้าง</p>} />
       </section>
