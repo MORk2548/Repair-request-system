@@ -6,7 +6,7 @@ export function MonthBars({ months }: { months: Month[] }) {
   return (
     <svg className="month-bars" viewBox="0 0 600 220" aria-hidden="true">
       {months.map((m, i) => {
-        const h = m.count / max ** 0.5 * 180;
+        const h = m.count / max * 180;
         return (
           <g key={m.label}>
             <rect x={i * slot + slot / 4} y={190 - h} width={slot / 2} height={h} rx="4" />
