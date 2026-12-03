@@ -1207,6 +1207,20 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 
 - [x] **Step 1: ทำ ตรวจในเบราว์เซอร์ Commit** `feat(web): tabs for branches, departments and categories`
 
+### Task 49: ช่างนัดวันเข้าซ่อม และขึ้นในปฏิทินงาน
+
+ช่างอยากเลือกวันที่จะเข้าไปซ่อมแล้วเห็นในปฏิทิน แต่ปฏิทินวางใบงานตามวันที่แจ้ง ถ้าเพิ่มวันนัดเป็นอีกรายการ ใบเดียวจะขึ้นสองวัน
+- `0036_scheduled_event.sql` เพิ่มค่า enum `scheduled` ใน `ticket_event_action` อย่างเดียว (ค่าใหม่ใช้ใน transaction เดียวกันไม่ได้)
+- `0037_schedule_visit.sql`: `tickets.scheduled_on date` (วันนัดเข้าซ่อม วันเดียวต่อใบ); RPC `schedule_ticket(p_ticket_id, p_expected_version, p_date)` เป็นทางเดียวที่เปลี่ยนค่า: ช่างผู้รับผิดชอบหรือ admin ขณะใบเป็น `assigned`/`in_progress`/`on_hold` (ไม่งั้น `forbidden_schedule`), version ไม่ตรง `version_conflict`, วันก่อนวันนี้ (Bangkok) `invalid_date`, `null` = ยกเลิกนัด; ค่าเดิมไม่บันทึกซ้ำ; ไม่งั้น version + 1 และ event `scheduled` detail = วัน `yyyy-MM-dd` (ว่างเมื่อยกเลิก); trigger ล้างวันนัดเมื่อช่างผู้รับผิดชอบเปลี่ยน (ส่งต่อหรือคืนคิว คนใหม่นัดเอง); trigger แจ้งเตือนรับ action `scheduled` ด้วย; `calendar_data()` วางใบที่นัดแล้วบนวันนัด ใบที่ยังไม่นัดบนวันที่แจ้ง (ใบจึงขึ้นวันเดียว) และส่ง `scheduled_on`
+- core: `NotifyKind` `scheduled` (ถึงผู้แจ้งและช่าง ตัดผู้ทำออก) ข้อความ "นัดเข้าซ่อม"; `eventLabel`/`scheduleNote` บน timeline; `canScheduleVisit`; `scheduleVisitSchema`
+- api `scheduleTicket`, `Ticket.scheduledOn`, calendar `scheduledOn`
+- เว็บ: แผง "นัดวันเข้าซ่อม" ในหน้าใบงาน แสดง "วันนัดเข้าซ่อม" ในรายละเอียด; ปฏิทินแสดงใบที่นัดแล้วเป็น "นัดซ่อม" สีของตัวเอง
+- แอป: หน้าใบงานแสดงวันนัดและให้ช่างนัดได้
+
+- [x] **Step 1: เทสต์** pgTAP `schedule_visit.sql`, core `notify`/`display`/`actions`/`ticket`, api, web/mobile component
+- [x] **Step 2: ทำให้ผ่าน** แล้ว `gen:types`, รัน `test`, `test:db`, `typecheck` และแก้ `AGENTS.md`
+- [x] **Step 3: Commit** `feat: technicians schedule a visit day shown on the calendar`
+
 ---
 
 ## Self-Review

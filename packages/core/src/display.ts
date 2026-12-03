@@ -1,3 +1,4 @@
+import { formatThaiDate } from './dates.ts';
 import type { EquipmentStatus } from './admin.ts';
 import type { Role, TicketStatus } from './status.ts';
 import { REASON_PROMPTS } from './actions.ts';
@@ -39,6 +40,7 @@ export const EVENT_LABELS: Readonly<Record<TicketEventAction, string>> = {
   reassigned: 'ส่งต่องาน',
   comment: 'แสดงความคิดเห็น',
   edited: 'แก้ไขรายละเอียด',
+  scheduled: 'นัดวันเข้าซ่อม',
 };
 
 // update_ticket_details() stores the changed columns, comma separated, as the edited event's detail
@@ -52,6 +54,9 @@ const EDITED_FIELD_LABELS: Readonly<Record<string, string>> = {
 
 export const editedNote = (detail: string | null): string | null =>
   detail ? `แก้ไข: ${detail.split(',').map((f) => EDITED_FIELD_LABELS[f] ?? f).join(', ')}` : null;
+
+// schedule_ticket() stores the visit day as the scheduled event's detail, none when it was cleared
+export const scheduleNote = (detail: string | null): string => (detail ? `วันนัด: ${formatThaiDate(detail)}` : 'ยกเลิกวันนัด');
 
 type EventLike = { action: TicketEventAction; fromStatus?: TicketStatus | null; toStatus: TicketStatus | null };
 

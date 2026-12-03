@@ -46,6 +46,7 @@ export const toTicket = (r: Tables<'tickets'>): Ticket => ({
   resolution: r.resolution,
   resolvedAt: r.resolved_at,
   repairCost: r.repair_cost,
+  scheduledOn: r.scheduled_on,
   version: r.version,
   createdAt: r.created_at,
   updatedAt: r.updated_at,

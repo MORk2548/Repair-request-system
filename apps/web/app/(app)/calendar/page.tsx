@@ -79,7 +79,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           const late = overdueLabel(t, now);
           return (
             <li key={t.id}>
-              <Link className={`cal-item ${late ? 'cal-late' : `status-${t.status}`}`} href={`/tickets/${t.id}`}>
+              <Link className={`cal-item ${late ? 'cal-late' : t.scheduledOn ? 'cal-scheduled' : `status-${t.status}`}`} href={`/tickets/${t.id}`}>
+                {t.scheduledOn && 'นัดซ่อม '}
                 {t.ticketNo} {t.title}
                 <span className="visually-hidden"> ({late ?? STATUS_LABELS[t.status]})</span>
               </Link>
@@ -145,7 +146,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <header className="page-head">
         <div className="eyebrow">{role === 'admin' ? 'ผู้ดูแลระบบ' : 'งานช่าง'}</div>
         <h1>ปฏิทินงาน</h1>
-        <p>งานซ่อมตามวันที่แจ้ง รอบตรวจเช็ค PM ตามวันครบกำหนด{role === 'technician' ? ' (เฉพาะแผนของคุณ)' : ''} และวันหมดประกันของอุปกรณ์</p>
+        <p>งานซ่อมตามวันนัดเข้าซ่อม (ใบที่ยังไม่นัดอยู่ที่วันที่แจ้ง) รอบตรวจเช็ค PM ตามวันครบกำหนด{role === 'technician' ? ' (เฉพาะแผนของคุณ)' : ''} และวันหมดประกันของอุปกรณ์</p>
       </header>
 
       <form className="panel cal-filters" method="get" aria-label="กรองปฏิทิน">
@@ -246,6 +247,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           ))}
 
         <ul className="cal-legend" aria-label="คำอธิบายสี">
+          <li><span className="cal-item cal-scheduled">นัดซ่อม</span></li>
           <li><span className="cal-item cal-late">รอรับงานเกิน 1 วัน</span></li>
           <li><span className="cal-item cal-pm-overdue">PM เกินกำหนด</span></li>
           <li><span className="cal-item cal-pm-due">PM ยังไม่ถึงกำหนด</span></li>

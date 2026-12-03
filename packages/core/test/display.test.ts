@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   EQUIPMENT_STATUSES,
+  scheduleNote,
   thaiMonthLabel,
   EQUIPMENT_STATUS_LABELS,
   PRIORITIES,
@@ -63,4 +64,10 @@ test('reasonNote labels the reason a transition was given with, and ignores othe
   expect(reasonNote(e('assigned', 'new', 'ต้องใช้ช่างไฟฟ้า'))).toBe('เหตุผลที่คืนงาน: ต้องใช้ช่างไฟฟ้า');
   expect(reasonNote(e('in_progress', 'done', 'ล้างแผง'))).toBeNull();
   expect(reasonNote(e('assigned', 'new', null))).toBeNull();
+});
+
+test('a scheduled event shows the visit day, or that it was cleared', () => {
+  expect(eventLabel({ action: 'scheduled', toStatus: null })).toBe('นัดวันเข้าซ่อม');
+  expect(scheduleNote('2026-12-05')).toBe('วันนัด: 05/12/2569');
+  expect(scheduleNote(null)).toBe('ยกเลิกวันนัด');
 });

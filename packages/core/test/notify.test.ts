@@ -116,3 +116,10 @@ test('a paused repair tells the reporter, the admins and the technician when an 
   expect(to('on_hold', 'a1')).toEqual(['a2', 'r1', 't1']);
   expect(messageFor('on_hold', 'RQ-2611-0001').title).toBe('รออะไหล่ RQ-2611-0001');
 });
+
+test('a visit day reaches the reporter and the technician, never who set it', () => {
+  expect(notifyKind('scheduled', null)).toBe('scheduled');
+  expect(to('scheduled', 't1')).toEqual(['r1']);
+  expect(to('scheduled', 'a1')).toEqual(['r1', 't1']);
+  expect(messageFor('scheduled', 'RQ-2611-0001').title).toBe('นัดเข้าซ่อม RQ-2611-0001');
+});

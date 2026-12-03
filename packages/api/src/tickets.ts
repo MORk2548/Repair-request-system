@@ -185,6 +185,18 @@ export async function updateTicketDetails(db: Db, a: { ticketId: string; expecte
   return toTicket(data);
 }
 
+// date null clears the visit day
+export async function scheduleTicket(db: Db, a: { ticketId: string; expectedVersion: number; date: string | null }): Promise<Ticket> {
+  const { data, error } = await db.rpc('schedule_ticket', {
+    p_ticket_id: a.ticketId,
+    p_expected_version: a.expectedVersion,
+    // the generated type omits null for a plain sql argument
+    p_date: a.date as string,
+  });
+  if (error) throwDbError(error);
+  return toTicket(data);
+}
+
 export async function transitionTicket(
   db: Db,
   a: {

@@ -1,10 +1,11 @@
 import { getTicket, listTechnicians, type Technician, type TicketDetail } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, confirmDeadline, editedNote, eventLabel, reasonNote, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, canScheduleVisit, confirmDeadline, formatThaiDate, scheduleNote, editedNote, eventLabel, reasonNote, formatBaht, formatThaiDateTime, intakeNote, overdueLabel } from '@repair/core';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommentList } from '../../components/CommentList';
+import { ScheduleVisit } from '../../components/ScheduleVisit';
 import { StatusActions } from '../../components/StatusActions';
 import { Screen } from '../../components/Screen';
 import { Alert, Button, statusColor, useUi } from '../../components/ui';
@@ -128,6 +129,9 @@ export default function TicketScreen() {
             onChanged={() => void load()}
             onLeave={() => router.dismissTo('/tickets')}
           />
+          {canScheduleVisit(ticket, { id: profile.id, role: profile.role }) ? (
+            <ScheduleVisit key={`visit-${ticket.version}`} ticket={ticket} onChanged={() => void load()} />
+          ) : null}
 
           <View style={styles.card}>
             <Detail label="ความเร่งด่วน" urgent={ticket.priority === 'urgent'}>
@@ -137,6 +141,7 @@ export default function TicketScreen() {
             {ticket.branchName && <Detail label="สาขา">{ticket.branchName}</Detail>}
             {ticket.equipment ? <Detail label="อุปกรณ์">{`${ticket.equipment.assetTag} ${ticket.equipment.name}`}</Detail> : null}
             <Detail label="สถานที่">{ticket.location}</Detail>
+            {ticket.scheduledOn ? <Detail label="วันนัดเข้าซ่อม">{formatThaiDate(ticket.scheduledOn)}</Detail> : null}
             <Detail label="ผู้แจ้ง">{contact(ticket.reporterId)}</Detail>
             <Detail label="ช่างผู้รับผิดชอบ">{contact(ticket.assigneeId)}</Detail>
             <Detail label="วันที่แจ้ง">{formatThaiDateTime(ticket.createdAt)}</Detail>
@@ -192,6 +197,7 @@ export default function TicketScreen() {
                 {reasonNote(e) ? <Text style={{ color: colors.text }}>{reasonNote(e)}</Text> : null}
                 {e.action === 'status' && autoCloseNote(e.detail) ? <Text style={{ color: colors.text }}>{autoCloseNote(e.detail)}</Text> : null}
                 {e.action === 'reassigned' && e.detail ? <Text style={{ color: colors.text }}>เหตุผล: {e.detail}</Text> : null}
+                {e.action === 'scheduled' ? <Text style={{ color: colors.text }}>{scheduleNote(e.detail)}</Text> : null}
                 {e.action === 'edited' && editedNote(e.detail) ? <Text style={{ color: colors.text }}>{editedNote(e.detail)}</Text> : null}
                 {e.action === 'status' && e.toStatus === 'done' && e.detail ? <Text style={{ color: colors.text }}>วิธีแก้ไข: {e.detail}</Text> : null}
               </View>
