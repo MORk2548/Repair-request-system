@@ -80,12 +80,14 @@ export type Ticket = {
   resolution: string | null;
   resolvedAt: string | null;
   repairCost: number | null;
+  // the day the technician plans to visit (yyyy-MM-dd); the calendar shows the ticket on it
+  scheduledOn: string | null;
   version: number;
   createdAt: string;
   updatedAt: string;
 };
 
-export const TICKET_EVENT_ACTIONS = ['created', 'status', 'assigned', 'reassigned', 'comment', 'edited'] as const;
+export const TICKET_EVENT_ACTIONS = ['created', 'status', 'assigned', 'reassigned', 'comment', 'edited', 'scheduled'] as const;
 export type TicketEventAction = (typeof TICKET_EVENT_ACTIONS)[number];
 
 // /tickets?q=&from=&to=&category=&branch= query strings; a blank value means no filter
@@ -102,3 +104,6 @@ export const ticketSearchSchema = z
   })
   .refine((s) => !s.from || !s.to || s.from <= s.to, { message: 'วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด', path: ['from'] });
 export type TicketSearch = z.output<typeof ticketSearchSchema>;
+
+// schedule_ticket() refuses a day before today (Bangkok) with invalid_date; today comes from core bangkokToday
+export const visitDaySchema = (today: string) => isoDate.refine((d) => d >= today, 'วันนัดต้องไม่ก่อนวันนี้');

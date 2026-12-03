@@ -19,8 +19,8 @@ export function buildEmail(
 ): Email {
   const m = messageFor(kind, t.ticketNo, audience);
   const link = `${baseUrl.replace(/\/+$/, '')}/tickets/${encodeURIComponent(t.id)}`;
-  // a comment leaves the status as it was, and its event does not carry it
-  const status = kind === 'comment' ? null : STATUS_LABELS[kind === 'released' ? 'new' : kind];
+  // a comment or a visit day leaves the status as it was, and its event does not carry it
+  const status = kind === 'comment' || kind === 'scheduled' ? null : STATUS_LABELS[kind === 'released' ? 'new' : kind];
   const facts = [`เลขใบ: ${t.ticketNo}`, `หัวข้อ: ${t.title}`, ...(status ? [`สถานะ: ${status}`] : [])];
   const text = [m.body, '', ...facts, '', `ดูใบแจ้งซ่อม: ${link}`, '', FOOTER].join('\n');
   const html = [

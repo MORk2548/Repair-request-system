@@ -54,6 +54,11 @@ export function ticketActions(
 }
 
 // mirrors update_ticket_details() in 0028_edit_ticket.sql; the database still decides
+// mirrors schedule_ticket(): only to hide the panel the database would refuse
+export const canScheduleVisit = (ticket: Pick<Ticket, 'status' | 'assigneeId'>, user: { id: string; role: Role }): boolean =>
+  ['assigned', 'in_progress', 'on_hold'].includes(ticket.status) &&
+  (user.role === 'admin' || (user.role === 'technician' && ticket.assigneeId === user.id));
+
 export const canEditTicket = (ticket: Pick<Ticket, 'status' | 'reporterId'>, user: { id: string; role: Role }): boolean =>
   (user.role === 'admin' && ticket.status !== 'closed' && ticket.status !== 'cancelled') ||
   (user.role === 'reporter' && ticket.reporterId === user.id && ticket.status === 'new');

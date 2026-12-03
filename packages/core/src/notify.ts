@@ -7,11 +7,11 @@ export type Staff = { adminIds: string[]; technicianIds: string[]; branchOf?: Re
 export type TicketPeople = { reporterId: string; assigneeId: string | null; branchId?: number | null };
 export type NotifyMessage = { title: string; body: string };
 
-// what an event tells people about: a move to a status, a ticket back in the queue, or a new comment
-export type NotifyKind = TicketStatus | 'released' | 'comment';
+// what an event tells people about: a move to a status, a ticket back in the queue, a new comment or a visit day
+export type NotifyKind = TicketStatus | 'released' | 'comment' | 'scheduled';
 
 export const notifyKind = (action: TicketEventAction, toStatus: TicketStatus | null): NotifyKind | null => {
-  if (action === 'comment') return 'comment';
+  if (action === 'comment' || action === 'scheduled') return action;
   // a status move to new can only be a technician or admin returning the ticket; a created event is a new ticket
   return action === 'status' && toStatus === 'new' ? 'released' : toStatus;
 };
@@ -35,6 +35,7 @@ const RECIPIENTS: Readonly<Record<NotifyKind, (t: TicketPeople, s: Staff) => (st
   released: (t, s) => [...[...s.adminIds, ...s.technicianIds].filter(inBranch(t, s)), t.reporterId, t.assigneeId],
   // until a technician holds the ticket, admins answer the reporter
   comment: (t, s) => [t.reporterId, ...(t.assigneeId ? [t.assigneeId] : s.adminIds)],
+  scheduled: (t) => [t.reporterId, t.assigneeId],
 };
 
 export const recipientsFor = (
@@ -53,6 +54,7 @@ const MESSAGES: Readonly<Record<NotifyKind, NotifyMessage>> = {
   closed: { title: 'ปิดงาน', body: 'ใบแจ้งซ่อมนี้ปิดงานแล้ว' },
   cancelled: { title: 'ยกเลิกใบแจ้ง', body: 'ใบแจ้งซ่อมนี้ถูกยกเลิกแล้ว' },
   comment: { title: 'ความเห็นใหม่', body: 'มีความเห็นใหม่ในใบแจ้งซ่อม' },
+  scheduled: { title: 'นัดเข้าซ่อม', body: 'ช่างนัดวันเข้าซ่อมหรือเปลี่ยนวันนัด ดูวันนัดในใบแจ้งซ่อม' },
   released: { title: 'งานกลับเข้าคิว', body: 'ใบแจ้งซ่อมนี้ถูกคืนเข้าคิว รอช่างรับงานใหม่' },
 };
 

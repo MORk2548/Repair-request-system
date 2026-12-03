@@ -11,6 +11,9 @@ import {
   listTickets,
   updateTicketDetails,
   ForbiddenEditError,
+  ForbiddenScheduleError,
+  InvalidDateError,
+  scheduleTicket,
   reassignTicket,
   transitionTicket,
 } from '../src/index';
@@ -244,4 +247,14 @@ test('listTickets finds by ticket number or title, ignoring case, and filters by
   // 00:30 on 16 January in Bangkok
   expect(await ids({ q: tag, from: '2026-01-16', to: '2026-01-16' })).toEqual([hit.id]);
   expect(await ids({ q: tag, from: '2026-01-15', to: '2026-01-15' })).toEqual([]);
+});
+
+test('scheduleTicket sets and clears the visit day for the assignee, and refuses a past day or another technician', async () => {
+  const t = await createTicket(reporter.db, ticketInput(categoryId));
+  const assigned = await transitionTicket(admin.db, { ticketId: t.id, to: 'assigned', expectedVersion: 1, assigneeId: tech.id });
+  const set = await scheduleTicket(tech.db, { ticketId: t.id, expectedVersion: assigned.version, date: '2091-01-02' });
+  expect(set).toMatchObject({ scheduledOn: '2091-01-02', version: assigned.version + 1 });
+  await expect(scheduleTicket(tech.db, { ticketId: t.id, expectedVersion: set.version, date: '2000-01-01' })).rejects.toBeInstanceOf(InvalidDateError);
+  await expect(scheduleTicket(otherTech.db, { ticketId: t.id, expectedVersion: set.version, date: '2091-01-03' })).rejects.toBeInstanceOf(ForbiddenScheduleError);
+  expect((await scheduleTicket(tech.db, { ticketId: t.id, expectedVersion: set.version, date: null })).scheduledOn).toBeNull();
 });

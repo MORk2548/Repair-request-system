@@ -74,6 +74,7 @@ const calendarSchema = z
         priority: z.string(),
         branch_id: z.number().nullable(),
         created_at: z.string(),
+        scheduled_on: z.string().nullable(),
         day: z.string(),
       }),
     ),
@@ -103,6 +104,7 @@ const calendarSchema = z
       priority: t.priority as Priority,
       branchId: t.branch_id,
       createdAt: t.created_at,
+      scheduledOn: t.scheduled_on,
       day: t.day,
     })),
     pm: c.pm.map((p) => ({
@@ -120,7 +122,7 @@ const calendarSchema = z
   }));
 export type CalendarData = z.output<typeof calendarSchema>;
 
-// tickets by report day, PM rounds by due day and warranty expiries; admins and technicians, at most 100 days
+// tickets by visit day (else report day), PM rounds by due day and warranty expiries; admins and technicians, at most 100 days
 export async function getCalendar(db: Db, range: { from: string; to: string }): Promise<CalendarData> {
   const { data, error } = await db.rpc('calendar_data', { p_from: range.from, p_to: range.to });
   if (error) throwDbError(error);

@@ -1,11 +1,12 @@
 import { getTicket, listCategories, listTechnicians, markNotificationsRead } from '@repair/api';
-import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, canEditTicket, confirmDeadline, editedNote, eventLabel, reasonNote, formatBaht, formatThaiDateTime, intakeNote } from '@repair/core';
+import { PRIORITY_LABELS, STATUS_LABELS, autoCloseNote, canEditTicket, canScheduleVisit, confirmDeadline, formatThaiDate, scheduleNote, editedNote, eventLabel, reasonNote, formatBaht, formatThaiDateTime, intakeNote } from '@repair/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { CommentList } from '../../../../components/CommentList';
 import { DeleteTicket } from '../../../../components/DeleteTicket';
 import { EditTicketForm } from '../../../../components/EditTicketForm';
+import { ScheduleVisit } from '../../../../components/ScheduleVisit';
 import { StatusActions } from '../../../../components/StatusActions';
 import { OverdueBadge } from '../../../../components/TicketTable';
 import { getSession } from '../../../../lib/session';
@@ -64,6 +65,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           {item('สถานที่', ticket.location)}
           {item('ผู้แจ้ง', contact(ticket.reporterId))}
           {item('ช่างผู้รับผิดชอบ', contact(ticket.assigneeId))}
+          {ticket.scheduledOn && item('วันนัดเข้าซ่อม', formatThaiDate(ticket.scheduledOn))}
           {item('วันที่แจ้ง', formatThaiDateTime(ticket.createdAt))}
           {item('อัปเดตล่าสุด', formatThaiDateTime(ticket.updatedAt))}
           {ticket.resolvedAt && item('วันที่แก้ไขเสร็จ', formatThaiDateTime(ticket.resolvedAt))}
@@ -105,6 +107,8 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         {ticket.photos.length > 0 && ticket.status === 'closed' && <p className="muted">รูปจะถูกลบอัตโนมัติเมื่อปิดงานครบ 1 เดือน</p>}
       </article>
 
+      {canScheduleVisit(ticket, { id: user.id, role }) && <ScheduleVisit key={`visit-${ticket.version}`} ticket={ticket} />}
+
       {canEditTicket(ticket, { id: user.id, role }) && <EditTicketForm key={`edit-${ticket.version}`} ticket={ticket} categories={categories} />}
 
       {/* keyed by version so a refresh after any change starts the panel fresh */}
@@ -121,6 +125,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
               </div>
               {e.action === 'created' && intakeNote(e.detail, name(e.actorId)) && <p className="note">{intakeNote(e.detail, name(e.actorId))}</p>}
               {e.action === 'reassigned' && e.detail && <p className="note">เหตุผล: {e.detail}</p>}
+              {e.action === 'scheduled' && <p className="note">{scheduleNote(e.detail)}</p>}
               {e.action === 'edited' && editedNote(e.detail) && <p className="note">{editedNote(e.detail)}</p>}
               {e.action === 'status' && e.toStatus === 'done' && e.detail && <p className="note">วิธีแก้ไข: {e.detail}</p>}
               {reasonNote(e) && <p className="note">{reasonNote(e)}</p>}

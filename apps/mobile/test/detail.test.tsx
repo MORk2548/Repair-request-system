@@ -1,4 +1,4 @@
-import { addComment, getTicket, listTechnicians, reassignTicket, transitionTicket, type TicketDetail } from '@repair/api';
+import { addComment, getTicket, scheduleTicket, listTechnicians, reassignTicket, transitionTicket, type TicketDetail } from '@repair/api';
 import type { Role } from '@repair/core';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
@@ -11,6 +11,8 @@ jest.mock('@repair/api', () => ({
   transitionTicket: jest.fn(),
   reassignTicket: jest.fn(),
   addComment: jest.fn(),
+  scheduleTicket: jest.fn(),
+  InvalidDateError: class InvalidDateError extends Error {},
   VersionConflictError: class VersionConflictError extends Error {},
   ForbiddenTransitionError: class ForbiddenTransitionError extends Error {},
 }));
@@ -37,6 +39,7 @@ const detail = (over: Partial<TicketDetail> = {}): TicketDetail => ({
   resolution: null,
   resolvedAt: null,
   repairCost: null,
+  scheduledOn: null,
   version: 3,
   createdAt: '2026-11-12T03:05:00Z',
   updatedAt: '2026-11-12T04:10:00Z',
@@ -240,4 +243,28 @@ test('the technician pauses a repair with what it waits for', async () => {
   await user.type(screen.getByLabelText('สิ่งที่รอ เช่น อะไหล่'), 'คอมเพรสเซอร์');
   await user.press(screen.getByRole('button', { name: 'ยืนยัน' }));
   expect(transitionTicket).toHaveBeenCalledWith({}, { ticketId: 't-1', expectedVersion: 3, to: 'on_hold', reason: 'คอมเพรสเซอร์' });
+});
+
+test('the assigned technician picks a visit day and saves it', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-03T03:00:00Z'), doNotFake: ['setTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+  jest.mocked(scheduleTicket).mockResolvedValue({} as never);
+  const user = await open(detail(), { id: 'tech-1', role: 'technician' });
+  await user.press(screen.getByRole('radio', { name: 'ส 05/12' }));
+  await user.press(screen.getByRole('button', { name: 'บันทึกวันนัด' }));
+  expect(scheduleTicket).toHaveBeenCalledWith({}, { ticketId: 't-1', expectedVersion: 3, date: '2026-12-05' });
+  await waitFor(() => expect(getTicket).toHaveBeenCalledTimes(2));
+  jest.useRealTimers();
+});
+
+test('a scheduled ticket shows its visit day, and a reporter cannot change it', async () => {
+  await open(
+    detail({
+      scheduledOn: '2026-12-05',
+      events: [{ id: 3, ticketId: 't-1', actorId: 'tech-1', action: 'scheduled', fromStatus: null, toStatus: null, detail: '2026-12-05', createdAt: '2026-12-03T03:00:00Z' }],
+    }),
+    { id: 'rep', role: 'reporter' },
+  );
+  expect(screen.getByText('05/12/2569')).toBeTruthy();
+  expect(screen.getByText('วันนัด: 05/12/2569')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'บันทึกวันนัด' })).toBeNull();
 });

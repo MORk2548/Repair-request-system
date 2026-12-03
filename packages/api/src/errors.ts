@@ -44,6 +44,12 @@ export class BranchInUseError extends Error {
 export class DuplicateNameError extends Error {
   name = 'DuplicateNameError';
 }
+export class ForbiddenScheduleError extends Error {
+  name = 'ForbiddenScheduleError';
+}
+export class InvalidDateError extends Error {
+  name = 'InvalidDateError';
+}
 export class InvalidCostError extends Error {
   name = 'InvalidCostError';
 }
@@ -95,6 +101,8 @@ const DB_ERRORS = {
   version_conflict: VersionConflictError,
   forbidden_transition: ForbiddenTransitionError,
   forbidden_edit: ForbiddenEditError,
+  forbidden_schedule: ForbiddenScheduleError,
+  invalid_date: InvalidDateError,
   invalid_category: InvalidCategoryError,
   assignee_required: AssigneeRequiredError,
   resolution_required: ResolutionRequiredError,

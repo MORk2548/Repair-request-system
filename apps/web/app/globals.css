@@ -760,6 +760,7 @@ h3.cal-today { color: var(--primary-dark); }
 .cal-pm-due { background: var(--surface-soft); color: var(--muted); border-left-style: dashed; }
 .cal-pm-done { background: var(--success-soft); color: var(--success); }
 .cal-warranty { background: var(--assigned-soft); color: var(--assigned); }
+.cal-scheduled { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
 .cal-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 0; padding: .75rem 1.25rem; border-top: 1px solid var(--line); background: var(--surface-soft); list-style: none; }
 .cal-list { margin: 0; padding: 0; list-style: none; }
 .cal-list > li { display: grid; grid-template-columns: minmax(8rem, 11rem) 1fr; gap: .5rem 1.25rem; padding: .9rem 1.25rem; }

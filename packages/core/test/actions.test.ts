@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { ROLES, TICKET_STATUSES, TRANSITIONS, canEditTicket, ticketActions, type Role, type TicketStatus } from '../src/index';
+import { ROLES, TICKET_STATUSES, TRANSITIONS, canEditTicket, canScheduleVisit, ticketActions, visitDaySchema, type Role, type TicketStatus } from '../src/index';
 
 const reporter = { id: 'r1', role: 'reporter' as const };
 const tech = { id: 't1', role: 'technician' as const };
@@ -99,4 +99,17 @@ test('the assigned technician returns a ticket they cannot do to the queue, with
 test('an admin may cancel a ticket at any open step, including during repair and while on hold', () => {
   for (const status of ['new', 'assigned', 'in_progress', 'on_hold'] as const) expect(labels(status, admin, 't1')).toContain('ยกเลิกใบแจ้ง');
   expect(labels('in_progress', tech, 't1')).not.toContain('ยกเลิกใบแจ้ง');
+});
+
+test('the assigned technician or an admin sets the visit day of open work', () => {
+  expect(TICKET_STATUSES.filter((st) => canScheduleVisit(ticket(st, 't1'), tech))).toEqual(['assigned', 'in_progress', 'on_hold']);
+  expect(TICKET_STATUSES.filter((st) => canScheduleVisit(ticket(st, 't2'), admin))).toEqual(['assigned', 'in_progress', 'on_hold']);
+  expect(canScheduleVisit(ticket('assigned', 't2'), tech)).toBe(false);
+  expect(canScheduleVisit(ticket('assigned', 't1'), reporter)).toBe(false);
+});
+
+test('a visit day cannot be before today', () => {
+  expect(visitDaySchema('2026-12-03').safeParse('2026-12-03').success).toBe(true);
+  expect(visitDaySchema('2026-12-03').safeParse('2026-12-02').error?.issues[0]?.message).toBe('วันนัดต้องไม่ก่อนวันนี้');
+  expect(visitDaySchema('2026-12-03').safeParse('2026-02-30').success).toBe(false);
 });

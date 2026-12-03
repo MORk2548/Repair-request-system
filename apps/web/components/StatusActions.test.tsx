@@ -37,6 +37,7 @@ const ticket = (status: TicketStatus, assigneeId: string | null = null): Ticket 
   resolution: null,
   resolvedAt: null,
   repairCost: null,
+  scheduledOn: null,
   version: 4,
   createdAt: '2026-11-10T03:00:00Z',
   updatedAt: '2026-11-10T03:00:00Z',
