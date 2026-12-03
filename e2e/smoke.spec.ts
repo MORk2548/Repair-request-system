@@ -168,11 +168,17 @@ test('a deactivated user cannot sign in until reactivated', async ({ browser }) 
   const admin = await signIn(browser, ADMIN);
   await admin.getByRole('link', { name: 'ผู้ใช้', exact: true }).click();
   const row = admin.getByRole('row').filter({ hasText: DEACTIVATED });
+  // a deactivated account moves into the folded list below the table; ?active=inactive opens it
+  const status = async (active: boolean) => {
+    await admin.goto(active ? '/admin/users' : '/admin/users?active=inactive');
+    await expect(row.getByRole('cell', { name: active ? 'ใช้งาน' : 'ปิดใช้งาน', exact: true })).toBeVisible();
+  };
 
   const setActive = async (active: boolean) => {
     await row.getByRole('button', { name: active ? 'เปิดใช้งาน' : 'ปิดใช้งาน', exact: true }).click();
     await row.getByRole('button', { name: 'ยืนยัน', exact: true }).click();
-    await expect(row.getByRole('cell', { name: active ? 'ใช้งาน' : 'ปิดใช้งาน', exact: true })).toBeVisible();
+    await expect(admin.getByRole('status').getByText(`${active ? 'เปิด' : 'ปิด'}ใช้งานบัญชี`)).toBeVisible();
+    await status(active);
   };
 
   await setActive(false);
