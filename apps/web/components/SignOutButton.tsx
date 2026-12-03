@@ -14,7 +14,8 @@ export function SignOutButton() {
         const db = createBrowserDb();
         // a shared computer must stop showing this user's notifications; a failure here must not block signing out
         await disablePush(db).catch(() => {});
-        await db.auth.signOut();
+        // 'local': the default 'global' would sign this account out on every other device too
+        await db.auth.signOut({ scope: 'local' });
         router.replace('/login');
         router.refresh();
       }}

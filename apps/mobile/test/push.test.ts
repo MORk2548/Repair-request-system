@@ -99,6 +99,8 @@ test('on Android the notification channel exists before permission is asked', as
 test('signOut clears the push token before signing out, and still signs out if clearing fails', async () => {
   await signOut(db, 'u-1');
   expect(savePushToken).toHaveBeenCalledWith(db, 'u-1', null);
+  // only this phone signs out; the same account stays signed in on other devices
+  expect(db.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   expect(jest.mocked(savePushToken).mock.invocationCallOrder[0]).toBeLessThan(jest.mocked(db.auth.signOut).mock.invocationCallOrder[0]!);
 
   jest.spyOn(console, 'warn').mockImplementation(() => {});

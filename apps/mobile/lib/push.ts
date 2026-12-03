@@ -36,7 +36,8 @@ export async function signOut(db: Db, userId: string | null): Promise<void> {
   } catch (e) {
     console.warn('clearing the push token failed', e);
   }
-  await db.auth.signOut();
+  // 'local': the default 'global' would sign this account out on every other device too
+  await db.auth.signOut({ scope: 'local' });
 }
 
 function openTicket(response: Notifications.NotificationResponse) {
