@@ -401,6 +401,8 @@ main { width: min(70rem, calc(100% - 4.2rem)); margin: 1.75rem auto 3.25rem; }
 .detail-grid dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .description { white-space: pre-line; overflow-wrap: anywhere; }
 .article-section { margin-top: 1.25rem; }
+.fold > summary { cursor: pointer; font-weight: 600; }
+.fold[open] > summary { margin-bottom: 1rem; }
 .summary { margin: 0; padding: 1.25rem 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }
 
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .6rem; margin: 0; padding: 0; list-style: none; }
