@@ -23,3 +23,33 @@ test('the legend names every category with its count', () => {
     'อื่น ๆ 1',
   ]);
 });
+
+test('categories that share a color each get their own, and a unique color is kept', () => {
+  const { container } = render(
+    <CategoryDonut
+      slices={[
+        { name: 'ก', color: '#2563EB', count: 3 },
+        { name: 'ข', color: '#2563eb', count: 2 },
+        { name: 'ค', color: '#2563EB', count: 1 },
+      ]}
+    />,
+  );
+  const strokes = [...container.querySelectorAll('circle')].map((c) => c.getAttribute('stroke'));
+  expect(strokes[0]).toBe('#2563EB');
+  expect(new Set(strokes).size).toBe(3);
+});
+
+test('a spare color never copies the color another category chose', () => {
+  const { container } = render(
+    <CategoryDonut
+      slices={[
+        { name: 'ก', color: '#2563EB', count: 3 },
+        { name: 'ข', color: '#2563EB', count: 2 },
+        { name: 'ค', color: '#1D4ED8', count: 1 },
+      ]}
+    />,
+  );
+  const strokes = [...container.querySelectorAll('circle')].map((c) => c.getAttribute('stroke'));
+  expect(strokes[2]).toBe('#1D4ED8');
+  expect(new Set(strokes).size).toBe(3);
+});
