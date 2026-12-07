@@ -1222,6 +1222,16 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 2: ทำให้ผ่าน** แล้ว `gen:types`, รัน `test`, `test:db`, `typecheck` และแก้ `AGENTS.md`
 - [x] **Step 3: Commit** `feat: technicians schedule a visit day shown on the calendar`
 
+### Task 50: ย่อรูปบนเว็บก่อนอัปโหลด
+
+รูปจากกล้องมือถือรุ่นใหม่มักเกิน 5 MB ฟอร์มเว็บจึงปฏิเสธทั้งชุด ทั้งที่แอปมือถือย่อรูปให้อยู่แล้ว (`apps/mobile/lib/photos.ts`)
+- `apps/web/lib/photos.ts` `shrinkPhoto(file)`: อ่านรูปด้วย `createImageBitmap` (หมุนตาม EXIF) ถ้าด้านยาวเกิน 1600 px หรือไฟล์เกิน `MAX_PHOTO_BYTES` หรือชนิดไม่ใช่ JPEG/PNG/WebP วาดลง canvas ด้านยาว 1600 px แล้วบันทึกเป็น JPEG คุณภาพ 0.7 ชื่อไฟล์ลงท้าย `.jpg`; รูปที่เล็กและชนิดถูกอยู่แล้วคืนไฟล์เดิม (ภาพหน้าจอ PNG ยังคมเหมือนเดิม); อ่านรูปไม่ได้คืนไฟล์เดิม แล้วการตรวจเดิมแสดงข้อความไทย
+- `TicketForm` (รูป) และ `StatusActions` (รูปหลังซ่อม) ย่อรูปทันทีที่เลือก ระหว่างย่อแสดง "กำลังย่อรูป…" และปิดปุ่มส่ง; คำอธิบายใต้ช่องบอกว่ารูปใหญ่จะถูกย่อให้อัตโนมัติ
+
+- [x] **Step 1: เทสต์** web `lib/photos.test.ts` (รูปใหญ่ได้ JPEG ด้านยาว 1600, รูปเล็กคืนไฟล์เดิม, อ่านไม่ได้คืนไฟล์เดิม) และ component (ไฟล์ที่ส่งไป `attachPhoto` คือไฟล์ที่ย่อแล้ว)
+- [x] **Step 2: ทำให้ผ่าน** รัน `test`, `typecheck` และลองในเบราว์เซอร์ด้วยรูปเกิน 5 MB
+- [x] **Step 3: Commit** `feat(web): shrink photos before upload`
+
 ---
 
 ## Self-Review

@@ -4,6 +4,7 @@ import { ForbiddenTransitionError, VersionConflictError, attachPhoto, reassignTi
 import { MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_MIME_TYPES, costSchema, reasonSchema, resolutionSchema, ticketActions, type Role, type Ticket, type TicketAction, type TicketStatus } from '@repair/core';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
+import { shrinkPhotos } from '../lib/photos';
 import { createBrowserDb } from '../lib/supabase-browser';
 
 // reason: a move that needs a reason (REASON_PROMPTS in @repair/core), with the label of its field
@@ -41,6 +42,7 @@ export function StatusActions({
   const [cost, setCost] = useState('');
   const [symptom, setSymptom] = useState('');
   const [afterPhotos, setAfterPhotos] = useState<File[]>([]);
+  const [preparing, setPreparing] = useState(false);
 
   const base = { ticketId: ticket.id, expectedVersion: ticket.version };
   const actions = ticketActions(ticket, user);
@@ -144,7 +146,7 @@ export function StatusActions({
   );
   const formButtons = (
     <div className="actions">
-      <button type="submit" className="button" disabled={pending}>
+      <button type="submit" className="button" disabled={pending || preparing}>
         ยืนยัน
       </button>
       <button type="button" className="button button-secondary" disabled={pending} onClick={() => open(idle)}>
@@ -241,11 +243,16 @@ export function StatusActions({
                 onChange={(e) => {
                   const files = [...(e.target.files ?? [])];
                   e.target.value = '';
-                  setAfterPhotos((list) => [...list, ...files]);
+                  setPreparing(true);
+                  void shrinkPhotos(files)
+                    .then((shrunk) => setAfterPhotos((list) => [...list, ...shrunk]))
+                    .finally(() => setPreparing(false));
                 }}
+                disabled={preparing}
                 {...describe('afterPhotos')}
               />
-              <p className="field-hint">ไม่บังคับ ไม่เกิน {MAX_PHOTOS} รูป รูปละไม่เกิน 5 MB</p>
+              <p className="field-hint">ไม่บังคับ ไม่เกิน {MAX_PHOTOS} รูป รูปขนาดใหญ่จะถูกย่อให้อัตโนมัติ</p>
+              {preparing && <p className="field-hint" role="status">กำลังย่อรูป…</p>}
               {afterPhotos.length > 0 && (
                 <ul className="photos">
                   {afterPhotos.map((f, i) => (

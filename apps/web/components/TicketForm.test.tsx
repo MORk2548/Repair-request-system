@@ -3,9 +3,11 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { Ticket } from '@repair/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { attachPhoto, createTicket, createTicketOnBehalf, listEquipment } from '@repair/api';
+import { shrinkPhotos } from '../lib/photos';
 import { TicketForm } from './TicketForm';
 
 vi.mock('@repair/api', () => ({ createTicket: vi.fn(), createTicketOnBehalf: vi.fn(), attachPhoto: vi.fn(), listEquipment: vi.fn() }));
+vi.mock('../lib/photos', () => ({ shrinkPhotos: vi.fn() }));
 vi.mock('../lib/supabase-browser', () => ({ createBrowserDb: () => ({}) }));
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -20,6 +22,7 @@ const ticket = { id: 't-1', ticketNo: 'RQ-2611-0001' } as Ticket;
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listEquipment).mockResolvedValue([]);
+  vi.mocked(shrinkPhotos).mockImplementation(async (files) => files);
 });
 
 const setup = () => {
@@ -146,6 +149,22 @@ test('equipment from a scanned label starts picked, with its location and branch
   await user.click(submitButton());
   await waitFor(() => expect(createTicket).toHaveBeenCalled());
   expect(vi.mocked(createTicket).mock.calls[0]![1]).toMatchObject({ equipmentId: 7, branchId: 2 });
+});
+
+test('a large camera photo is shrunk before it is listed and uploaded', async () => {
+  vi.mocked(createTicket).mockResolvedValue(ticket);
+  vi.mocked(attachPhoto).mockResolvedValue({ id: 1 });
+  const small = new File([new Uint8Array(300_000)], 'IMG_0001.jpg', { type: 'image/jpeg' });
+  vi.mocked(shrinkPhotos).mockResolvedValue([small]);
+  const user = setup();
+  await fill(user);
+  await user.upload(screen.getByLabelText('รูป'), new File([new Uint8Array(8 * 1024 * 1024)], 'IMG_0001.JPG', { type: 'image/jpeg' }));
+
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByRole('button', { name: 'ลบรูป IMG_0001.jpg' })).toBeTruthy();
+  await user.click(submitButton());
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith('/tickets'));
+  expect(attachPhoto).toHaveBeenCalledWith({}, 't-1', { data: small, mime: 'image/jpeg', size: 300_000, name: 'IMG_0001.jpg' });
 });
 
 test('a sixth photo is refused with a Thai message', async () => {
