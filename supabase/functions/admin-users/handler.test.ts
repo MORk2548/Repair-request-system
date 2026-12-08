@@ -156,6 +156,64 @@ test('a user who still has open tickets or active PM plans cannot be deactivated
   expect(deps.setBan).not.toHaveBeenCalled();
 });
 
+test('the Auth ban changes before the profile, so a half-done change never lets an inactive user in', async () => {
+  await call({ action: 'update', userId: OTHER, isActive: false });
+  expect(deps.setBan.mock.invocationCallOrder[0]).toBeLessThan(deps.updateProfile.mock.invocationCallOrder[0]!);
+});
+
+test('a failed ban leaves the profile alone', async () => {
+  deps.setBan.mockRejectedValue(new Error('auth down'));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect((await call({ action: 'update', userId: OTHER, isActive: true })).status).toBe(500);
+  expect(deps.updateProfile).not.toHaveBeenCalled();
+  expect(deps.audit).not.toHaveBeenCalled();
+});
+
+test('a failed profile write undoes the ban', async () => {
+  deps.updateProfile.mockRejectedValue(new Error('db down'));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect((await call({ action: 'update', userId: OTHER, isActive: false })).status).toBe(500);
+  expect(deps.setBan.mock.calls).toEqual([
+    [OTHER, true],
+    [OTHER, false],
+  ]);
+});
+
+test('an unknown user is 404 and the ban is undone', async () => {
+  deps.updateProfile.mockResolvedValue(null);
+  expect((await call({ action: 'update', userId: NEW, isActive: false })).status).toBe(404);
+  expect(deps.setBan.mock.calls).toEqual([
+    [NEW, true],
+    [NEW, false],
+  ]);
+});
+
+test('work assigned while the account was being closed undoes the change (409)', async () => {
+  deps.openWork.mockResolvedValueOnce({ ticketNos: [], planCount: 0 }).mockResolvedValueOnce({ ticketNos: ['RQ-2611-0009'], planCount: 0 });
+  expect(await call({ action: 'update', userId: OTHER, isActive: false })).toEqual({
+    status: 409,
+    body: { error: 'ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0009 กรุณาส่งต่อก่อนปิดบัญชี' },
+  });
+  expect(deps.updateProfile.mock.calls).toEqual([
+    [OTHER, { isActive: false }],
+    [OTHER, { isActive: true }],
+  ]);
+  expect(deps.setBan.mock.calls).toEqual([
+    [OTHER, true],
+    [OTHER, false],
+  ]);
+  expect(deps.audit).not.toHaveBeenCalled();
+});
+
+test('work assigned while demoting to reporter restores the previous role (409)', async () => {
+  deps.openWork.mockResolvedValueOnce({ ticketNos: [], planCount: 0 }).mockResolvedValueOnce({ ticketNos: [], planCount: 1 });
+  expect((await call({ action: 'update', userId: OTHER, role: 'reporter' })).status).toBe(409);
+  expect(deps.updateProfile.mock.calls).toEqual([
+    [OTHER, { role: 'reporter' }],
+    [OTHER, { role: 'technician' }],
+  ]);
+});
+
 test('a user who still has open work cannot be made a reporter', async () => {
   deps.openWork.mockResolvedValue({ ticketNos: ['RQ-2611-0001'], planCount: 1 });
   expect(await call({ action: 'update', userId: OTHER, role: 'reporter' })).toEqual({
