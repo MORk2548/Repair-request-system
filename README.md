@@ -93,13 +93,16 @@ admin คนแรก: สร้างผู้ใช้ใน Authentication �
 
 Supabase แผนฟรีไม่มี backup ให้ดาวน์โหลด และ backup ของฐานข้อมูลไม่รวมรูปใน Storage จึงต้องสำรองทั้งสองอย่างเอง (แผน Pro มี backup รายวัน 7 วันให้กู้จากหน้า Database → Backups)
 
+`scripts/backup.ps1` สำรองฐานข้อมูล (`roles.sql`, `schema.sql`, `data.sql`) และรูปลงโฟลเดอร์ตามวันที่ใต้ปลายทาง หยุดทันทีถ้าขั้นใดล้ม และลบชุดที่เก่ากว่า 8 สัปดาห์ (`-KeepWeeks`) เฉพาะโฟลเดอร์ชื่อวันที่ในปลายทางนั้น ต้อง `supabase login` และ `link` ไว้แล้ว ไม่ต้องใช้รหัสผ่านฐานข้อมูล
+
 ```powershell
-$d = "D:\backup\repair\$(Get-Date -Format yyyy-MM-dd)"
-New-Item -ItemType Directory -Force $d
-corepack pnpm exec supabase db dump --remote -f "$d\roles.sql" --role-only
-corepack pnpm exec supabase db dump --remote -f "$d\schema.sql"
-corepack pnpm exec supabase db dump --remote -f "$d\data.sql" --data-only --use-copy
-corepack pnpm exec supabase storage cp -r ss:///ticket-photos "$d\ticket-photos" --remote --experimental
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -Destination "D:\backup\repair"
+```
+
+ให้ Windows รันเองทุกวันจันทร์ 08:00 (รันครั้งเดียว เครื่องต้องเปิดและเข้าระบบอยู่ ดูผลได้ใน Task Scheduler → `repair-backup` → History):
+
+```powershell
+$repo = (Get-Location).Path; $action = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$repo\scripts\backup.ps1`" -Destination `"D:\backup\repair`"" -WorkingDirectory $repo; Register-ScheduledTask -TaskName repair-backup -Action $action -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At 8am)
 ```
 
 รูปของใบที่ปิดเกิน 30 วันถูกลบอัตโนมัติอยู่แล้ว (Task 15) ไฟล์รูปจึงไม่โตไม่สิ้นสุด
