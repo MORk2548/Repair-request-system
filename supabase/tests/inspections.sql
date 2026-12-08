@@ -1,6 +1,6 @@
-begin;
+﻿begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -66,6 +66,12 @@ select throws_ok($$ insert into public.inspections (plan_id, due_date, results, 
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000004a2');
 select is_empty($$ select 1 from public.inspections where plan_id = pg_temp.plan_id() $$, 'another technician does not see them');
+
+reset role;
+update public.maintenance_plans set is_active = false where id = pg_temp.plan_id();
+select pg_temp.act_as('00000000-0000-0000-0000-0000000004a1');
+select throws_ok($$ select public.record_inspection(pg_temp.plan_id(), pg_temp.today() - 2, array[true, true], null, null) $$,
+  'P0001', 'plan_inactive', 'a paused plan takes no new rounds');
 
 select * from finish();
 rollback;
