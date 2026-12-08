@@ -83,7 +83,9 @@ admin คนแรก: สร้างผู้ใช้ใน Authentication �
 
 ### 3. แอปมือถือ
 
-ดู Task 12.3 ใน `docs/plan.md` (ต้องมีบัญชี Expo และ `npx eas init` ใน `apps/mobile`)
+ยกเลิกการปล่อยแอปมือถือแล้ว (Task 12.3 ใน `docs/plan.md`) ผู้ใช้ทุกคนใช้เว็บ โค้ดใน `apps/mobile` ยังเก็บไว้
+
+อีเมลแจ้งเตือนผ่าน Resend ก็ยกเลิกแล้ว (Task 12.4) ไม่ต้องตั้ง `RESEND_API_KEY` หรือ `EMAIL_FROM` บน cloud แจ้งเตือนผ่านกระดิ่งในเว็บและ Web Push แทน
 
 ## สำรองและกู้ข้อมูล
 

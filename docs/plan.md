@@ -650,24 +650,15 @@ test('VersionConflictError shows reload message', /* … */);
 
 ---
 
-### Task 12.3: แอปมือถือ build ด้วย EAS
+### Task 12.3: แอปมือถือ build ด้วย EAS (ยกเลิก)
 
-พักไว้ (2026-12-01): ผู้ใช้ตัดสินใจยังไม่ปล่อยแอปมือถือ โค้ดแอปเก็บไว้ตามเดิม ไม่ต้องทำ step ด้านล่างจนกว่าจะกลับมาเปิดใหม่
-
-- [ ] **Step 1:** สมัครบัญชี Expo แล้ว `npx eas init` ใน `apps/mobile` (เขียน `extra.eas.projectId` ลง `app.json`) — ไม่มี project id แอปจะข้ามการลงทะเบียน push; push บน Android ต้องอัปโหลด FCM credentials (ไฟล์ service account ของ Firebase) ด้วย `eas credentials` และ push บน iOS ต้องมี Apple Developer account ให้ EAS สร้าง APNs key
-- [ ] **Step 2: build** ด้วย `eas build --profile preview` (internal distribution) ชี้ไปที่ project จริง
-- [ ] **Step 3: ลองบนมือถือจริงหนึ่งเครื่อง:** สร้างใบ → admin มอบหมาย → ได้ push ภายใน 1 นาที
-- [ ] **Step 4: Commit** `git commit -m "chore(mobile): EAS project and preview build"`
+> **ยกเลิก (2026-12-07):** ผู้ใช้ยกเลิกการปล่อยแอปมือถือ (ก่อนหน้านี้พักไว้ตั้งแต่ 2026-12-01) จะไม่สร้างบัญชี Expo ไม่ `eas init` และไม่ build ผู้ใช้ทุกคนใช้เว็บ ซึ่งแจ้งเตือนผ่านกระดิ่งและ Web Push ได้อยู่แล้ว โค้ดใน `apps/mobile` ยังเก็บไว้และเทสต์ยังรันใน CI
 
 ---
 
-### Task 12.4: อีเมลแจ้งเตือนใน production
+### Task 12.4: อีเมลแจ้งเตือนใน production (ยกเลิก)
 
-> **พักไว้ (2026-11-13):** ยังไม่มีโดเมนที่เป็นเจ้าของ จึงยืนยันผู้ส่งกับ Resend ไม่ได้ ระหว่างนี้อีเมลแจ้งเตือนปิดอยู่ (ไม่ได้ตั้ง `RESEND_API_KEY`/`EMAIL_FROM` บน cloud) ฟังก์ชันจะนับอีเมลเป็น skipped โดยไม่มีอะไรพัง ผู้ใช้ดูสถานะผ่านเว็บ อีเมลเชิญยังส่งได้ผ่าน SMTP ของ Supabase Auth (Gmail) เมื่อมีโดเมนแล้วทำ Step 1–2 ได้เลยโดยไม่ต้องแก้โค้ด
-
-- [ ] **Step 1:** ยืนยันโดเมนผู้ส่งกับ Resend (SPF/DKIM) และตั้ง `RESEND_API_KEY`, `EMAIL_FROM` (ที่อยู่บนโดเมนนั้น) ด้วย `supabase secrets set`
-- [ ] **Step 2: ตรวจจริง:** สร้างใบ → admin มอบหมาย → ผู้แจ้งได้อีเมลภายใน 1 นาที และอีเมลไม่เข้าสแปม; ลิงก์ในอีเมลเปิดใบบนโดเมน Vercel
-- [ ] **Step 3: Commit** การเปลี่ยนแปลงเอกสาร (ถ้ามี)
+> **ยกเลิก (2026-12-07):** ผู้ใช้ยกเลิกอีเมลแจ้งเตือนที่ต้องมีโดเมน (ก่อนหน้านี้พักไว้ตั้งแต่ 2026-11-13 เพราะไม่มีโดเมน) จะไม่ยืนยันโดเมนกับ Resend และไม่ตั้ง `RESEND_API_KEY`/`EMAIL_FROM` บน cloud ฟังก์ชัน `notify-ticket-event` และ `pm-reminders` นับอีเมลเป็น skipped โดยไม่มีอะไรพัง แจ้งเตือนผ่านกระดิ่งในเว็บและ Web Push แทน อีเมลเชิญและรีเซ็ตรหัสผ่านยังส่งผ่าน SMTP ของ Supabase Auth (Gmail) ตามเดิม โค้ดอีเมลยังเก็บไว้
 
 ---
 
