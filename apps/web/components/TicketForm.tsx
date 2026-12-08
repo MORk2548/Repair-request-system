@@ -17,6 +17,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { shrinkPhotos } from '../lib/photos';
 import { createBrowserDb } from '../lib/supabase-browser';
 
 type Fields = { title: string; description: string; categoryId: string; branchId: string; priority: Priority; location: string; reporterId: string; channel: string };
@@ -63,6 +64,7 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null, 
   const [matches, setMatches] = useState<Equipment[]>([]);
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [sending, setSending] = useState(false);
   const [submitError, setSubmitError] = useState(false);
@@ -101,10 +103,17 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null, 
     setFields((f) => withEquipment(f, e, branches));
   }
 
-  function addPhotos(e: ChangeEvent<HTMLInputElement>) {
-    const files = [...(e.target.files ?? [])];
+  async function addPhotos(e: ChangeEvent<HTMLInputElement>) {
+    const picked = [...(e.target.files ?? [])];
     e.target.value = '';
-    if (photos.length + files.length > MAX_PHOTOS) return setPhotoError(`แนบรูปได้ไม่เกิน ${MAX_PHOTOS} รูป`);
+    if (photos.length + picked.length > MAX_PHOTOS) return setPhotoError(`แนบรูปได้ไม่เกิน ${MAX_PHOTOS} รูป`);
+    setPreparing(true);
+    let files: File[];
+    try {
+      files = await shrinkPhotos(picked);
+    } finally {
+      setPreparing(false);
+    }
     if (files.some((f) => !photoTypes.includes(f.type) || f.size > MAX_PHOTO_BYTES)) {
       return setPhotoError('รูปต้องเป็น JPEG, PNG หรือ WebP และไม่เกิน 5 MB');
     }
@@ -291,12 +300,14 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null, 
             type="file"
             multiple
             accept={PHOTO_MIME_TYPES.join(',')}
-            onChange={addPhotos}
+            onChange={(e) => void addPhotos(e)}
+            disabled={preparing}
             aria-describedby="photos-hint"
           />
           <p id="photos-hint" className="field-hint">
-            ไม่เกิน {MAX_PHOTOS} รูป รูปละไม่เกิน 5 MB (JPEG, PNG, WebP)
+            ไม่เกิน {MAX_PHOTOS} รูป (JPEG, PNG, WebP) รูปขนาดใหญ่จะถูกย่อให้อัตโนมัติ
           </p>
+          {preparing && <p className="field-hint" role="status">กำลังย่อรูป…</p>}
           {photoError && <p className="field-error" role="alert">{photoError}</p>}
           {photos.length > 0 && (
             <ul className="photos">
@@ -327,7 +338,7 @@ export function TicketForm({ categories, branches = [], defaultBranchId = null, 
         </div>
       ) : (
         <div className="form-footer">
-          <button type="submit" className="button" disabled={sending || ticket !== null} aria-busy={sending}>
+          <button type="submit" className="button" disabled={sending || preparing || ticket !== null} aria-busy={sending}>
             ส่งใบแจ้งซ่อม
           </button>
         </div>

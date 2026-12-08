@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { ForbiddenTransitionError, VersionConflictError, attachPhoto, reassignTicket, transitionTicket } from '@repair/api';
 import type { Role, Ticket, TicketStatus } from '@repair/core';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { shrinkPhotos } from '../lib/photos';
 import { StatusActions } from './StatusActions';
 
 vi.mock('@repair/api', async (importOriginal) => ({
@@ -11,6 +12,7 @@ vi.mock('@repair/api', async (importOriginal) => ({
   reassignTicket: vi.fn(),
   attachPhoto: vi.fn(),
 }));
+vi.mock('../lib/photos', () => ({ shrinkPhotos: vi.fn() }));
 vi.mock('../lib/supabase-browser', () => ({ createBrowserDb: () => ({}) }));
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -59,6 +61,7 @@ const buttonNames = () => screen.queryAllByRole('button').map((b) => b.textConte
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(shrinkPhotos).mockImplementation(async (files) => files.map((f) => new File(['y'], f.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' })));
 });
 
 test('reporter on a done ticket sees only "ปิดงาน" and "ขอแก้ไขใหม่"', () => {
@@ -206,7 +209,7 @@ test('"เสร็จงาน" uploads after-repair photos first and sends the
   await user.upload(screen.getByLabelText('รูปหลังซ่อม'), new File(['x'], 'after.png', { type: 'image/png' }));
   await user.click(screen.getByRole('button', { name: 'ยืนยัน' }));
   await waitFor(() => expect(transitionTicket).toHaveBeenCalled());
-  expect(attachPhoto).toHaveBeenCalledWith({}, 'ticket-1', expect.objectContaining({ name: 'after.png', mime: 'image/png' }), 'after');
+  expect(attachPhoto).toHaveBeenCalledWith({}, 'ticket-1', expect.objectContaining({ name: 'after.jpg', mime: 'image/jpeg' }), 'after');
   expect(vi.mocked(attachPhoto).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(transitionTicket).mock.invocationCallOrder[0]!);
   expect(vi.mocked(transitionTicket).mock.calls[0]![1]).toMatchObject({ to: 'done', cost: 1250.5 });
 });
