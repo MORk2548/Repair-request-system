@@ -6,7 +6,7 @@ test('keeps a path inside this site, query included', () => {
 });
 
 test('anything that could leave the site falls back to /tickets', () => {
-  for (const v of [undefined, '', 'tickets', '//evil.test', '/\\evil.test', 'https://evil.test/x', ['/a', '/b']]) {
+  for (const v of [undefined, '', 'tickets', '//evil.test', '/\\evil.test', 'https://evil.test/x', ['/a', '/b'], '/\t/evil.test', '/\n/evil.test', '/\r/evil.test', '/\t\\evil.test']) {
     expect(returnPath(v)).toBe('/tickets');
   }
 });
