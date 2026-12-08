@@ -1,11 +1,22 @@
 import { listBranches, listCategories, listTickets } from '@repair/api';
-import { FINISHED_STATUSES, OPEN_STATUSES, STATUS_LABELS, TICKET_STATUSES, compareOpenFirst, ticketSearchSchema, type TicketSearch, type TicketStatus } from '@repair/core';
+import {
+  FINISHED_STATUSES,
+  OPEN_STATUSES,
+  OPEN_WORK_LIMIT,
+  STATUS_LABELS,
+  TICKET_STATUSES,
+  openWorkPage,
+  parseRowId,
+  ticketSearchSchema,
+  type TicketSearch,
+  type TicketStatus,
+} from '@repair/core';
 import Link from 'next/link';
 import { AwaitingConfirmation } from '../../../components/AwaitingConfirmation';
 import { TicketTable } from '../../../components/TicketTable';
 import { getSession } from '../../../lib/session';
 
-type Search = { cursor?: string; tab?: string; status?: string; q?: string; from?: string; to?: string; category?: string; branch?: string };
+type Search = { cursor?: string; page?: string; tab?: string; status?: string; q?: string; from?: string; to?: string; category?: string; branch?: string };
 
 const TABS = [
   { tab: 'mine', label: 'งานของฉัน' },
@@ -25,7 +36,7 @@ const href = (params: Record<string, string | undefined>) => {
 };
 
 export default async function TicketsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { cursor, tab: rawTab, status: rawStatus, ...raw } = await searchParams;
+  const { cursor, page: rawPage, tab: rawTab, status: rawStatus, ...raw } = await searchParams;
   const { db, user, role } = await getSession();
   // everyone searches by number or title; only an admin, who sees every ticket, gets the other filters
   const parsed = ticketSearchSchema.safeParse(
@@ -48,17 +59,20 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           : status
             ? { status }
             : {};
-  const [page, done, categories, branches] = await Promise.all([
-    listTickets(db, { ...filter, ...search, ...(cursor ? { cursor } : {}) }),
+  // a technician's open work is ordered as a whole and paged with ?page=; everything else pages newest first by cursor
+  const openTab = tab === 'mine' || tab === 'queue';
+  const [list, done, categories, branches] = await Promise.all([
+    // shortcut: open work past OPEN_WORK_LIMIT tickets is left out; order in SQL if one queue ever grows that large
+    listTickets(db, { ...filter, ...search, ...(openTab ? { limit: OPEN_WORK_LIMIT } : cursor ? { cursor } : {}) }),
     // RLS gives a reporter only their own tickets
     role === 'reporter' ? listTickets(db, { status: 'done', limit: 50 }) : null,
     role === 'admin' ? listCategories(db, { includeInactive: true }) : [],
     role === 'admin' ? listBranches(db, { includeInactive: true }) : [],
   ]);
-  const { nextCursor } = page;
   const now = new Date();
-  // a technician works through open tickets first; ordering applies within the page, paging stays newest first
-  const items = tab ? [...page.items].sort(compareOpenFirst(now)) : page.items;
+  const open = openTab ? openWorkPage(list.items, now, parseRowId(rawPage)) : null;
+  const items = open ? open.items : list.items;
+  const nextCursor = open ? null : list.nextCursor;
   const keep = {
     tab,
     status: overdue ? 'overdue' : status,
@@ -192,7 +206,24 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           )
         }
       />
-      {(cursor || nextCursor) && (
+      {open && open.pages > 1 && (
+        <nav className="pager" aria-label="หน้า">
+          {open.page > 1 && (
+            <Link className="button button-secondary" href={href({ ...keep, page: open.page > 2 ? String(open.page - 1) : undefined })}>
+              ก่อนหน้า
+            </Link>
+          )}
+          <span>
+            หน้า {open.page} จาก {open.pages}
+          </span>
+          {open.page < open.pages && (
+            <Link className="button button-secondary" href={href({ ...keep, page: String(open.page + 1) })}>
+              ถัดไป
+            </Link>
+          )}
+        </nav>
+      )}
+      {!open && (cursor || nextCursor) && (
         <nav className="pager" aria-label="หน้า">
           {cursor && <Link className="button button-secondary" href={href(keep)}>หน้าแรก</Link>}
           {nextCursor && <Link className="button button-secondary" href={href({ ...keep, cursor: nextCursor })}>ถัดไป</Link>}

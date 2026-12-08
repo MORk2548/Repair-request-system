@@ -43,3 +43,15 @@ export const compareOpenFirst =
     const [bo, bu] = flags(b);
     return ao - bo || au - bu || at - bt;
   };
+
+export const OPEN_WORK_LIMIT = 500;
+const PAGE_SIZE = 20;
+
+// Open work is bounded, so a technician's tab loads it whole and orders it once; paging after ordering keeps an overdue
+// ticket on page 1 however old it is. `page` comes from parseRowId (null when missing or malformed).
+export function openWorkPage<T extends Sortable>(items: readonly T[], now: Date, page: number | null): { items: T[]; page: number; pages: number } {
+  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const current = Math.min(page ?? 1, pages);
+  const start = (current - 1) * PAGE_SIZE;
+  return { items: [...items].sort(compareOpenFirst(now)).slice(start, start + PAGE_SIZE), page: current, pages };
+}

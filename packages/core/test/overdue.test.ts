@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { compareOpenFirst, overdueCutoff, overdueLabel, type Ticket } from '../src/index';
+import { compareOpenFirst, openWorkPage, overdueCutoff, overdueLabel, type Ticket } from '../src/index';
 
 const now = new Date('2026-11-20T12:00:00Z');
 const t = (over: Partial<Ticket>): Pick<Ticket, 'id' | 'status' | 'priority' | 'createdAt' | 'stageStartedAt'> => ({
@@ -68,4 +68,20 @@ test('a ticket on hold is open work and sorts before finished tickets', () => {
     { status: 'on_hold' as const, priority: 'normal' as const, createdAt: '2026-11-01T00:00:00Z', stageStartedAt: '2026-11-01T00:00:00Z' },
   ];
   expect([...rows].sort(compareOpenFirst(now)).map((r) => r.status)).toEqual(['on_hold', 'done']);
+});
+
+test('openWorkPage orders the whole set before cutting pages, so overdue work is never on a later page', () => {
+  const rows = Array.from({ length: 45 }, (_, i) => t({ id: `young-${i}`, createdAt: '2026-11-20T11:00:00Z' }));
+  rows.push(t({ id: 'overdue', createdAt: '2026-11-01T00:00:00Z' }));
+  const first = openWorkPage(rows, now, null);
+  expect(first).toMatchObject({ page: 1, pages: 3 });
+  expect(first.items).toHaveLength(20);
+  expect(first.items[0]!.id).toBe('overdue');
+  expect(openWorkPage(rows, now, 3).items).toHaveLength(6);
+});
+
+test('openWorkPage turns a page past the end into the last page, and an empty list into one empty page', () => {
+  const rows = Array.from({ length: 21 }, (_, i) => t({ id: `r${i}` }));
+  expect(openWorkPage(rows, now, 9)).toMatchObject({ page: 2, pages: 2 });
+  expect(openWorkPage([], now, 4)).toEqual({ items: [], page: 1, pages: 1 });
 });
