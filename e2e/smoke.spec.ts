@@ -143,6 +143,25 @@ test.describe('full ticket cycle', () => {
     await expect(page.getByRole('heading', { name: 'ไม่พบหน้านี้' })).toBeVisible();
   });
 
+  test('a mistyped id or paging link opens a not-found page or the first page, not the error page', async ({ browser }) => {
+    const page = await signIn(browser, ADMIN);
+    await page.goto('/tickets/not-a-ticket');
+    await expect(page.getByRole('heading', { name: 'ไม่พบใบแจ้งซ่อมนี้' })).toBeVisible();
+    // larger than the int id column
+    await page.goto('/equipment/99999999999');
+    await expect(page.getByRole('heading', { name: 'ไม่พบหน้านี้' })).toBeVisible();
+    await page.goto('/tickets/new?equipment=99999999999');
+    await expect(page.getByRole('heading', { level: 1, name: 'เปิดงานแทนผู้แจ้ง' })).toBeVisible();
+    const badTime = Buffer.from(JSON.stringify({ createdAt: 'yesterday', id: 'x' })).toString('base64url');
+    for (const cursor of ['broken', badTime]) {
+      await page.goto(`/tickets?cursor=${cursor}`);
+      await expect(page.getByRole('heading', { level: 1, name: 'ใบแจ้งซ่อม' })).toBeVisible();
+    }
+    // larger than the bigint id column
+    await page.goto('/notifications?before=99999999999999999999');
+    await expect(page.getByRole('heading', { level: 1, name: 'การแจ้งเตือน' })).toBeVisible();
+  });
+
   test('reporter closes the ticket and no actions remain', async ({ browser }) => {
     const page = await signIn(browser, REPORTER);
     await page.goto(ticketUrl);

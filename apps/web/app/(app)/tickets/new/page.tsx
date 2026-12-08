@@ -1,16 +1,17 @@
 import { adminListUsers, getEquipment, listBranches, listCategories } from '@repair/api';
+import { parseRowId } from '@repair/core';
 import { TicketForm } from '../../../../components/TicketForm';
 import { getSession } from '../../../../lib/session';
 
 export default async function NewTicketPage({ searchParams }: { searchParams: Promise<{ equipment?: string }> }) {
   const { db, user, profile, role } = await getSession();
   const isAdmin = role === 'admin';
-  const equipmentId = Number((await searchParams).equipment);
+  const equipmentId = parseRowId((await searchParams).equipment);
   const [categories, branches, users, scanned] = await Promise.all([
     listCategories(db),
     listBranches(db),
     isAdmin ? adminListUsers(db) : [],
-    Number.isInteger(equipmentId) && equipmentId > 0 ? getEquipment(db, equipmentId) : null,
+    equipmentId ? getEquipment(db, equipmentId) : null,
   ]);
   // a label left on a retired machine opens an empty form
   const equipment = scanned?.status === 'retired' ? undefined : (scanned ?? undefined);

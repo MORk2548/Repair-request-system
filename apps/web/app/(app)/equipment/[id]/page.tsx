@@ -1,5 +1,5 @@
 import { getEquipment, getEquipmentHistory, listBranches, listDepartments, listEquipmentTypes } from '@repair/api';
-import { EQUIPMENT_STATUS_LABELS, STATUS_LABELS, formatBaht, formatThaiDate, formatThaiDateTime } from '@repair/core';
+import { EQUIPMENT_STATUS_LABELS, STATUS_LABELS, formatBaht, formatThaiDate, formatThaiDateTime, parseRowId } from '@repair/core';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -12,8 +12,8 @@ const thaiDate = (d: string | null) => (d ? formatThaiDate(d) : '-');
 export default async function EquipmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { db, role } = await getSession();
   if (role === 'reporter') redirect('/tickets');
-  const id = Number((await params).id);
-  if (!Number.isInteger(id) || id <= 0) notFound();
+  const id = parseRowId((await params).id);
+  if (!id) notFound();
   const [equipment, history, departments, branches, types] = await Promise.all([
     getEquipment(db, id),
     getEquipmentHistory(db, id),
