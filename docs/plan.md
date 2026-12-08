@@ -1287,7 +1287,7 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - รายการที่ดึงทั้งตาราง (`listEquipment` ไม่มี `q`, `listPlans`, รายชื่อผู้ใช้ใน `admin-users`) ดึงทีละหน้าจนครบ ไม่ถูกตัดที่ `max_rows` 1000; หน้าตรวจ PM ใช้ `getPlan` ดึงแผนเดียว
 - `import_equipment` ข้ามแถวที่ระบุสาขา แผนก หรือประเภทที่ปิดแล้ว (`inactive_branch`, `inactive_department`, `inactive_type`)
 - `secretMatches` ของ Edge Functions อยู่ที่ `supabase/functions/_shared/secret.ts` ที่เดียว; `sw.js` ไม่ล้มเมื่อข้อมูล push ไม่ใช่ JSON
-- รอตัดสินใจ: รูปของใบงานที่ยกเลิก ตอนนี้ไม่ถูกลบ (ลบเฉพาะใบที่ปิดเกิน 30 วัน)
+- รูปของใบงานที่ยกเลิกถูกลบเมื่อยกเลิกครบ 30 วัน เหมือนใบที่ปิด (`0044`, ตัดสินใจ 2026-12-08) และหน้าใบงานบอกไว้
 
 - [x] **Step 1: เทสต์** ทุกข้อด้านบน (handler, pgTAP, api, core)
 - [x] **Step 2: ทำให้ผ่าน** รัน `test`, `test:db`, `typecheck`, `test:e2e`
