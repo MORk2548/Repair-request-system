@@ -1,6 +1,6 @@
-begin;
+﻿begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(38);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -28,6 +28,7 @@ insert into public.profiles (id, display_name, role, is_active) values
 insert into public.categories (name, is_active) values ('test-active', true), ('test-inactive', false);
 insert into public.departments (name, is_active) values ('test-inactive-dept', false);
 insert into public.equipment (asset_tag, name, status) values ('TEST-RETIRED', 'Retired printer', 'retired');
+insert into public.branches (name, is_active) values ('test-closed-branch', false);
 
 insert into public.tickets (id, client_request_id, title, description, category_id, location, status, reporter_id, assignee_id)
 select v.id, gen_random_uuid(), v.title, 'description', (select id from public.categories where name = 'test-active'), 'Building A', v.status::public.ticket_status, v.reporter_id, v.assignee_id
@@ -78,6 +79,20 @@ select throws_ok(
   $$insert into public.tickets (client_request_id, title, description, category_id, location, equipment_id)
     values (gen_random_uuid(), 'Ghost equipment', 'Missing', (select id from public.categories where name = 'test-active'), 'Room 2', 2147483647)$$,
   '23503', null, 'a ticket cannot reference missing equipment');
+select throws_ok(
+  $$insert into public.tickets (client_request_id, title, description, category_id, location)
+    values (gen_random_uuid(), 'Closed category', 'x', (select id from public.categories where name = 'test-inactive'), 'Room 2')$$,
+  '42501', null, 'a new ticket cannot use an inactive category');
+select throws_ok(
+  $$insert into public.tickets (client_request_id, title, description, category_id, location, equipment_id)
+    values (gen_random_uuid(), 'Retired', 'x', (select id from public.categories where name = 'test-active'), 'Room 2',
+      (select id from public.equipment where asset_tag = 'TEST-RETIRED'))$$,
+  '42501', null, 'a new ticket cannot use retired equipment');
+select throws_ok(
+  $$insert into public.tickets (client_request_id, title, description, category_id, location, branch_id)
+    values (gen_random_uuid(), 'Closed branch', 'x', (select id from public.categories where name = 'test-active'), 'Room 2',
+      (select id from public.branches where name = 'test-closed-branch'))$$,
+  '42501', null, 'a new ticket cannot use a closed branch');
 
 select lives_ok(
   $$insert into public.ticket_attachments (ticket_id, file_name, storage_path)
