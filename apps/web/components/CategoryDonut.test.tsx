@@ -11,8 +11,27 @@ const slices = [
 test('each category gets a share of the ring that starts where the last one ended', () => {
   const { container } = render(<CategoryDonut slices={slices} />);
   const rings = [...container.querySelectorAll('circle')];
-  expect(rings.map((c) => c.getAttribute('stroke-dasharray'))).toEqual(['50 50', '25 75', '25 75']);
+  expect(rings.map((c) => c.getAttribute('stroke-dasharray'))).toEqual(['49.2 50.8', '24.2 75.8', '24.2 75.8']);
   expect(rings.map((c) => c.getAttribute('stroke-dashoffset'))).toEqual(['0', '-50', '-75']);
+});
+
+test('a single category is a full ring with no gap', () => {
+  const { container } = render(<CategoryDonut slices={[{ name: 'ก', color: '#3B82F6', count: 4 }]} />);
+  expect(container.querySelector('circle')?.getAttribute('stroke-dasharray')).toBe('100 0');
+});
+
+test('a category with no tickets draws no arc but stays in the legend', () => {
+  const { container } = render(
+    <CategoryDonut
+      slices={[
+        { name: 'ก', color: '#3B82F6', count: 2 },
+        { name: 'ข', color: '#10B981', count: 0 },
+      ]}
+    />,
+  );
+  expect(container.querySelectorAll('circle')).toHaveLength(1);
+  expect(container.querySelector('circle')?.getAttribute('stroke-dasharray')).toBe('100 0');
+  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['ก 2', 'ข 0']);
 });
 
 test('the legend names every category with its count', () => {

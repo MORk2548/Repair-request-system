@@ -724,8 +724,10 @@ td .stack { min-width: 12rem; }
 .dash-head .dash-sub { margin-bottom: 0; }
 .dash-head .button { flex: 0 0 auto; color: var(--primary); }
 .donut { display: grid; justify-items: center; gap: 1rem; }
-.donut svg { width: min(100%, 13rem); }
-.donut-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .8125rem; }
+.donut svg { width: min(100%, 17rem); }
+.donut-legend { display: flex; flex-wrap: wrap; justify-content: flex-start; justify-self: stretch; gap: .4rem 1.25rem; margin: 0; padding: 0; list-style: none; font-size: .8125rem; }
+.donut-name { color: var(--muted); }
+.donut-legend strong { margin-left: .2rem; color: var(--ink); font-weight: 600; }
 .donut-legend .dot { display: inline-block; width: .6rem; height: .6rem; margin-right: .35rem; border-radius: 50%; }
 .month-bars { width: 100%; height: auto; }
 .month-bars rect { fill: var(--primary); }
