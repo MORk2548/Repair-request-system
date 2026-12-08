@@ -7,7 +7,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Set-Location (Split-Path $PSScriptRoot -Parent)
+$repo = Split-Path $PSScriptRoot -Parent
+Set-Location $repo
 
 $d = Join-Path $Destination (Get-Date -Format yyyy-MM-dd)
 New-Item -ItemType Directory -Force $d | Out-Null
@@ -21,7 +22,11 @@ function Invoke-Step([string] $name, [scriptblock] $run) {
 Invoke-Step 'roles' { corepack pnpm exec supabase db dump --remote -f "$d\roles.sql" --role-only }
 Invoke-Step 'schema' { corepack pnpm exec supabase db dump --remote -f "$d\schema.sql" }
 Invoke-Step 'data' { corepack pnpm exec supabase db dump --remote -f "$d\data.sql" --data-only --use-copy }
-Invoke-Step 'photos' { corepack pnpm exec supabase storage cp -r ss:///ticket-photos "$d\ticket-photos" --remote --experimental }
+# storage cp refuses a destination with a drive letter (C:\...), so it runs inside $d with a relative one
+Push-Location $d
+try {
+  Invoke-Step 'photos' { & "$repo\node_modules\.bin\supabase.cmd" storage cp -r ss:///ticket-photos ticket-photos --remote --experimental --workdir $repo }
+} finally { Pop-Location }
 
 # only dated sets this script made, so nothing else in the folder is touched
 $cutoff = (Get-Date).AddDays(-7 * $KeepWeeks)
