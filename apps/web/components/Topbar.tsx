@@ -5,7 +5,7 @@ import { NotificationPopover } from './NotificationPopover';
 import { activeLink, type NavLink } from './SideNav';
 
 // today comes from the server so the server and client render the same date
-export function Topbar({ links, name, today, unread }: { links: NavLink[]; name: string; today: string; unread: number }) {
+export function Topbar({ links, today, unread }: { links: NavLink[]; today: string; unread: number }) {
   const page = activeLink(links, usePathname());
   return (
     <header className="topbar">
@@ -25,13 +25,6 @@ export function Topbar({ links, name, today, unread }: { links: NavLink[]; name:
             <path d="M4 10h16M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
           </svg>
           วันนี้ {today}
-        </span>
-        <span className="topbar-divider" aria-hidden="true" />
-        <span className="top-user">
-          <span className="top-user-name">{name}</span>
-          <span className="top-avatar" aria-hidden="true">
-            {Array.from(name)[0]}
-          </span>
         </span>
       </div>
     </header>

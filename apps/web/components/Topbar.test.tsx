@@ -18,13 +18,13 @@ test.each([
   ['/somewhere', 'ระบบแจ้งซ่อม'],
 ])('on %s the breadcrumb ends at %s', (path, label) => {
   nav.path = path;
-  render(<Topbar links={LINKS} name="ณัฐวุฒิ" today="29/11/2569" unread={0} />);
+  render(<Topbar links={LINKS} today="29/11/2569" unread={0} />);
   const crumb = screen.getByRole('navigation', { name: 'ตำแหน่งปัจจุบัน' });
   expect(crumb.querySelector('[aria-current="page"]')?.textContent).toBe(label);
 });
 
-test('shows today and the signed-in name', () => {
-  render(<Topbar links={LINKS} name="ณัฐวุฒิ" today="29/11/2569" unread={0} />);
+test('shows today but not the signed-in user, which the sidebar already shows', () => {
+  const { container } = render(<Topbar links={LINKS} today="29/11/2569" unread={0} />);
   expect(screen.getByText('วันนี้ 29/11/2569')).toBeTruthy();
-  expect(screen.getByText('ณัฐวุฒิ')).toBeTruthy();
+  expect(container.querySelectorAll('.topbar-divider')).toHaveLength(1);
 });
