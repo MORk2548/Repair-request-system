@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(14);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -21,6 +21,9 @@ insert into public.profiles (id, display_name, role, is_active, branch_id) value
   ('00000000-0000-0000-0000-0000000000c3', 'OB Tech', 'technician', true, null),
   ('00000000-0000-0000-0000-0000000000c4', 'OB Admin', 'admin', true, null);
 insert into public.categories (name) values ('ob-cat');
+insert into public.categories (name, is_active) values ('ob-cat-closed', false);
+insert into public.branches (name, is_active) values ('ob-branch-closed', false);
+insert into public.equipment (asset_tag, name, status) values ('OB-RETIRED', 'ob retired', 'retired');
 
 create function pg_temp.input(p_request text) returns jsonb language sql as $$
   select jsonb_build_object('client_request_id', p_request, 'title', 'จอดับ', 'description', 'โทรมาแจ้ง',
@@ -39,6 +42,18 @@ select throws_ok(
 select throws_ok(
   $$ select public.create_ticket_on_behalf('00000000-0000-0000-0000-0000000000c1', 'self', pg_temp.input('00000000-0000-0000-0000-00000000c003')) $$,
   'P0001', 'invalid_channel', 'self is not a channel for someone else');
+select throws_ok(
+  $$ select public.create_ticket_on_behalf('00000000-0000-0000-0000-0000000000c1', 'phone',
+       pg_temp.input('00000000-0000-0000-0000-00000000c007') || jsonb_build_object('category_id', (select id from public.categories where name = 'ob-cat-closed'))) $$,
+  'P0001', 'invalid_category', 'an admin cannot open a ticket in a closed category');
+select throws_ok(
+  $$ select public.create_ticket_on_behalf('00000000-0000-0000-0000-0000000000c1', 'phone',
+       pg_temp.input('00000000-0000-0000-0000-00000000c008') || jsonb_build_object('branch_id', (select id from public.branches where name = 'ob-branch-closed'))) $$,
+  'P0001', 'invalid_branch', 'or on a closed branch');
+select throws_ok(
+  $$ select public.create_ticket_on_behalf('00000000-0000-0000-0000-0000000000c1', 'phone',
+       pg_temp.input('00000000-0000-0000-0000-00000000c009') || jsonb_build_object('equipment_id', (select id from public.equipment where asset_tag = 'OB-RETIRED'))) $$,
+  'P0001', 'retired_equipment', 'or on a retired machine');
 
 select lives_ok(
   $$ select public.create_ticket_on_behalf('00000000-0000-0000-0000-0000000000c1', 'walk_in', pg_temp.input('00000000-0000-0000-0000-00000000c004')) $$,

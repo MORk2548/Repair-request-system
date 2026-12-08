@@ -1,6 +1,6 @@
 ﻿begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 create function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
 begin
@@ -21,6 +21,7 @@ insert into public.branches (name) values ('in-branch');
 insert into public.equipment (asset_tag, name, install_location, branch_id) values ('IN-EQ-1', 'in pc', 'ห้อง 7', (select id from public.branches where name = 'in-branch'));
 insert into public.check_types (name, items) values ('in-check', array['ข้อหนึ่ง', 'ข้อสอง']);
 insert into public.categories (name) values ('in-cat');
+insert into public.categories (name, is_active) values ('in-cat-closed', false);
 -- a daily plan started 20 days ago, so yesterday and today are rounds
 insert into public.maintenance_plans (equipment_id, check_type_id, assignee_id, unit, every, start_date)
 values ((select id from public.equipment where asset_tag = 'IN-EQ-1'), (select id from public.check_types where name = 'in-check'),
@@ -66,6 +67,13 @@ select throws_ok($$ insert into public.inspections (plan_id, due_date, results, 
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000004a2');
 select is_empty($$ select 1 from public.inspections where plan_id = pg_temp.plan_id() $$, 'another technician does not see them');
+
+select pg_temp.act_as('00000000-0000-0000-0000-0000000004a1');
+select throws_ok($$ select public.record_inspection(pg_temp.plan_id(), pg_temp.today() - 2, array[true, false], null,
+    jsonb_build_object('title', 'พัดลมเสียอีกเครื่อง', 'category_id', (select id from public.categories where name = 'in-cat-closed'))) $$,
+  'P0001', 'invalid_category', 'a failed round cannot open a ticket in a closed category');
+select is_empty($$ select 1 from public.inspections where plan_id = pg_temp.plan_id() and due_date = pg_temp.today() - 2 $$,
+  'and records nothing');
 
 reset role;
 update public.maintenance_plans set is_active = false where id = pg_temp.plan_id();

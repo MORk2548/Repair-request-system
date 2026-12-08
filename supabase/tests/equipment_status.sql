@@ -29,7 +29,7 @@ insert into public.categories (name) values ('test-category');
 insert into public.equipment (asset_tag, name, status) values
   ('TEST-EQ-REASSIGN', 'Reassigned', 'active'),
   ('TEST-EQ-SHARED', 'Shared', 'active'),
-  ('TEST-EQ-RETIRED', 'Retired', 'retired');
+  ('TEST-EQ-RETIRED', 'Retired', 'active');
 
 insert into public.tickets (id, client_request_id, title, description, category_id, equipment_id, location, status, reporter_id, assignee_id)
 select v.id, gen_random_uuid(), 'title', 'description', (select id from public.categories where name = 'test-category'),
@@ -40,6 +40,7 @@ from (values
   ('10000000-0000-0000-0000-000000000003', 'TEST-EQ-SHARED'),
   ('10000000-0000-0000-0000-000000000004', 'TEST-EQ-RETIRED')
 ) as v(id, tag);
+update public.equipment set status = 'retired' where asset_tag = 'TEST-EQ-RETIRED';
 
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000e');
 
