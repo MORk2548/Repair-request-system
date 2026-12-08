@@ -1223,6 +1223,17 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 2: ทำให้ผ่าน** รัน `test`, `typecheck` และลองในเบราว์เซอร์ด้วยรูปเกิน 5 MB
 - [x] **Step 3: Commit** `feat(web): shrink photos before upload`
 
+### Task 51: ลิงก์ที่พิมพ์ผิดเปิดหน้าไม่พบ ไม่ใช่หน้า error
+
+ลิงก์ที่คัดลอกมาไม่ครบหรือพิมพ์ผิดส่งค่าแปลกไปถึงฐานข้อมูล Postgres ปฏิเสธ (`22P02` uuid ผิดรูป, `22003` ตัวเลขเกินขนาดคอลัมน์, เวลาอ่านไม่ได้) แล้วผู้ใช้เห็นหน้า "เกิดข้อผิดพลาด"
+- core `ids.ts`: `parseRowId(raw)` (เลขจำนวนเต็มบวกไม่เกิน int ของ Postgres) คืน `null` เมื่อใช้ไม่ได้; `/equipment/[id]` และ `/tickets/new?equipment=` ใช้มัน (`/tickets/[id]` ที่ id ไม่ใช่ uuid เปิดหน้าไม่พบอยู่แล้ว เพราะ `getTicket` ถือ `22P02` เป็นไม่พบ e2e ล็อกไว้)
+- core `encodeTicketCursor`/`decodeTicketCursor` ย้ายมาจาก `@repair/api`; `listTickets` cursor ที่อ่านไม่ได้ (ไม่ใช่ base64 JSON, เวลาอ่านไม่ได้, id ไม่ใช่ guid) ถูกทิ้ง ได้หน้าแรก
+- `/notifications?before=` รับเฉพาะเลขที่ JavaScript เก็บได้ตรง (`Number.isSafeInteger`)
+
+- [x] **Step 1: เทสต์** core `ids.test.ts`, e2e `smoke.spec.ts` (เปิดลิงก์ผิดแต่ละแบบแล้วเห็นหน้าไม่พบหรือหน้าแรก)
+- [x] **Step 2: ทำให้ผ่าน** รัน `test`, `typecheck`, `test:e2e`
+- [x] **Step 3: Commit** `fix(web): mistyped links open not-found pages`
+
 ---
 
 ## Self-Review

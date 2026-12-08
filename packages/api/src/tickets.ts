@@ -1,6 +1,8 @@
 import {
   bangkokDayBounds,
   createTicketSchema,
+  decodeTicketCursor,
+  encodeTicketCursor,
   editTicketSchema,
   onBehalfSchema,
   overdueCutoff,
@@ -70,18 +72,6 @@ export async function createTicketOnBehalf(db: Db, who: OnBehalfInput, raw: Crea
   return toTicket(data);
 }
 
-type Cursor = { createdAt: string; id: string };
-
-const encodeCursor = (c: Cursor) => btoa(JSON.stringify(c)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-function decodeCursor(s: string): Cursor {
-  const c: unknown = JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/')));
-  if (typeof c !== 'object' || c === null || !('createdAt' in c) || !('id' in c) || typeof c.createdAt !== 'string' || typeof c.id !== 'string') {
-    throw new Error('invalid cursor');
-  }
-  return { createdAt: c.createdAt, id: c.id };
-}
-
 export async function listTickets(
   db: Db,
   {
@@ -114,8 +104,9 @@ export async function listTickets(
     const pattern = quote(escapeRegex(text));
     query = query.or(`ticket_no.imatch.${pattern},title.imatch.${pattern}`);
   }
-  if (cursor) {
-    const c = decodeCursor(cursor);
+  // a cut-short or edited paging link starts again at the first page
+  const c = cursor ? decodeTicketCursor(cursor) : null;
+  if (c) {
     const at = quote(c.createdAt);
     query = query.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${quote(c.id)})`);
   }
@@ -123,7 +114,7 @@ export async function listTickets(
   if (error) throwDbError(error);
   const items = data.slice(0, limit).map(toTicket);
   const last = items.at(-1);
-  return { items, nextCursor: data.length > limit && last ? encodeCursor({ createdAt: last.createdAt, id: last.id }) : null };
+  return { items, nextCursor: data.length > limit && last ? encodeTicketCursor({ createdAt: last.createdAt, id: last.id }) : null };
 }
 
 export async function getTicket(db: Db, id: string): Promise<TicketDetail | null> {

@@ -10,7 +10,8 @@ type Filter = keyof typeof FILTERS;
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ filter?: string; before?: string }> }) {
   const { db } = await getSession();
   const params = await searchParams;
-  const before = /^\d+$/.test(params.before ?? '') ? Number(params.before) : undefined;
+  // a number past what JavaScript holds exactly would reach the bigint column changed or out of range
+  const before = /^\d+$/.test(params.before ?? '') && Number.isSafeInteger(Number(params.before)) ? Number(params.before) : undefined;
   // with nothing to read, opening on an empty "unread" tab would hide the history
   const filter: Filter = params.filter === 'unread' || params.filter === 'all' ? params.filter : (await countUnread(db)) > 0 ? 'unread' : 'all';
   const { items, nextCursor } = await listNotifications(db, { limit: PAGE, before, unreadOnly: filter === 'unread' });
