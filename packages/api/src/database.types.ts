@@ -505,6 +505,9 @@ isOneToOne: false
 "calendar_data":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"can_add_photo":
+{ Args: { "p_kind": string,"p_ticket_id": string }; Returns: boolean
+                           },
 "can_see_ticket":
 { Args: { "p_ticket_id": string }; Returns: boolean
                            },

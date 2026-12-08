@@ -1276,9 +1276,9 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - `record_inspection` ล็อกแผนก่อนตรวจ `already_recorded` และไม่รับแผนที่พักไว้ (`plan_inactive`)
 - `toCsv` กันสูตรที่ขึ้นต้นด้วย tab และ CR ด้วย
 
-- [ ] **Step 1: เทสต์** ทุกข้อด้านบน (web, handler, pgTAP, core)
-- [ ] **Step 2: ทำให้ผ่าน** รัน `test`, `test:db`, `typecheck`
-- [ ] **Step 3: Commit** ทีละข้อ
+- [x] **Step 1: เทสต์** ทุกข้อด้านบน (web, handler, pgTAP, core)
+- [x] **Step 2: ทำให้ผ่าน** รัน `test`, `test:db`, `typecheck`, `test:e2e`
+- [x] **Step 3: Commit** ทีละข้อ
 
 ---
 
