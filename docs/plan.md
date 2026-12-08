@@ -775,7 +775,7 @@ Task 13 แจ้งเตือนได้เฉพาะตอนเปิด
 - [x] **Step 2: migration, ช่องทาง web ในฟังก์ชัน, api** `saveWebPushSubscription(db, sub)`, `deleteWebPushSubscription(db, endpoint)`
 - [x] **Step 3: เว็บ** service worker, manifest, `PushToggle`, ออกจากระบบแล้วลบ subscription
 - [x] **Step 4: รัน** `corepack pnpm test`, `corepack pnpm test:db`, `corepack pnpm typecheck`, `corepack pnpm test:e2e` และลองจริงในเบราว์เซอร์กับ stack ในเครื่อง แล้ว `corepack pnpm db:reset`
-- [ ] **Step 5: ขึ้น cloud** สร้างกุญแจ VAPID, ตั้ง secret ของฟังก์ชันและ `NEXT_PUBLIC_VAPID_PUBLIC_KEY` บน Vercel, `supabase db push --remote`, `supabase functions deploy notify-ticket-event --remote` (ผู้ใช้อนุมัติก่อน)
+- [x] **Step 5: ขึ้น cloud** สร้างกุญแจ VAPID, ตั้ง secret ของฟังก์ชันและ `NEXT_PUBLIC_VAPID_PUBLIC_KEY` บน Vercel, `supabase db push --remote`, `supabase functions deploy notify-ticket-event --remote` (ผู้ใช้อนุมัติก่อน) — ตรวจบน cloud แล้ว 2026-12-08: VAPID ทั้งสามตั้งเป็น secret ของฟังก์ชันและ `NEXT_PUBLIC_VAPID_PUBLIC_KEY` อยู่บน Vercel production
 - [x] **Step 6: Commit** `git commit -m "feat: web push notifications"`
 
 ---
@@ -800,7 +800,7 @@ Storage ฟรีของ Supabase มี 1 GB และรูปคือส�
 - [x] **Step 2: migration, Edge Function, api `deleteTicket(db, id)`**
 - [x] **Step 3: เว็บ** หน้าใบแจ้งซ่อมของ admin มีปุ่ม "ลบใบแจ้งซ่อม" ที่ต้องกดยืนยันอีกครั้ง ลบแล้วกลับไปหน้ารายการ
 - [x] **Step 4: รัน** `corepack pnpm test`, `corepack pnpm test:db`, `corepack pnpm typecheck`, `corepack pnpm test:e2e` และลองในเบราว์เซอร์
-- [ ] **Step 5: ขึ้น cloud** `supabase db push --remote`, `supabase functions deploy purge-photos --remote`, สร้าง Vault secret `purge_function_url` (ผู้ใช้อนุมัติก่อน)
+- [x] **Step 5: ขึ้น cloud** `supabase db push --remote`, `supabase functions deploy purge-photos --remote`, สร้าง Vault secret `purge_function_url` (ผู้ใช้อนุมัติก่อน) — ตรวจบน cloud แล้ว 2026-12-08: `purge-photos` ACTIVE, Vault `purge_function_url` มีแล้ว และ cron `purge-closed-photos` สำเร็จทุกวันใน 7 วันล่าสุด
 - [x] **Step 6: Commit**
 
 ---
