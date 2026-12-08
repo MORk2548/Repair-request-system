@@ -1306,7 +1306,7 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 2: /auth/confirm** เทสต์แล้วแก้ ลองลิงก์เชิญและรีเซ็ตจริงในเครื่อง
 - [x] **Step 3: job_runs** pgTAP, core, api, handler แล้วแก้ รัน `test`, `test:db`, `typecheck`
 - [x] **Step 4: backup.ps1** และ README
-- [ ] **Step 5: Commit** ทีละข้อ แล้ว deploy `0045`, `purge-photos`, `pm-reminders`
+- [x] **Step 5: Commit** ทีละข้อ แล้ว deploy `0045`, `purge-photos`, `pm-reminders`
 
 ---
 
