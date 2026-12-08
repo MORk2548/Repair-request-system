@@ -1,3 +1,4 @@
+import { errorText, recordRun, type RecordRun } from '../_shared/jobRun.ts';
 import { secretMatches } from '../_shared/secret.ts';
 
 export type DuePhoto = { id: number; storagePath: string };
@@ -6,6 +7,7 @@ export type Deps = {
   listDue(limit: number): Promise<DuePhoto[]>;
   removeFiles(paths: string[]): Promise<void>;
   deleteRows(ids: number[]): Promise<void>;
+  recordRun: RecordRun;
 };
 
 export const RETAIN_DAYS = 30;
@@ -31,9 +33,12 @@ export async function purge(deps: Deps): Promise<{ deleted: number; more: boolea
 export async function handle(secret: string | null, expectedSecret: string | undefined, deps: Deps): Promise<{ status: number; body: unknown }> {
   if (!expectedSecret || !secret || !secretMatches(secret, expectedSecret)) return { status: 401, body: { error: 'unauthorized' } };
   try {
-    return { status: 200, body: await purge(deps) };
+    const body = await purge(deps);
+    await recordRun(deps.recordRun);
+    return { status: 200, body };
   } catch (e) {
     console.error('purge photos', e);
+    await recordRun(deps.recordRun, errorText(e));
     return { status: 500, body: { error: 'purge failed' } };
   }
 }

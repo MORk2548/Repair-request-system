@@ -1,4 +1,4 @@
-import { notifyKind, type NotifyKind, type Role, type Ticket, type TicketEventAction } from '@repair/core';
+import { notifyKind, type JobRun, type NotifyKind, type Role, type Ticket, type TicketEventAction } from '@repair/core';
 import type { Tables } from './database.types';
 
 export type Comment = { id: number; ticketId: string; authorId: string; body: string; createdAt: string };
@@ -157,7 +157,10 @@ export const toProfile = (r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'r
 });
 
 // views report every column nullable; technician_options only selects not-null profile columns
-export const toTechnician = (r: Tables<'technician_options'>): Technician => ({ id: r.id!, displayName: r.display_name! });
+// job_health() returns job_runs rows; the generated function type marks every column not null, the table is right
+export const toJobRun = (r: Tables<'job_runs'>): JobRun => ({ job: r.job, lastOkAt: r.last_ok_at, lastError: r.last_error, lastErrorAt: r.last_error_at });
+
+export const toTechnician =(r: Tables<'technician_options'>): Technician => ({ id: r.id!, displayName: r.display_name! });
 
 export type Notification = {
   id: number;

@@ -177,6 +177,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"job_runs": {
+                  Row: {
+                    "job": string,"last_error": string | null,"last_error_at": string | null,"last_ok_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "job": string,"last_error"?: string | null,"last_error_at"?: string | null,"last_ok_at"?: string
+                  }
+                  Update: {
+                    "job"?: string,"last_error"?: string | null,"last_error_at"?: string | null,"last_ok_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"maintenance_plans": {
                   Row: {
                     "assignee_id": string,"check_type_id": number,"created_at": string,"equipment_id": number,"every": number,"id": number,"is_active": boolean,"note": string | null,"start_date": string,"unit": Database["public"]['Enums']["pm_unit"],"updated_at": string
@@ -583,6 +597,11 @@ isOneToOne: false
 "is_attached_photo":
 { Args: { "p_path": string }; Returns: boolean
                            },
+"job_health":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "job": string,"last_error": string,"last_error_at": string,"last_ok_at": string
+            }[]
+                           },
 "pm_due_dates":
 { Args: { "p_every": number,"p_from": string,"p_start": string,"p_to": string,"p_unit": Database["public"]['Enums']["pm_unit"] }; Returns: string[]
                            },
@@ -630,6 +649,9 @@ isOneToOne: false
       } },
 "record_inspection":
 { Args: { "p_due_date": string,"p_note": string,"p_plan_id": number,"p_results": (boolean)[],"p_ticket": Json }; Returns: Json
+                           },
+"record_job_run":
+{ Args: { "p_error"?: string,"p_job": string }; Returns: undefined
                            },
 "request_photo_purge":
 { Args: Record<PropertyKey, never>; Returns: undefined

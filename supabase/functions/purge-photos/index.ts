@@ -19,6 +19,10 @@ const deps: Deps = {
     const { error } = await admin.from('ticket_attachments').delete().in('id', ids);
     if (error) throw error;
   },
+  async recordRun(error) {
+    const res = await admin.rpc('record_job_run', { p_job: 'purge-closed-photos', ...(error !== undefined && { p_error: error }) });
+    if (res.error) throw res.error;
+  },
 };
 
 Deno.serve(async (req) => {

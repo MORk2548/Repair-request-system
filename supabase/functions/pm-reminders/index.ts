@@ -33,6 +33,10 @@ const deps: Deps = {
   webBaseUrl: Deno.env.get('WEB_BASE_URL') ?? 'http://localhost:3000',
   emailEnabled: resendKey !== '' && emailFrom !== '',
   today: bangkokToday(new Date()),
+  async recordRun(error) {
+    const res = await admin.rpc('record_job_run', { p_job: 'pm-reminders', ...(error !== undefined && { p_error: error }) });
+    if (res.error) throw res.error;
+  },
 };
 
 Deno.serve(async (req) => {

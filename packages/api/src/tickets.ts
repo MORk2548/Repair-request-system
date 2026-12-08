@@ -142,17 +142,17 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
   if (!data) return null;
 
   const { categories: category, branches: branch, equipment, ticket_attachments: attachments, ticket_comments: comments, ticket_events: events, ...row } = data;
-  let urls: string[] = [];
-  if (attachments.length > 0) {
-    const signed = await db.storage.from('ticket-photos').createSignedUrls(attachments.map((a) => a.storage_path), SIGNED_URL_SECONDS);
-    if (signed.error) throwDbError(signed.error);
-    urls = signed.data.map((s) => {
-      if (!s.signedUrl) throw new Error(s.error ?? `no signed url for ${s.path}`);
-      return s.signedUrl;
-    });
-  }
-  const people = await db.rpc('ticket_people', { p_ticket_id: row.id });
+  const [signed, people] = await Promise.all([
+    attachments.length > 0 ? db.storage.from('ticket-photos').createSignedUrls(attachments.map((a) => a.storage_path), SIGNED_URL_SECONDS) : null,
+    db.rpc('ticket_people', { p_ticket_id: row.id }),
+  ]);
+  if (signed?.error) throwDbError(signed.error);
   if (people.error) throwDbError(people.error);
+  // a file can be gone while its row remains (purge-photos removes files before rows), so that photo is left out
+  const photos = attachments.flatMap((a, i) => {
+    const url = signed?.data[i]?.signedUrl;
+    return url ? [{ id: a.id, url, kind: a.kind as PhotoKind }] : [];
+  });
   return {
     ...toTicket(row),
     categoryName: category?.name ?? null,
@@ -160,7 +160,7 @@ export async function getTicket(db: Db, id: string): Promise<TicketDetail | null
     equipment: equipment && { assetTag: equipment.asset_tag, name: equipment.name },
     people: Object.fromEntries(people.data.map((p) => [p.id, p.display_name])),
     phones: Object.fromEntries(people.data.flatMap((p) => (p.phone ? [[p.id, p.phone]] : []))),
-    photos: attachments.map((a, i) => ({ id: a.id, url: urls[i]!, kind: a.kind as PhotoKind })),
+    photos,
     comments: comments.map(toComment),
     // a comment event only exists to notify; the comment itself is in comments
     events: events.filter((e) => e.action !== 'comment').map(toTicketEvent),

@@ -5,7 +5,7 @@ const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
 const SECRET = 'webhook-secret';
 
-let deps: { listDue: ReturnType<typeof vi.fn<Deps['listDue']>>; getEmail: ReturnType<typeof vi.fn<Deps['getEmail']>>; sendEmail: ReturnType<typeof vi.fn<Deps['sendEmail']>> } & Pick<Deps, 'webBaseUrl' | 'emailEnabled' | 'today'>;
+let deps: { listDue: ReturnType<typeof vi.fn<Deps['listDue']>>; getEmail: ReturnType<typeof vi.fn<Deps['getEmail']>>; sendEmail: ReturnType<typeof vi.fn<Deps['sendEmail']>>; recordRun: ReturnType<typeof vi.fn<Deps['recordRun']>> } & Pick<Deps, 'webBaseUrl' | 'emailEnabled' | 'today'>;
 
 beforeEach(() => {
   deps = {
@@ -16,6 +16,7 @@ beforeEach(() => {
     ]),
     getEmail: vi.fn(async (id) => (id === A ? 'a@x.test' : 'b@x.test')),
     sendEmail: vi.fn(async () => {}),
+    recordRun: vi.fn(async () => {}),
     webBaseUrl: 'https://web.test',
     emailEnabled: true,
     today: '2026-11-28',
@@ -47,4 +48,21 @@ test('with email off nothing is read or sent', async () => {
   deps.emailEnabled = false;
   expect((await handle(SECRET, SECRET, deps)).body).toEqual({ sent: 0, failed: 0, skipped: 0, emailDisabled: true });
   expect(deps.listDue).not.toHaveBeenCalled();
+});
+
+test('a run where every email went out, or email is off, records its success', async () => {
+  await handle(SECRET, SECRET, deps);
+  expect(deps.recordRun).toHaveBeenCalledWith();
+  deps.recordRun.mockClear();
+  await handle(SECRET, SECRET, { ...deps, emailEnabled: false });
+  expect(deps.recordRun).toHaveBeenCalledWith();
+});
+
+test('failed emails or a failed run are recorded as errors', async () => {
+  deps.sendEmail.mockRejectedValueOnce(new Error('resend down'));
+  await handle(SECRET, SECRET, deps);
+  expect(deps.recordRun).toHaveBeenLastCalledWith('1 email(s) failed');
+  deps.listDue.mockRejectedValueOnce({ message: 'permission denied', code: '42501' });
+  expect((await handle(SECRET, SECRET, deps)).status).toBe(500);
+  expect(deps.recordRun).toHaveBeenLastCalledWith('permission denied');
 });

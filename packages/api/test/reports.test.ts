@@ -6,6 +6,7 @@ import {
   getCalendar,
   getDashboard,
   getEquipmentReport,
+  getJobHealth,
   getPmReport,
   getTicketRows,
   getTicketSummary,
@@ -80,4 +81,11 @@ test('the report tabs: summary by branch with cost, detail rows, PM rounds and e
   expect(await getPmReport(admin.db, range)).toEqual([]);
   expect(await getEquipmentReport(admin.db, range)).toEqual([]);
   await expect(getPmReport(reporter.db, range)).rejects.toBeInstanceOf(ForbiddenError);
+});
+
+test('job health lists every scheduled job for an admin and is refused to anyone else', async () => {
+  const rows = await getJobHealth(admin.db);
+  expect(rows.map((r) => r.job).sort()).toEqual(['auto-close-done', 'pm-reminders', 'purge-closed-photos', 'purge-read-notifications']);
+  expect(rows.every((r) => !Number.isNaN(Date.parse(r.lastOkAt)))).toBe(true);
+  await expect(getJobHealth(reporter.db)).rejects.toBeInstanceOf(ForbiddenError);
 });

@@ -1293,6 +1293,21 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 2: ทำให้ผ่าน** รัน `test`, `test:db`, `typecheck`, `test:e2e`
 - [x] **Step 3: Commit** ทีละข้อ
 
+### Task 57: แก้ข้อที่พบจากการตรวจโปรเจกต์รอบสาม (2026-12-08)
+
+ตรวจบน cloud แล้ว (Supabase MCP): migration `0001`–`0044` และ function ทั้งสี่ตัวขึ้นครบ งานที่เหลือ:
+
+- `getTicket` ข้ามรูปที่สร้าง signed URL ไม่ได้ (ไฟล์หาย เช่น purge ล้มหลังลบไฟล์แต่ก่อนลบแถว) แทนการ throw ทั้งหน้า และสร้าง signed URL พร้อมกับเรียก `ticket_people`
+- `/auth/confirm` เป็นหน้าที่ต้องกด "ดำเนินการต่อ" ก่อน `verifyOtp` (ตัดสินใจ 2026-12-08) เพราะระบบอีเมลที่เปิดลิงก์ล่วงหน้า เช่น Outlook Safe Links จะใช้ token ไปก่อนผู้ใช้; รับ `type` เฉพาะ `invite` และ `recovery`
+- งานอัตโนมัติบันทึกเวลาที่สำเร็จล่าสุดใน `job_runs` (`0045_job_runs.sql`, `record_job_run` service role, `job_health()` admin) กฎรอบอยู่ใน core `JOBS`; หน้าภาพรวมของ admin เตือนเมื่องานใดไม่สำเร็จเกินรอบ (ไม่ใช้บริการภายนอก ตัดสินใจ 2026-12-08)
+- `scripts/backup.ps1` รวมคำสั่งสำรองใน README และ README บอกวิธีตั้ง Task Scheduler
+
+- [x] **Step 1: getTicket** เทสต์ใน `photos.test.ts` แล้วแก้
+- [x] **Step 2: /auth/confirm** เทสต์แล้วแก้ ลองลิงก์เชิญและรีเซ็ตจริงในเครื่อง
+- [x] **Step 3: job_runs** pgTAP, core, api, handler แล้วแก้ รัน `test`, `test:db`, `typecheck`
+- [x] **Step 4: backup.ps1** และ README
+- [ ] **Step 5: Commit** ทีละข้อ แล้ว deploy `0045`, `purge-photos`, `pm-reminders`
+
 ---
 
 ## Self-Review
