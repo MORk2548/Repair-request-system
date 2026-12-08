@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from 'vitest';
 import { PhotoInvalidError, PhotoLimitError, ReasonRequiredError, attachPhoto, createTicket, getTicket, transitionTicket } from '../src/index';
-import { newCategory, newUser, objectsIn, ticketInput, type TestUser } from './helpers';
+import { newCategory, newUser, objectsIn, service, ticketInput, type TestUser } from './helpers';
 
 let reporter: TestUser, otherReporter: TestUser;
 let categoryId: number;
@@ -25,6 +25,18 @@ test('attached photos come back from getTicket with working signed URLs', async 
   const res = await fetch(detail!.photos[0]!.url);
   expect(res.status).toBe(200);
   expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+});
+
+test('a photo whose file is gone is left out instead of failing the whole ticket', async () => {
+  const ticketId = await newTicket();
+  await attachPhoto(reporter.db, ticketId, png('kept.png'));
+  const { id: goneId } = await attachPhoto(reporter.db, ticketId, png('gone.png'));
+  const { data } = await service.from('ticket_attachments').select('storage_path').eq('id', goneId).single();
+  // purge-photos removes files before rows, so a run that fails in between leaves this state
+  await service.storage.from('ticket-photos').remove([data!.storage_path]);
+  const detail = await getTicket(reporter.db, ticketId);
+  expect(detail?.photos).toHaveLength(1);
+  expect(detail?.photos[0]?.id).not.toBe(goneId);
 });
 
 test('a JPEG passed as an ArrayBuffer (the mobile app) is stored byte for byte as image/jpeg', async () => {
