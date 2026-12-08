@@ -1,7 +1,8 @@
-import type { Priority, TicketStatus } from '@repair/core';
+import type { JobRun, Priority, TicketStatus } from '@repair/core';
 import { z } from 'zod';
 import type { Db } from './client';
 import { throwDbError } from './errors';
+import { toJobRun } from './rows';
 
 const summarySchema = z
   .object({
@@ -57,6 +58,13 @@ const dashboardSchema = z
 export type Dashboard = z.output<typeof dashboardSchema>;
 
 // counts over the tickets the caller may see (a reporter: their own)
+// when each scheduled job last succeeded (admin only); core staleJobs decides which ones are late
+export async function getJobHealth(db: Db): Promise<JobRun[]> {
+  const { data, error } = await db.rpc('job_health');
+  if (error) throwDbError(error);
+  return data.map(toJobRun);
+}
+
 export async function getDashboard(db: Db): Promise<Dashboard> {
   const { data, error } = await db.rpc('dashboard_summary');
   if (error) throwDbError(error);

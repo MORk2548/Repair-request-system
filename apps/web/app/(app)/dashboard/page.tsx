@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { getDashboard, listTickets } from '@repair/api';
+import { getDashboard, getJobHealth, listTickets } from '@repair/api';
 import { OPEN_STATUSES, compareOpenFirst, thaiMonthLabel } from '@repair/core';
 import { CategoryDonut } from '../../../components/CategoryDonut';
 import { CountTable } from '../../../components/CountTable';
+import { JobHealthAlert } from '../../../components/JobHealthAlert';
 import { MonthBars } from '../../../components/MonthBars';
 import { TicketTable } from '../../../components/TicketTable';
 import { getSession } from '../../../lib/session';
@@ -14,10 +15,11 @@ export default async function DashboardPage() {
   const { db, role } = await getSession();
   const now = new Date();
   // shortcut: ranks the 50 newest open tickets plus the 5 oldest overdue ones; an older urgent ticket can be missed, page through /tickets if that matters
-  const [d, open, overdue] = await Promise.all([
+  const [d, open, overdue, jobs] = await Promise.all([
     getDashboard(db),
     listTickets(db, { statuses: OPEN_STATUSES, limit: 50 }),
     listTickets(db, { overdue: true, limit: 5 }),
+    role === 'admin' ? getJobHealth(db) : null,
   ]);
   const seen = new Set(open.items.map((t) => t.id));
   const urgent = [...open.items, ...overdue.items.filter((t) => !seen.has(t.id))].sort(compareOpenFirst(now)).slice(0, 5);
@@ -35,6 +37,7 @@ export default async function DashboardPage() {
         <h1>ภาพรวมงานซ่อม</h1>
         <p>{role === 'reporter' ? 'นับเฉพาะใบแจ้งซ่อมของคุณ' : 'นับใบแจ้งซ่อมทั้งหมดที่คุณเห็นได้'} รอรับงานคือใบใหม่และใบที่มอบหมายแล้ว เสร็จสิ้นคือแก้ไขเสร็จและปิดงานแล้ว</p>
       </header>
+      {jobs && <JobHealthAlert runs={jobs} now={now} />}
       <ul className="stat-cards" aria-label="สรุปจำนวนใบแจ้งซ่อม">
         {cards.map((c) => (
           <li key={c.label} className="panel stat-card">
