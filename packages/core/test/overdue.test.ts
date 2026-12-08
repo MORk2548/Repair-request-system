@@ -2,11 +2,12 @@ import { expect, test } from 'vitest';
 import { compareOpenFirst, overdueCutoff, overdueLabel, type Ticket } from '../src/index';
 
 const now = new Date('2026-11-20T12:00:00Z');
-const t = (over: Partial<Ticket>): Pick<Ticket, 'id' | 'status' | 'priority' | 'createdAt'> => ({
+const t = (over: Partial<Ticket>): Pick<Ticket, 'id' | 'status' | 'priority' | 'createdAt' | 'stageStartedAt'> => ({
   id: 'x',
   status: 'new',
   priority: 'normal',
   createdAt: '2026-11-20T00:00:00Z',
+  stageStartedAt: '2026-11-20T00:00:00Z',
   ...over,
 });
 
@@ -15,13 +16,27 @@ test('a new ticket waiting more than one day is overdue; exactly one day is not 
   expect(overdueLabel(t({ createdAt: '2026-11-19T12:00:00Z' }), now)).toBeNull();
 });
 
-test('only statuses with a rule can be overdue', () => {
-  expect(overdueLabel(t({ status: 'assigned', createdAt: '2026-10-01T00:00:00Z' }), now)).toBeNull();
-  expect(overdueLabel(t({ status: 'closed', createdAt: '2026-10-01T00:00:00Z' }), now)).toBeNull();
+test('a new ticket counts from its report time, even when it went back to the queue later', () => {
+  expect(overdueLabel(t({ createdAt: '2026-11-18T00:00:00Z', stageStartedAt: '2026-11-20T11:00:00Z' }), now)).toBe('รอรับงานเกิน 1 วัน');
+});
+
+test('accepted work counts from when it reached its status or technician, not from the report time', () => {
+  const old = '2026-10-01T00:00:00Z';
+  expect(overdueLabel(t({ status: 'assigned', createdAt: old, stageStartedAt: '2026-11-19T11:59:59Z' }), now)).toBe('รับงานแล้วยังไม่เริ่มเกิน 1 วัน');
+  expect(overdueLabel(t({ status: 'assigned', createdAt: old, stageStartedAt: '2026-11-19T12:00:00Z' }), now)).toBeNull();
+  expect(overdueLabel(t({ status: 'in_progress', createdAt: old, stageStartedAt: '2026-11-17T11:59:59Z' }), now)).toBe('ซ่อมนานเกิน 3 วัน');
+  expect(overdueLabel(t({ status: 'in_progress', createdAt: old, stageStartedAt: '2026-11-18T00:00:00Z' }), now)).toBeNull();
+});
+
+test('waiting for parts and finished tickets are never overdue', () => {
+  for (const status of ['on_hold', 'done', 'closed', 'cancelled'] as const) {
+    expect(overdueLabel(t({ status, createdAt: '2026-10-01T00:00:00Z', stageStartedAt: '2026-10-01T00:00:00Z' }), now)).toBeNull();
+  }
 });
 
 test('overdueCutoff is the newest created_at that is overdue for a status', () => {
   expect(overdueCutoff('new', now)).toBe('2026-11-19T12:00:00.000Z');
+  expect(overdueCutoff('in_progress', now)).toBe('2026-11-17T12:00:00.000Z');
   expect(overdueCutoff('done', now)).toBeNull();
 });
 
@@ -32,7 +47,7 @@ test('open tickets come first: overdue, then urgent, then oldest; finished ones 
     t({ id: 'normal-young', createdAt: '2026-11-20T09:00:00Z' }),
     t({ id: 'urgent-young', priority: 'urgent', createdAt: '2026-11-20T11:00:00Z' }),
     t({ id: 'overdue', createdAt: '2026-11-18T00:00:00Z' }),
-    t({ id: 'in-progress-old', status: 'in_progress', createdAt: '2026-11-15T00:00:00Z' }),
+    t({ id: 'in-progress-old', status: 'in_progress', createdAt: '2026-11-15T00:00:00Z', stageStartedAt: '2026-11-19T00:00:00Z' }),
     t({ id: 'done', status: 'done', createdAt: '2026-11-19T00:00:00Z' }),
   ];
   expect([...rows].sort(compareOpenFirst(now)).map((r) => r.id)).toEqual([
@@ -49,8 +64,8 @@ test('open tickets come first: overdue, then urgent, then oldest; finished ones 
 test('a ticket on hold is open work and sorts before finished tickets', () => {
   const now = new Date('2026-11-20T00:00:00Z');
   const rows = [
-    { status: 'done' as const, priority: 'normal' as const, createdAt: '2026-11-19T00:00:00Z' },
-    { status: 'on_hold' as const, priority: 'normal' as const, createdAt: '2026-11-01T00:00:00Z' },
+    { status: 'done' as const, priority: 'normal' as const, createdAt: '2026-11-19T00:00:00Z', stageStartedAt: '2026-11-19T00:00:00Z' },
+    { status: 'on_hold' as const, priority: 'normal' as const, createdAt: '2026-11-01T00:00:00Z', stageStartedAt: '2026-11-01T00:00:00Z' },
   ];
   expect([...rows].sort(compareOpenFirst(now)).map((r) => r.status)).toEqual(['on_hold', 'done']);
 });

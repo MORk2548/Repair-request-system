@@ -40,6 +40,7 @@ const detail = (over: Partial<TicketDetail> = {}): TicketDetail => ({
   resolvedAt: null,
   repairCost: null,
   scheduledOn: null,
+  stageStartedAt: '2026-11-20T00:00:00Z',
   version: 3,
   createdAt: '2026-11-12T03:05:00Z',
   updatedAt: '2026-11-12T04:10:00Z',

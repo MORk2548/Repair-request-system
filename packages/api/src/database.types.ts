@@ -399,14 +399,14 @@ isOneToOne: false
                   ]
                 },"tickets": {
                   Row: {
-                    "assignee_id": string | null,"branch_id": number | null,"category_id": number,"client_request_id": string,"created_at": string,"description": string,"equipment_id": number | null,"id": string,"intake_channel": Database["public"]['Enums']["intake_channel"],"location": string,"priority": Database["public"]['Enums']["ticket_priority"],"repair_cost": number | null,"reporter_id": string,"resolution": string | null,"resolved_at": string | null,"scheduled_on": string | null,"status": Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"branch_id": number | null,"category_id": number,"client_request_id": string,"created_at": string,"description": string,"equipment_id": number | null,"id": string,"intake_channel": Database["public"]['Enums']["intake_channel"],"location": string,"priority": Database["public"]['Enums']["ticket_priority"],"repair_cost": number | null,"reporter_id": string,"resolution": string | null,"resolved_at": string | null,"scheduled_on": string | null,"stage_started_at": string,"status": Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id": number,"client_request_id": string,"created_at"?: string,"description": string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location": string,"priority"?: Database["public"]['Enums']["ticket_priority"],"repair_cost"?: number | null,"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"scheduled_on"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id": number,"client_request_id": string,"created_at"?: string,"description": string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location": string,"priority"?: Database["public"]['Enums']["ticket_priority"],"repair_cost"?: number | null,"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"scheduled_on"?: string | null,"stage_started_at"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no": string,"title": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id"?: number,"client_request_id"?: string,"created_at"?: string,"description"?: string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location"?: string,"priority"?: Database["public"]['Enums']["ticket_priority"],"repair_cost"?: number | null,"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"scheduled_on"?: string | null,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"branch_id"?: number | null,"category_id"?: number,"client_request_id"?: string,"created_at"?: string,"description"?: string,"equipment_id"?: number | null,"id"?: string,"intake_channel"?: Database["public"]['Enums']["intake_channel"],"location"?: string,"priority"?: Database["public"]['Enums']["ticket_priority"],"repair_cost"?: number | null,"reporter_id"?: string,"resolution"?: string | null,"resolved_at"?: string | null,"scheduled_on"?: string | null,"stage_started_at"?: string,"status"?: Database["public"]['Enums']["ticket_status"],"ticket_no"?: string,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -532,6 +532,7 @@ isOneToOne: false
 "resolution": string | null,
 "resolved_at": string | null,
 "scheduled_on": string | null,
+"stage_started_at": string,
 "status": Database["public"]['Enums']["ticket_status"],
 "ticket_no": string,
 "title": string,
@@ -611,6 +612,7 @@ isOneToOne: false
 "resolution": string | null,
 "resolved_at": string | null,
 "scheduled_on": string | null,
+"stage_started_at": string,
 "status": Database["public"]['Enums']["ticket_status"],
 "ticket_no": string,
 "title": string,
@@ -653,6 +655,7 @@ isOneToOne: false
 "resolution": string | null,
 "resolved_at": string | null,
 "scheduled_on": string | null,
+"stage_started_at": string,
 "status": Database["public"]['Enums']["ticket_status"],
 "ticket_no": string,
 "title": string,
@@ -667,6 +670,9 @@ isOneToOne: false
       } },
 "sync_equipment_status":
 { Args: { "p_equipment_id": number }; Returns: undefined
+                           },
+"ticket_overdue":
+{ Args: { "p_created_at": string,"p_stage_started_at": string,"p_status": Database["public"]['Enums']["ticket_status"] }; Returns: boolean
                            },
 "ticket_people":
 { Args: { "p_ticket_id": string }; Returns: {
@@ -700,6 +706,7 @@ isOneToOne: false
 "resolution": string | null,
 "resolved_at": string | null,
 "scheduled_on": string | null,
+"stage_started_at": string,
 "status": Database["public"]['Enums']["ticket_status"],
 "ticket_no": string,
 "title": string,
@@ -730,6 +737,7 @@ isOneToOne: false
 "resolution": string | null,
 "resolved_at": string | null,
 "scheduled_on": string | null,
+"stage_started_at": string,
 "status": Database["public"]['Enums']["ticket_status"],
 "ticket_no": string,
 "title": string,
