@@ -82,6 +82,7 @@ export type Ticket = {
   repairCost: number | null;
   // the day the technician plans to visit (yyyy-MM-dd); the calendar shows the ticket on it
   scheduledOn: string | null;
+  stageStartedAt: string;
   version: number;
   createdAt: string;
   updatedAt: string;

@@ -5,6 +5,7 @@ import {
   encodeTicketCursor,
   editTicketSchema,
   onBehalfSchema,
+  OVERDUE_RULES,
   overdueCutoff,
   reasonSchema,
   resolutionSchema,
@@ -91,8 +92,14 @@ export async function listTickets(
   let query = db.from('tickets').select().order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit + 1);
   if (status) query = query.eq('status', status);
   if (statuses) query = query.in('status', statuses);
-  // core OVERDUE_RULES has one rule, for new tickets
-  if (overdue) query = query.eq('status', 'new').lt('created_at', overdueCutoff('new', new Date())!);
+  if (overdue) {
+    const now = new Date();
+    const column = { createdAt: 'created_at', stageStartedAt: 'stage_started_at' } as const;
+    const rules = Object.entries(OVERDUE_RULES).map(
+      ([status, rule]) => `and(status.eq.${status},${column[rule.since]}.lt.${quote(overdueCutoff(status as TicketStatus, now)!)})`,
+    );
+    query = query.or(rules.join(','));
+  }
   if (assigneeId) query = query.eq('assignee_id', assigneeId);
   if (categoryId) query = query.eq('category_id', categoryId);
   if (branchId) query = query.eq('branch_id', branchId);

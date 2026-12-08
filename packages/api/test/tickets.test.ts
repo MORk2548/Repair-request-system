@@ -64,14 +64,30 @@ test('listTickets statuses keeps only tickets in one of those statuses', async (
   expect(ids).not.toContain(dropped.id);
 });
 
-test('listTickets overdue returns only new tickets waiting more than a day', async () => {
-  const old = await createTicket(reporter.db, ticketInput(categoryId));
+test('listTickets overdue returns tickets past any OVERDUE_RULES row', async () => {
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  const backdate = async (id: string, row: { created_at?: string; stage_started_at?: string }) => {
+    const { error } = await service.from('tickets').update(row).eq('id', id);
+    if (error) throw error;
+  };
+  const oldNew = await createTicket(reporter.db, ticketInput(categoryId));
   const fresh = await createTicket(reporter.db, ticketInput(categoryId));
-  const backdated = await service.from('tickets').update({ created_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq('id', old.id);
-  if (backdated.error) throw backdated.error;
-  const ids = (await listTickets(admin.db, { overdue: true, limit: 100 })).items.map((t) => t.id);
-  expect(ids).toContain(old.id);
+  await backdate(oldNew.id, { created_at: hoursAgo(25) });
+  const repair = async () => {
+    const { id: ticketId } = await createTicket(reporter.db, ticketInput(categoryId));
+    await transitionTicket(admin.db, { ticketId, to: 'assigned', expectedVersion: 1, assigneeId: tech.id });
+    return transitionTicket(tech.db, { ticketId, to: 'in_progress', expectedVersion: 2 });
+  };
+  const longRepair = await repair();
+  const shortRepair = await repair();
+  await backdate(longRepair.id, { created_at: hoursAgo(100), stage_started_at: hoursAgo(73) });
+  await backdate(shortRepair.id, { created_at: hoursAgo(100), stage_started_at: hoursAgo(71) });
+  const page = (await listTickets(admin.db, { overdue: true, limit: 100 })).items;
+  const ids = page.map((t) => t.id);
+  expect(ids).toEqual(expect.arrayContaining([oldNew.id, longRepair.id]));
   expect(ids).not.toContain(fresh.id);
+  expect(ids).not.toContain(shortRepair.id);
+  expect(Date.parse(page.find((t) => t.id === longRepair.id)!.stageStartedAt)).toBeLessThan(Date.parse(hoursAgo(72)));
 });
 
 test('a retried createTicket does not use up a ticket number', async () => {

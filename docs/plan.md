@@ -1234,6 +1234,17 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 2: ทำให้ผ่าน** รัน `test`, `typecheck`, `test:e2e`
 - [x] **Step 3: Commit** `fix(web): mistyped links open not-found pages`
 
+### Task 52: ป้ายเกินกำหนดของงานที่รับแล้ว
+
+งานที่ช่างรับแล้วแต่ค้างนานไม่มีป้ายเตือน มีแค่ใบใหม่ที่รอรับเกิน 1 วัน
+- คอลัมน์ `tickets.stage_started_at` (`0038_stage_started_at.sql`) เวลาที่ใบงานเข้าสถานะปัจจุบันหรือได้ช่างคนปัจจุบัน trigger ตั้งเป็น `now()` เมื่อ `status` หรือ `assignee_id` เปลี่ยน ใบเก่าเติมจากเหตุการณ์สถานะหรือการส่งต่อล่าสุดใน `ticket_events`
+- core `OVERDUE_RULES` แต่ละแถวบอก `since` (`createdAt` หรือ `stageStartedAt`): `new` เกิน 24 ชม. นับจากเวลาแจ้ง (เหมือนเดิม ใบที่คืนคิวก็นับจากเวลาแจ้ง), `assigned` เกิน 24 ชม. "รับงานแล้วยังไม่เริ่มเกิน 1 วัน", `in_progress` เกิน 72 ชม. "ซ่อมนานเกิน 3 วัน"; `on_hold` (รออะไหล่) ไม่มีกฎ เพราะหยุดรอโดยตั้งใจ
+- `listTickets({ overdue })` (ตัวกรองเกินกำหนด, ภาพรวม) ใช้ทุกแถวของ `OVERDUE_RULES`; รายงานสาขา `ticket_summary` นับเกินกำหนดด้วยกฎเดียวกัน
+
+- [x] **Step 1: เทสต์** core `overdue.test.ts`, pgTAP trigger และรายงาน, api `listTickets({ overdue })`
+- [x] **Step 2: ทำให้ผ่าน** รัน `test`, `typecheck`, `test:db`, `test:e2e`
+- [x] **Step 3: Commit** `feat: overdue labels for accepted work`
+
 ---
 
 ## Self-Review

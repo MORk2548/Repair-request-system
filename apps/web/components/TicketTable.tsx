@@ -41,7 +41,7 @@ export function TicketTable({ items, empty, now = new Date() }: { items: Ticket[
   );
 }
 
-export function OverdueBadge({ ticket, now }: { ticket: Pick<Ticket, 'status' | 'createdAt'>; now: Date }) {
+export function OverdueBadge({ ticket, now }: { ticket: Pick<Ticket, 'status' | 'createdAt' | 'stageStartedAt'>; now: Date }) {
   const label = overdueLabel(ticket, now);
   return label ? <span className="badge-overdue">{label}</span> : null;
 }

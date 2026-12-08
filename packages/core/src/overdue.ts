@@ -3,26 +3,31 @@ import type { Ticket } from './ticket.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 
-// One row per status that can run late. A ticket is overdue once it has waited in that status longer than `hours`
-// since it was reported.
-export const OVERDUE_RULES: Readonly<Partial<Record<TicketStatus, { hours: number; label: string }>>> = {
-  new: { hours: 24, label: 'รอรับงานเกิน 1 วัน' },
+// One row per status that can run late: overdue once `hours` have passed since `since`. A ticket back in the queue
+// counts from its report; accepted work from when it reached its status or technician. SQL copy: public.ticket_overdue.
+export const OVERDUE_RULES: Readonly<
+  Partial<Record<TicketStatus, { hours: number; label: string; since: 'createdAt' | 'stageStartedAt' }>>
+> = {
+  new: { hours: 24, label: 'รอรับงานเกิน 1 วัน', since: 'createdAt' },
+  assigned: { hours: 24, label: 'รับงานแล้วยังไม่เริ่มเกิน 1 วัน', since: 'stageStartedAt' },
+  in_progress: { hours: 72, label: 'ซ่อมนานเกิน 3 วัน', since: 'stageStartedAt' },
 };
 
 const OPEN: ReadonlySet<TicketStatus> = new Set(OPEN_STATUSES);
 
-// tickets of this status created before the returned instant are overdue (for a created_at < cutoff query)
+// tickets of this status whose rule's `since` is before the returned instant are overdue
 export const overdueCutoff = (status: TicketStatus, now: Date): string | null => {
   const rule = OVERDUE_RULES[status];
   return rule ? new Date(now.getTime() - rule.hours * HOUR_MS).toISOString() : null;
 };
 
-export const overdueLabel = (t: Pick<Ticket, 'status' | 'createdAt'>, now: Date): string | null => {
+export const overdueLabel = (t: Pick<Ticket, 'status' | 'createdAt' | 'stageStartedAt'>, now: Date): string | null => {
+  const rule = OVERDUE_RULES[t.status];
   const cutoff = overdueCutoff(t.status, now);
-  return cutoff !== null && Date.parse(t.createdAt) < Date.parse(cutoff) ? OVERDUE_RULES[t.status]!.label : null;
+  return rule && cutoff !== null && Date.parse(t[rule.since]) < Date.parse(cutoff) ? rule.label : null;
 };
 
-type Sortable = Pick<Ticket, 'status' | 'priority' | 'createdAt'>;
+type Sortable = Pick<Ticket, 'status' | 'priority' | 'createdAt' | 'stageStartedAt'>;
 
 // open work first (overdue, then urgent, then oldest); finished tickets after it, newest first
 export const compareOpenFirst =
