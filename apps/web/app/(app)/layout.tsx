@@ -3,6 +3,7 @@ import { bangkokToday, formatThaiDate, ROLE_LABELS } from '@repair/core';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { NotificationBell } from '../../components/NotificationBell';
+import { PushPrompt } from '../../components/PushPrompt';
 import { SideNav, type NavLink } from '../../components/SideNav';
 import { SidebarMenu } from '../../components/SidebarMenu';
 import { SignOutButton } from '../../components/SignOutButton';
@@ -89,6 +90,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
       <div className="main-area">
         <Topbar links={links} name={name} today={formatThaiDate(bangkokToday(new Date()))} unread={unread} />
         <main id="main" tabIndex={-1}>
+          <PushPrompt />
           {children}
         </main>
       </div>
