@@ -1245,6 +1245,16 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 2: ทำให้ผ่าน** รัน `test`, `typecheck`, `test:db`, `test:e2e`
 - [x] **Step 3: Commit** `feat: overdue labels for accepted work`
 
+### Task 53: แถบชวนเปิดแจ้งเตือนบนเว็บ
+
+ไม่มีแอปมือถือและไม่มีอีเมลแล้ว (Task 12.3, 12.4) ผู้ใช้จะรู้ความเคลื่อนไหวนอกเว็บได้ทาง Web Push เท่านั้น แต่ปุ่มเปิดอยู่ลึกในหน้าตั้งค่า บน cloud มีผู้ใช้เปิดไว้คนเดียว
+- `components/PushPrompt.tsx` ในเลย์เอาต์หลังเข้าระบบ เหนือเนื้อหาของทุกหน้า ยกเว้น `/settings` ที่มี `PushToggle` อยู่แล้ว: อ่าน `readPushState`; สถานะ `off` แสดงปุ่ม "เปิดการแจ้งเตือน" (`enablePush`), `home-screen` บอกให้เพิ่มไปยังหน้าจอโฮมพร้อมลิงก์ไปหน้าตั้งค่า, สถานะอื่นไม่แสดงอะไร
+- ปุ่ม "ไว้ทีหลัง" ซ่อนแถบ 7 วัน (localStorage `push_prompt_dismissed_at`); เปิดสำเร็จแล้วแถบหายและขึ้น toast; เบราว์เซอร์ปฏิเสธสิทธิ์แล้วแถบหาย (หน้าตั้งค่าอธิบายวิธีเปิดสิทธิ์)
+
+- [x] **Step 1: เทสต์** `PushPrompt.test.tsx`
+- [x] **Step 2: ทำให้ผ่าน** รัน `test`, `typecheck` และดูในเบราว์เซอร์
+- [x] **Step 3: Commit** `feat(web): prompt to turn on notifications`
+
 ---
 
 ## Self-Review

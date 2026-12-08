@@ -224,6 +224,15 @@ main:focus { outline: none; }
 }
 .notification:hover { background: var(--surface-soft); }
 .notification-unread { background: var(--primary-soft); border-color: var(--primary); }
+.push-prompt {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem;
+  margin-bottom: 1.25rem; padding: 1rem 1.25rem; border: 1px solid var(--primary); border-radius: var(--radius-md);
+  background: var(--primary-soft); color: var(--ink);
+}
+.push-prompt h2 { margin: 0 0 .25rem; font-size: 1rem; }
+.push-prompt p { margin: 0; font-size: .875rem; }
+.push-prompt .alert { margin-top: .5rem; }
+.push-prompt-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .notification-unread strong::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .5rem; border-radius: 50%; background: var(--primary); }
 .notification-head { display: flex; align-items: baseline; gap: .75rem; }
 .notification-head .when { margin-left: auto; flex: 0 0 auto; }
