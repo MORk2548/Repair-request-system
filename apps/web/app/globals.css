@@ -280,15 +280,10 @@ main:focus { outline: none; }
 .breadcrumb { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .8125rem; }
 .breadcrumb svg { width: .8rem; height: .8rem; }
 .breadcrumb b { color: var(--ink); font-weight: 500; }
-.topbar-right, .top-user { display: flex; align-items: center; gap: .85rem; }
+.topbar-right { display: flex; align-items: center; gap: .85rem; }
 .today-chip { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .75rem; }
 .today-chip svg { width: 1rem; height: 1rem; color: var(--primary); }
 .topbar-divider { width: 1px; height: 1.6rem; background: var(--line); }
-.top-user-name { color: var(--muted); font-size: .8125rem; }
-.top-avatar {
-  width: 2rem; height: 2rem; display: grid; place-items: center;
-  border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: .8125rem; font-weight: 600;
-}
 
 main { width: min(70rem, calc(100% - 4.2rem)); margin: 1.75rem auto 3.25rem; }
 
