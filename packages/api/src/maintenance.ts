@@ -1,5 +1,6 @@
 import { checkTypeSchema, planSchema, pmNextDue, type CheckTypeInput, type PlanInput, type PmUnit } from '@repair/core';
 import type { Db } from './client';
+import { readAll } from './postgrest';
 import { CheckTypeInUseError, DuplicatePlanError, InspectionError, throwDbError, type InspectionErrorReason } from './errors';
 
 export type CheckType = { id: number; name: string; items: string[]; isActive: boolean };
@@ -43,12 +44,14 @@ export async function saveCheckType(db: Db, { id, ...input }: WithId<CheckTypeIn
 
 // RLS gives a technician only the plans they are responsible for
 export async function listPlans(db: Db, { today }: { today: string }): Promise<Plan[]> {
-  const { data, error } = await db
-    .from('maintenance_plans')
-    .select('*, equipment(asset_tag, name), check_types(name), profiles(display_name)')
-    .order('is_active', { ascending: false })
-    .order('id');
-  if (error) throwDbError(error);
+  const data = await readAll((from, to) =>
+    db
+      .from('maintenance_plans')
+      .select('*, equipment(asset_tag, name), check_types(name), profiles(display_name)')
+      .order('is_active', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
   return data.map((r) => {
     const schedule = { startDate: r.start_date, unit: r.unit, every: r.every };
     return {
