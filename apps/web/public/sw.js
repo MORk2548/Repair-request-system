@@ -1,5 +1,14 @@
+// a payload that is not JSON still shows the default notification instead of the browser's generic one
+const readPush = (event) => {
+  try {
+    return event.data ? event.data.json() : {};
+  } catch {
+    return {};
+  }
+};
+
 self.addEventListener('push', (event) => {
-  const data = event.data ? event.data.json() : {};
+  const data = readPush(event);
   event.waitUntil(
     self.registration.showNotification(data.title || 'ระบบแจ้งซ่อม', {
       body: data.body,
