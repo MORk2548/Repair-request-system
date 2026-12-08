@@ -59,7 +59,7 @@ export class ReporterInactiveError extends Error {
 export class WrongPasswordError extends Error {
   name = 'WrongPasswordError';
 }
-export type InspectionErrorReason = 'invalid_due_date' | 'too_early' | 'incomplete_results' | 'already_recorded';
+export type InspectionErrorReason = 'invalid_due_date' | 'too_early' | 'incomplete_results' | 'already_recorded' | 'plan_inactive';
 export class InspectionError extends Error {
   name = 'InspectionError';
   constructor(

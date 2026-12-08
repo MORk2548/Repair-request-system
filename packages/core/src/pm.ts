@@ -76,6 +76,7 @@ export const INSPECTION_ERROR_MESSAGES = {
   too_early: `บันทึกผลล่วงหน้าได้ไม่เกิน ${PM_EARLY_DAYS} วัน`,
   incomplete_results: 'กรุณาบันทึกผลให้ครบทุกข้อ',
   already_recorded: 'รอบนี้บันทึกผลไปแล้ว',
+  plan_inactive: 'แผนนี้ถูกพักไว้ บันทึกผลรอบใหม่ไม่ได้',
 } as const;
 
 // the ticket a failed inspection opens; the description is written by the database from the failed items

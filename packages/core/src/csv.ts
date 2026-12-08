@@ -1,9 +1,9 @@
 // CSV files for Excel: a BOM so Thai text opens as UTF-8, CRLF lines, RFC 4180 quoting, and a leading ' on text that
-// starts with = + - @ so a spreadsheet shows it instead of running it as a formula.
+// starts with = + - @, tab or CR so a spreadsheet shows it instead of running it as a formula.
 const cell = (v: string | number | null | undefined): string => {
   if (v === null || v === undefined) return '';
   if (typeof v === 'number') return String(v);
-  const s = /^[=+\-@]/.test(v) ? `'${v}` : v;
+  const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

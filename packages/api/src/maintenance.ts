@@ -113,7 +113,7 @@ export type Inspection = {
   ticketNo: string | null;
 };
 
-const INSPECTION_REASONS: ReadonlySet<string> = new Set<InspectionErrorReason>(['invalid_due_date', 'too_early', 'incomplete_results', 'already_recorded']);
+const INSPECTION_REASONS: ReadonlySet<string> = new Set<InspectionErrorReason>(['invalid_due_date', 'too_early', 'incomplete_results', 'already_recorded', 'plan_inactive']);
 
 // the assignee of the plan or an admin; up to 7 days early, once per round; a failed check may open a ticket at once
 export async function recordInspection(

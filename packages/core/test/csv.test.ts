@@ -7,6 +7,10 @@ test('toCsv writes a BOM, CRLF lines, quotes what needs it and keeps formulas as
   );
 });
 
+test('toCsv also guards text that starts with a tab or carriage return', () => {
+  expect(toCsv([['\t=1+1', '\r=1+1']])).toBe('﻿\'\t=1+1,"\'\r=1+1"\r\n');
+});
+
 test('summarizePm counts rounds per assignee and the share done as planned', () => {
   const r = (assigneeId: string, status: 'done' | 'pending', result: 'pass' | 'fail' | null, onTime: boolean) => ({ assigneeId, assignee: assigneeId.toUpperCase(), status, result, onTime });
   expect(summarizePm([r('a', 'done', 'pass', true), r('a', 'done', 'fail', false), r('a', 'pending', null, false), r('b', 'done', 'pass', true)])).toEqual([

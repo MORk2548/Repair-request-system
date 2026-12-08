@@ -156,9 +156,19 @@ test('a user who still has open tickets or active PM plans cannot be deactivated
   expect(deps.setBan).not.toHaveBeenCalled();
 });
 
-test('only deactivation checks open work', async () => {
+test('a user who still has open work cannot be made a reporter', async () => {
+  deps.openWork.mockResolvedValue({ ticketNos: ['RQ-2611-0001'], planCount: 1 });
+  expect(await call({ action: 'update', userId: OTHER, role: 'reporter' })).toEqual({
+    status: 409,
+    body: { error: 'ผู้ใช้นี้ยังรับผิดชอบงาน RQ-2611-0001 และแผน PM 1 แผน กรุณาส่งต่อก่อนเปลี่ยนเป็นผู้แจ้ง' },
+  });
+  expect(deps.updateProfile).not.toHaveBeenCalled();
+});
+
+test('only deactivation and demotion to reporter check open work', async () => {
   await call({ action: 'update', userId: OTHER, displayName: 'ชื่อใหม่' });
   await call({ action: 'update', userId: OTHER, isActive: true });
+  await call({ action: 'update', userId: OTHER, role: 'technician' });
   expect(deps.openWork).not.toHaveBeenCalled();
 });
 

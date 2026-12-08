@@ -55,9 +55,9 @@ const fail = (status: number, error: string): Result => ({ status, body: { error
 // the change has already happened by now, so a lost audit row is logged rather than reported as a failed change
 const record = (deps: Deps, entry: AuditEntry) => deps.audit(entry).catch((e: unknown) => console.error('audit', entry.action, e));
 
-const openWorkMessage = ({ ticketNos, planCount }: { ticketNos: string[]; planCount: number }) => {
+const openWorkMessage = ({ ticketNos, planCount }: { ticketNos: string[]; planCount: number }, before: string) => {
   const parts = [ticketNos.length > 0 && `งาน ${ticketNos.join(', ')}`, planCount > 0 && `แผน PM ${planCount} แผน`].filter(Boolean);
-  return parts.length === 0 ? null : `ผู้ใช้นี้ยังรับผิดชอบ${parts.join(' และ')} กรุณาส่งต่อก่อนปิดบัญชี`;
+  return parts.length === 0 ? null : `ผู้ใช้นี้ยังรับผิดชอบ${parts.join(' และ')} กรุณาส่งต่อก่อน${before}`;
 };
 
 export async function handle(request: { token: string | null; body: unknown }, deps: Deps): Promise<Result> {
@@ -112,8 +112,10 @@ export async function handle(request: { token: string | null; body: unknown }, d
     if (userId === caller.id && (patch.isActive === false || (patch.role !== undefined && patch.role !== 'admin'))) {
       return fail(400, 'ไม่สามารถปิดบัญชีหรือเปลี่ยนบทบาทของตัวเองได้');
     }
-    if (patch.isActive === false) {
-      const blocked = openWorkMessage(await deps.openWork(userId));
+    // a reporter cannot see or act on tickets assigned to them, so their work must move first
+    const leaving = patch.isActive === false ? 'ปิดบัญชี' : patch.role === 'reporter' ? 'เปลี่ยนเป็นผู้แจ้ง' : null;
+    if (leaving) {
+      const blocked = openWorkMessage(await deps.openWork(userId), leaving);
       if (blocked) return fail(409, blocked);
     }
     const profile = await deps.updateProfile(userId, patch);
