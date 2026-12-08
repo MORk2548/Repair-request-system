@@ -2,7 +2,7 @@ import { TICKET_STATUSES, myProfileSchema, type MyProfileInput } from '@repair/c
 import { z } from 'zod';
 import type { Db } from './client';
 import { throwDbError } from './errors';
-import { escapeRegex, quote } from './postgrest';
+import { escapeRegex, quote, readAll } from './postgrest';
 import {
   toAccount,
   toBranch,
@@ -105,16 +105,16 @@ export async function getEquipmentHistory(db: Db, id: number): Promise<Equipment
 
 // a search (the ticket form's picker) returns at most 20 matches; without q every row is listed
 export async function listEquipment(db: Db, { q, includeInactive = false }: ListOptions & { q?: string }): Promise<Equipment[]> {
-  let query = db.from('equipment').select().order('asset_tag');
-  if (!includeInactive) query = query.neq('status', 'retired');
+  const base = () => {
+    const query = db.from('equipment').select().order('asset_tag');
+    return includeInactive ? query : query.neq('status', 'retired');
+  };
   const text = q?.trim();
-  if (text) {
-    const pattern = quote(escapeRegex(text));
-    query = query
-      .or(`asset_tag.imatch.${pattern},name.imatch.${pattern},serial_no.imatch.${pattern},host_name.imatch.${pattern},brand.imatch.${pattern}`)
-      .limit(20);
-  }
-  const { data, error } = await query;
+  if (!text) return (await readAll((from, to) => base().range(from, to))).map(toEquipment);
+  const pattern = quote(escapeRegex(text));
+  const { data, error } = await base()
+    .or(`asset_tag.imatch.${pattern},name.imatch.${pattern},serial_no.imatch.${pattern},host_name.imatch.${pattern},brand.imatch.${pattern}`)
+    .limit(20);
   if (error) throwDbError(error);
   return data.map(toEquipment);
 }

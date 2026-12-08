@@ -118,9 +118,35 @@ export async function handle(request: { token: string | null; body: unknown }, d
       const blocked = openWorkMessage(await deps.openWork(userId), leaving);
       if (blocked) return fail(409, blocked);
     }
-    const profile = await deps.updateProfile(userId, patch);
-    if (!profile) return fail(404, 'ไม่พบผู้ใช้');
+    const previousRole = patch.role === 'reporter' ? (await deps.listProfiles()).find((p) => p.id === userId)?.role : undefined;
+    // Auth goes first: until the profile follows, the user is banned yet active or unbanned yet inactive,
+    // and either way RLS gives them nothing, so no failure below can let an inactive user in
+    const undoBan = () =>
+      patch.isActive === undefined ? Promise.resolve() : deps.setBan(userId, patch.isActive).catch((e: unknown) => console.error('undo ban', userId, e));
     if (patch.isActive !== undefined) await deps.setBan(userId, !patch.isActive);
+    let profile: Profile | null;
+    try {
+      profile = await deps.updateProfile(userId, patch);
+    } catch (e) {
+      await undoBan();
+      throw e;
+    }
+    if (!profile) {
+      await undoBan();
+      return fail(404, 'ไม่พบผู้ใช้');
+    }
+    // the first check and the write are two calls, so work assigned in between is caught here and the change undone
+    if (leaving) {
+      const blocked = openWorkMessage(await deps.openWork(userId), leaving);
+      if (blocked) {
+        await deps.updateProfile(userId, {
+          ...(patch.isActive === false && { isActive: true }),
+          ...(previousRole && { role: previousRole }),
+        });
+        await undoBan();
+        return fail(409, blocked);
+      }
+    }
     await record(deps, { actorId: caller.id, action: 'user.update', targetId: userId, detail: patch });
     return { status: 200, body: profile };
   } catch (e) {

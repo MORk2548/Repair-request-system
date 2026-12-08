@@ -16,6 +16,9 @@ insert into public.profiles (id, display_name, role) values
   ('00000000-0000-0000-0000-0000000002a1', 'IE Tech', 'technician'),
   ('00000000-0000-0000-0000-0000000002a2', 'IE Admin', 'admin');
 insert into public.branches (name) values ('ie-branch');
+insert into public.branches (name, is_active) values ('ie-closed-branch', false);
+insert into public.departments (name, is_active) values ('ie-closed-dept', false);
+insert into public.equipment_types (name, is_active) values ('ie-closed-type', false);
 insert into public.equipment (asset_tag, name, serial_no, type_id) values
   ('IE-OLD-1', 'ie existing', 'IE-SN-OLD', null),
   ('IE-OLD-2', 'ie no serial', null, (select id from public.equipment_types where name = 'Monitor'));
@@ -27,7 +30,10 @@ create function pg_temp.rows() returns jsonb language sql as $$ select '[
   {"line": 5, "asset_tag": "", "name": "ie bad type", "type_name": "Toaster"},
   {"line": 6, "asset_tag": "IE-OLD-1", "name": "ie dup tag", "type_name": "Notebook"},
   {"line": 7, "asset_tag": "", "name": "ie dup in file", "type_name": "Notebook", "serial_no": "IE-SN-1"},
-  {"line": 8, "asset_tag": "", "name": "ie bad branch", "type_name": "Notebook", "branch_name": "nowhere"}
+  {"line": 8, "asset_tag": "", "name": "ie bad branch", "type_name": "Notebook", "branch_name": "nowhere"},
+  {"line": 9, "asset_tag": "", "name": "ie closed branch", "type_name": "Notebook", "branch_name": "ie-closed-branch"},
+  {"line": 10, "asset_tag": "", "name": "ie closed dept", "type_name": "Notebook", "department_name": "ie-closed-dept"},
+  {"line": 11, "asset_tag": "", "name": "ie closed type", "type_name": "ie-closed-type"}
 ]'::jsonb $$;
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000002a1');
@@ -39,8 +45,9 @@ select is((select (r->>'inserted')::int from result), 1, 'one row is new');
 select is(
   (select r->'skipped' from result),
   '[{"line": 3, "reason": "duplicate_serial"}, {"line": 4, "reason": "duplicate_name_type"}, {"line": 5, "reason": "unknown_type"},
-    {"line": 6, "reason": "duplicate_tag"}, {"line": 7, "reason": "duplicate_serial"}, {"line": 8, "reason": "unknown_branch"}]'::jsonb,
-  'every other row is skipped with its line and reason');
+    {"line": 6, "reason": "duplicate_tag"}, {"line": 7, "reason": "duplicate_serial"}, {"line": 8, "reason": "unknown_branch"},
+    {"line": 9, "reason": "inactive_branch"}, {"line": 10, "reason": "inactive_department"}, {"line": 11, "reason": "inactive_type"}]'::jsonb,
+  'every other row is skipped with its line and reason, closed branches, departments and types included');
 select results_eq(
   $$ select t.name, b.name, e.purchase_date from public.equipment e join public.equipment_types t on t.id = e.type_id
      left join public.branches b on b.id = e.branch_id where e.serial_no = 'IE-SN-1' $$,

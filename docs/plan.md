@@ -1280,6 +1280,19 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 2: ทำให้ผ่าน** รัน `test`, `test:db`, `typecheck`, `test:e2e`
 - [x] **Step 3: Commit** ทีละข้อ
 
+### Task 56: แก้ข้อที่พบจากการตรวจโค้ดรอบสอง (2026-12-08)
+
+- กฎ "ห้ามสร้างใบงานด้วยหมวดที่ปิด สาขาที่ปิด หรืออุปกรณ์ที่ปลดระวาง" ย้ายจาก policy ไปเป็น trigger `before insert` บน `tickets` จึงครอบ `create_ticket_on_behalf` และใบงานจาก `record_inspection` ด้วย (`invalid_category`, `invalid_branch`, `retired_equipment`)
+- `admin-users` เปลี่ยนสถานะใน Auth (แบน/ปลดแบน) ก่อนเขียนโปรไฟล์ และย้อน Auth กลับเมื่อเขียนโปรไฟล์ไม่สำเร็จ; หลังปิดบัญชีหรือเปลี่ยนเป็นผู้แจ้งจะตรวจงานค้างซ้ำ ถ้ามีงานเข้ามาระหว่างนั้นให้ย้อนกลับและตอบ 409
+- รายการที่ดึงทั้งตาราง (`listEquipment` ไม่มี `q`, `listPlans`, รายชื่อผู้ใช้ใน `admin-users`) ดึงทีละหน้าจนครบ ไม่ถูกตัดที่ `max_rows` 1000; หน้าตรวจ PM ใช้ `getPlan` ดึงแผนเดียว
+- `import_equipment` ข้ามแถวที่ระบุสาขา แผนก หรือประเภทที่ปิดแล้ว (`inactive_branch`, `inactive_department`, `inactive_type`)
+- `secretMatches` ของ Edge Functions อยู่ที่ `supabase/functions/_shared/secret.ts` ที่เดียว; `sw.js` ไม่ล้มเมื่อข้อมูล push ไม่ใช่ JSON
+- รอตัดสินใจ: รูปของใบงานที่ยกเลิก ตอนนี้ไม่ถูกลบ (ลบเฉพาะใบที่ปิดเกิน 30 วัน)
+
+- [x] **Step 1: เทสต์** ทุกข้อด้านบน (handler, pgTAP, api, core)
+- [x] **Step 2: ทำให้ผ่าน** รัน `test`, `test:db`, `typecheck`, `test:e2e`
+- [x] **Step 3: Commit** ทีละข้อ
+
 ---
 
 ## Self-Review

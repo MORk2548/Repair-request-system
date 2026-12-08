@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from 'vitest';
 import { BranchInUseError, getAccount, getProfile, savePushToken, saveBranch, listBranches, listCategories, listDepartments, listEquipment, listTechnicians } from '../src/index';
+import { readAll } from '../src/postgrest';
 import { newCategory, newUser, service, type TestUser } from './helpers';
 
 let reporter: TestUser, tech: TestUser, admin: TestUser;
@@ -155,4 +156,21 @@ test('an admin saves branches; pickers leave out inactive ones; a branch with ac
   if (error) throw error;
   await expect(saveBranch(admin.db, { id: main.id, name: main.name, isActive: false })).rejects.toBeInstanceOf(BranchInUseError);
   expect((await getAccount(reporter.db, reporter.id))?.branchName).toBe(`br-${tag}`);
+});
+
+test('readAll asks for page after page until one comes back short, past the max_rows cap', async () => {
+  const rows = [1, 2, 3, 4, 5];
+  const asked: [number, number][] = [];
+  const page = async (from: number, to: number) => {
+    asked.push([from, to]);
+    return { data: rows.slice(from, to + 1), error: null };
+  };
+  expect(await readAll(page, 2)).toEqual(rows);
+  expect(asked).toEqual([
+    [0, 1],
+    [2, 3],
+    [4, 5],
+  ]);
+  expect(await readAll(async (from, to) => ({ data: rows.slice(0, 4).slice(from, to + 1), error: null }), 2)).toEqual([1, 2, 3, 4]);
+  await expect(readAll(async () => ({ data: null, error: { message: 'forbidden' } }))).rejects.toThrow('forbidden');
 });

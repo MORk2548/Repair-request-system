@@ -39,8 +39,15 @@ const deps: Deps = {
       if (batch.length < perPage) return users;
     }
   },
+  // page by page like listUsers: PostgREST returns at most max_rows (1000) rows per request
   async listProfiles() {
-    return must(await admin.from('profiles').select(PROFILE_COLUMNS).order('display_name')).map(toProfile);
+    const perPage = 1000;
+    const rows: ProfileRow[] = [];
+    for (let from = 0; ; from += perPage) {
+      const batch = must(await admin.from('profiles').select(PROFILE_COLUMNS).order('display_name').order('id').range(from, from + perPage - 1));
+      rows.push(...batch);
+      if (batch.length < perPage) return rows.map(toProfile);
+    }
   },
   async inviteUser(email, redirectTo) {
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo });

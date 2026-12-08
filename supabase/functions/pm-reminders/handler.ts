@@ -1,3 +1,4 @@
+import { secretMatches } from '../_shared/secret.ts';
 import { buildPmReminderEmail, type Email, type PmReminderRound } from '../../../packages/core/src/email.ts';
 
 export type DueRound = PmReminderRound & { assigneeId: string };
@@ -34,14 +35,6 @@ export async function remind(deps: Deps): Promise<Counts> {
   );
   return counts;
 }
-
-const secretMatches = (given: string, expected: string): boolean => {
-  const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(expected);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < a.length; i++) diff |= a[i]! ^ (b[i] ?? 0);
-  return diff === 0;
-};
 
 export async function handle(secret: string | null, expectedSecret: string | undefined, deps: Deps): Promise<{ status: number; body: unknown }> {
   if (!expectedSecret || !secret || !secretMatches(secret, expectedSecret)) return { status: 401, body: { error: 'unauthorized' } };

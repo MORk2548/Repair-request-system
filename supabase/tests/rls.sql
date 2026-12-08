@@ -82,17 +82,17 @@ select throws_ok(
 select throws_ok(
   $$insert into public.tickets (client_request_id, title, description, category_id, location)
     values (gen_random_uuid(), 'Closed category', 'x', (select id from public.categories where name = 'test-inactive'), 'Room 2')$$,
-  '42501', null, 'a new ticket cannot use an inactive category');
+  'P0001', 'invalid_category', 'a new ticket cannot use an inactive category');
 select throws_ok(
   $$insert into public.tickets (client_request_id, title, description, category_id, location, equipment_id)
     values (gen_random_uuid(), 'Retired', 'x', (select id from public.categories where name = 'test-active'), 'Room 2',
       (select id from public.equipment where asset_tag = 'TEST-RETIRED'))$$,
-  '42501', null, 'a new ticket cannot use retired equipment');
+  'P0001', 'retired_equipment', 'a new ticket cannot use retired equipment');
 select throws_ok(
   $$insert into public.tickets (client_request_id, title, description, category_id, location, branch_id)
     values (gen_random_uuid(), 'Closed branch', 'x', (select id from public.categories where name = 'test-active'), 'Room 2',
       (select id from public.branches where name = 'test-closed-branch'))$$,
-  '42501', null, 'a new ticket cannot use a closed branch');
+  'P0001', 'invalid_branch', 'a new ticket cannot use a closed branch');
 
 select lives_ok(
   $$insert into public.ticket_attachments (ticket_id, file_name, storage_path)

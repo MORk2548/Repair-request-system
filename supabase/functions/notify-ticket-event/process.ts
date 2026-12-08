@@ -1,3 +1,4 @@
+import { secretMatches } from '../_shared/secret.ts';
 import { buildEmail, type Email } from '../../../packages/core/src/email.ts';
 import { messageFor, notifyKind, recipientsFor, ticketEventPayloadSchema, type Audience, type NotifyKind, type Staff } from '../../../packages/core/src/notify.ts';
 
@@ -118,14 +119,6 @@ export async function processEvent(e: TicketEvent, deps: Deps): Promise<Counts> 
   }
   return counts;
 }
-
-const secretMatches = (given: string, expected: string): boolean => {
-  const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(expected);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < a.length; i++) diff |= a[i]! ^ (b[i] ?? 0);
-  return diff === 0;
-};
 
 export type Result = { status: number; body: unknown };
 

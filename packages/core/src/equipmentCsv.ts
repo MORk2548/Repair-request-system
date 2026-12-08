@@ -48,6 +48,9 @@ export const IMPORT_SKIP_REASONS = {
   unknown_type: 'ไม่มีประเภทนี้ในระบบ',
   unknown_branch: 'ไม่มีสาขานี้ในระบบ',
   unknown_department: 'ไม่มีแผนกนี้ในระบบ',
+  inactive_type: 'ประเภทนี้ถูกปิดใช้งานแล้ว',
+  inactive_branch: 'สาขานี้ถูกปิดใช้งานแล้ว',
+  inactive_department: 'แผนกนี้ถูกปิดใช้งานแล้ว',
   invalid: 'ข้อมูลไม่ถูกต้อง',
 } as const;
 export type ImportSkipReason = keyof typeof IMPORT_SKIP_REASONS;
