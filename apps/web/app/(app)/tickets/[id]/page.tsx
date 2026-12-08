@@ -105,6 +105,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           );
         })}
         {ticket.photos.length > 0 && ticket.status === 'closed' && <p className="muted">รูปจะถูกลบอัตโนมัติเมื่อปิดงานครบ 1 เดือน</p>}
+        {ticket.photos.length > 0 && ticket.status === 'cancelled' && <p className="muted">รูปจะถูกลบอัตโนมัติเมื่อยกเลิกงานครบ 1 เดือน</p>}
       </article>
 
       {canScheduleVisit(ticket, { id: user.id, role }) && <ScheduleVisit key={`visit-${ticket.version}`} ticket={ticket} />}

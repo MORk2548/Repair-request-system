@@ -20,7 +20,8 @@ insert into public.profiles (id, display_name, role, is_active) values
 insert into public.categories (name) values ('del-test-category');
 insert into public.equipment (asset_tag, name, status) values ('DEL-EQ-1', 'Air', 'under_repair');
 
--- t1: in progress on DEL-EQ-1, one photo; t2: closed 40 days ago; t3: closed 10 days ago
+-- t1: in progress on DEL-EQ-1, one photo; t2: closed 40 days ago; t3: closed 10 days ago;
+-- t4: cancelled 40 days ago; t5: cancelled 10 days ago
 insert into public.tickets (id, client_request_id, title, description, category_id, equipment_id, location, status, reporter_id, assignee_id)
 select v.id, v.req, 'title', 'description', (select id from public.categories where name = 'del-test-category'),
   case when v.id = '10000000-0000-0000-0000-0000000000d1'::uuid then (select id from public.equipment where asset_tag = 'DEL-EQ-1') end,
@@ -28,22 +29,28 @@ select v.id, v.req, 'title', 'description', (select id from public.categories wh
 from (values
   ('10000000-0000-0000-0000-0000000000d1'::uuid, '20000000-0000-0000-0000-0000000000d1'::uuid, 'in_progress'),
   ('10000000-0000-0000-0000-0000000000d2', '20000000-0000-0000-0000-0000000000d2', 'closed'),
-  ('10000000-0000-0000-0000-0000000000d3', '20000000-0000-0000-0000-0000000000d3', 'closed')
+  ('10000000-0000-0000-0000-0000000000d3', '20000000-0000-0000-0000-0000000000d3', 'closed'),
+  ('10000000-0000-0000-0000-0000000000d4', '20000000-0000-0000-0000-0000000000d4', 'cancelled'),
+  ('10000000-0000-0000-0000-0000000000d5', '20000000-0000-0000-0000-0000000000d5', 'cancelled')
 ) v(id, req, status);
 
 insert into public.ticket_events (ticket_id, actor_id, action, from_status, to_status, created_at) values
   ('10000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000a3', 'status', 'done', 'closed', now() - interval '40 days'),
-  ('10000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000a3', 'status', 'done', 'closed', now() - interval '10 days');
+  ('10000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000a3', 'status', 'done', 'closed', now() - interval '10 days'),
+  ('10000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000a1', 'status', 'in_progress', 'cancelled', now() - interval '40 days'),
+  ('10000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000a1', 'status', 'in_progress', 'cancelled', now() - interval '10 days');
 
 insert into public.ticket_attachments (ticket_id, uploader_id, file_name, storage_path) values
   ('10000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000a3', 'a.png', '10000000-0000-0000-0000-0000000000d1/a.png'),
   ('10000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000a3', 'b.png', '10000000-0000-0000-0000-0000000000d2/b.png'),
-  ('10000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000a3', 'c.png', '10000000-0000-0000-0000-0000000000d3/c.png');
+  ('10000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000a3', 'c.png', '10000000-0000-0000-0000-0000000000d3/c.png'),
+  ('10000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000a3', 'd.png', '10000000-0000-0000-0000-0000000000d4/d.png'),
+  ('10000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000a3', 'e.png', '10000000-0000-0000-0000-0000000000d5/e.png');
 
 select results_eq(
   $$select storage_path from public.expired_closed_photos(30, 2147483647) where storage_path like '10000000-0000-0000-0000-0000000000d_/%'$$,
-  $$values ('10000000-0000-0000-0000-0000000000d2/b.png')$$,
-  'only photos of tickets closed longer than the given days are due');
+  $$values ('10000000-0000-0000-0000-0000000000d2/b.png'), ('10000000-0000-0000-0000-0000000000d4/d.png')$$,
+  'only photos of tickets closed or cancelled longer than the given days are due');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
 select throws_ok($$select * from public.expired_closed_photos(30, 100)$$, '42501', null, 'a signed-in user cannot list due photos');
