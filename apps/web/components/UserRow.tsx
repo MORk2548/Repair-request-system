@@ -110,7 +110,7 @@ function UserEditForm({ user, departments, branches = [], isSelf, onDone }: RowP
       userId: user.id,
       displayName: fields.displayName,
       // only a changed username is sent; blank leaves it, as an invited user picks their own
-      ...(fields.username.trim() && fields.username.trim().toLowerCase() !== user.username && { username: fields.username }),
+      ...(fields.username.trim() && fields.username.trim() !== user.username && { username: fields.username }),
       // an admin's own role is not sent, so the Edge Function never sees a self-demotion
       ...(!isSelf && { role: fields.role }),
       departmentId: fields.departmentId ? Number(fields.departmentId) : null,

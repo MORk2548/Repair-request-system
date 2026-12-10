@@ -275,5 +275,18 @@ test('an admin changes a username, and a taken one shows the Edge Function messa
   await u.click(screen.getByRole('button', { name: 'บันทึก' }));
 
   expect((await screen.findByRole('alert')).textContent).toBe('ชื่อผู้ใช้นี้มีคนใช้แล้ว');
-  expect(adminUpdateUser).toHaveBeenCalledWith({}, expect.objectContaining({ userId: U1, username: 'tech.one' }));
+  expect(adminUpdateUser).toHaveBeenCalledWith({}, expect.objectContaining({ userId: U1, username: 'Tech.One' }));
+});
+
+test('an admin may change only the case of a username', async () => {
+  vi.mocked(adminUpdateUser).mockResolvedValue(undefined as never);
+  const u = userEvent.setup();
+  inTable(<UserRow user={user} departments={departments} isSelf={false} />);
+  await u.click(screen.getByRole('button', { name: 'แก้ไข' }));
+  const field = screen.getByLabelText('ชื่อผู้ใช้');
+  await u.clear(field);
+  await u.type(field, 'Tech1');
+  await u.click(screen.getByRole('button', { name: 'บันทึก' }));
+
+  await vi.waitFor(() => expect(adminUpdateUser).toHaveBeenCalledWith({}, expect.objectContaining({ username: 'Tech1' })));
 });
