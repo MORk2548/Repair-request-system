@@ -252,3 +252,28 @@ test('a technician sees no delete button', () => {
   inTable(<EquipmentRow equipment={pc} canEditAll={false} departments={departments} />);
   expect(screen.queryByRole('button', { name: 'ลบ AST-00007' })).toBeNull();
 });
+
+test('a user row shows the username, or that an invited user has not picked one yet', () => {
+  inTable(
+    <>
+      <UserRow user={user} departments={departments} isSelf={false} />
+      <UserRow user={{ ...user, id: 'u2', username: null }} departments={departments} isSelf={false} />
+    </>,
+  );
+  expect(screen.getByText('tech1')).toBeTruthy();
+  expect(screen.getByText('ยังไม่ตั้ง')).toBeTruthy();
+});
+
+test('an admin changes a username, and a taken one shows the Edge Function message', async () => {
+  vi.mocked(adminUpdateUser).mockRejectedValue(new AdminError('ชื่อผู้ใช้นี้มีคนใช้แล้ว', 409));
+  const u = userEvent.setup();
+  inTable(<UserRow user={user} departments={departments} isSelf={false} />);
+  await u.click(screen.getByRole('button', { name: 'แก้ไข' }));
+  const field = screen.getByLabelText('ชื่อผู้ใช้');
+  await u.clear(field);
+  await u.type(field, 'Tech.One');
+  await u.click(screen.getByRole('button', { name: 'บันทึก' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('ชื่อผู้ใช้นี้มีคนใช้แล้ว');
+  expect(adminUpdateUser).toHaveBeenCalledWith({}, expect.objectContaining({ userId: U1, username: 'tech.one' }));
+});

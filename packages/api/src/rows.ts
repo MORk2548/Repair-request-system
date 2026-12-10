@@ -97,9 +97,10 @@ export type Equipment = {
   status: Tables<'equipment'>['status'];
 };
 export type Technician = { id: string; displayName: string };
-export type Profile = { id: string; displayName: string; role: Role; branchId: number | null };
+// username is null until an invited user picks one on /set-password
+export type Profile = { id: string; displayName: string; username: string | null; role: Role; branchId: number | null };
 
-export type Account = Profile & { username: string | null; phone: string | null; departmentName: string | null; branchName: string | null; createdAt: string };
+export type Account = Profile & { phone: string | null; departmentName: string | null; branchName: string | null; createdAt: string };
 
 export const toCategory = (r: Tables<'categories'>): Category => ({
   id: r.id,
@@ -143,16 +144,16 @@ export const toAccount = (
   },
 ): Account => ({
   ...toProfile(r),
-  username: r.username,
   phone: r.phone,
   departmentName: r.departments?.name ?? null,
   branchName: r.branches?.name ?? null,
   createdAt: r.created_at,
 });
 
-export const toProfile = (r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'role' | 'branch_id'>): Profile => ({
+export const toProfile = (r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'username' | 'role' | 'branch_id'>): Profile => ({
   id: r.id,
   displayName: r.display_name,
+  username: r.username,
   role: r.role,
   branchId: r.branch_id,
 });

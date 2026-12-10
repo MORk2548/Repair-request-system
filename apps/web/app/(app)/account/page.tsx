@@ -25,6 +25,7 @@ export default async function AccountPage() {
       </header>
       <section className="panel">
         <dl className="detail-grid">
+          {item('ชื่อผู้ใช้', account?.username ?? '-')}
           {item('อีเมล', user.email ?? '-')}
           {item('บทบาท', ROLE_LABELS[role])}
           {item('แผนก', account?.departmentName ?? '-')}

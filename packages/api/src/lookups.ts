@@ -120,7 +120,7 @@ export async function listEquipment(db: Db, { q, includeInactive = false }: List
 }
 
 export async function getProfile(db: Db, id: string): Promise<Profile | null> {
-  const { data, error } = await db.from('profiles').select('id, display_name, role, branch_id').eq('id', id).maybeSingle();
+  const { data, error } = await db.from('profiles').select('id, display_name, username, role, branch_id').eq('id', id).maybeSingle();
   if (error) throwDbError(error);
   return data && toProfile(data);
 }

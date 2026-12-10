@@ -1,5 +1,6 @@
 'use client';
 
+import { signIn } from '@repair/api';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { createBrowserDb } from '../lib/supabase-browser';
@@ -7,20 +8,18 @@ import { PasswordInput } from './PasswordInput';
 
 export function LoginForm({ next = '/tickets' }: { next?: string }) {
   const router = useRouter();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     setSending(true);
-    setFailed(false);
-    const { error } = await createBrowserDb().auth.signInWithPassword({
-      email: String(form.get('email')),
-      password: String(form.get('password')),
-    });
+    setFailed(null);
+    const ok = await signIn(createBrowserDb(), String(form.get('identifier')), String(form.get('password'))).catch(() => null);
     setSending(false);
-    if (error) return setFailed(true);
+    if (ok === null) return setFailed('เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
+    if (!ok) return setFailed('ชื่อผู้ใช้ อีเมล หรือรหัสผ่านไม่ถูกต้อง');
     router.replace(next);
     router.refresh();
   }
@@ -29,8 +28,8 @@ export function LoginForm({ next = '/tickets' }: { next?: string }) {
     <form onSubmit={submit}>
       <h1>เข้าสู่ระบบ</h1>
       <div className="field">
-        <label htmlFor="email">อีเมล</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
+        <label htmlFor="identifier">ชื่อผู้ใช้หรืออีเมล</label>
+        <input id="identifier" name="identifier" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       </div>
       <div className="field">
         <label htmlFor="password">รหัสผ่าน</label>
@@ -38,7 +37,7 @@ export function LoginForm({ next = '/tickets' }: { next?: string }) {
       </div>
       {failed && (
         <p role="alert" className="alert alert-error">
-          อีเมลหรือรหัสผ่านไม่ถูกต้อง
+          {failed}
         </p>
       )}
       <button type="submit" className="button button-block" disabled={sending}>

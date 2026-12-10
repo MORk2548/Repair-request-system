@@ -33,7 +33,7 @@ const ticket = (n: number): Ticket => ({
   updatedAt: '2026-11-12T03:05:00Z',
 });
 
-const as = (role: Role) => jest.mocked(useProfile).mockReturnValue({ userId: 'me', profile: { id: 'me', displayName: 'ฉัน', role, branchId: null } });
+const as = (role: Role) => jest.mocked(useProfile).mockReturnValue({ userId: 'me', profile: { id: 'me', displayName: 'ฉัน', username: null, role, branchId: null } });
 const calls = () => jest.mocked(listTickets).mock.calls.map(([, opts]) => opts);
 
 beforeEach(() => {

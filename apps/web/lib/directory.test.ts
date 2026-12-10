@@ -23,6 +23,10 @@ const users = [
 const ids = (list: { id: string | number }[]) => list.map((x) => x.id);
 
 describe('filterUsers', () => {
+  it('also finds a username', () => {
+    expect(ids(filterUsers([user({ id: 'a', username: 'somchai.k' }), user({ id: 'b' })], { q: 'SOMCHAI.K' }))).toEqual(['a']);
+  });
+
   it('returns everyone without a search', () => {
     expect(ids(filterUsers(users, {}))).toEqual(['1', '2', '3']);
   });

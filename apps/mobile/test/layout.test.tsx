@@ -23,7 +23,7 @@ const signedIn = { access_token: 'x', user: { id: 'u-1' } };
 
 beforeEach(() => {
   mockEnv.envError = null;
-  jest.mocked(getProfile).mockResolvedValue({ id: 'u-1', displayName: 'ณัฐวุฒิ', role: 'reporter', branchId: null });
+  jest.mocked(getProfile).mockResolvedValue({ id: 'u-1', displayName: 'ณัฐวุฒิ', username: null, role: 'reporter', branchId: null });
   jest.mocked(savePushToken).mockResolvedValue();
   jest.mocked(countUnread).mockResolvedValue(0);
 });
