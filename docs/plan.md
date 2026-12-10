@@ -1328,6 +1328,17 @@ Supabase Auth ล็อกอินได้แค่อีเมลกับร
 - [x] **Step 5: seed, e2e, `AGENTS.md`** รัน `test`, `test:db`, `typecheck`, `test:e2e`
 - [x] **Step 6: Commit** ทีละ step; ก่อน deploy นับผู้ใช้บน cloud ที่ username ยังว่างให้ admin ตั้งให้ครบ แล้ว deploy `0046` และ `admin-users`
 
+### Task 59: username ใช้ตัวพิมพ์ใหญ่ได้ (ตัดสินใจ 2026-12-10)
+
+username เก็บตามที่พิมพ์ (`Somchai.K` แสดงเป็น `Somchai.K`) แต่ตัวเล็กตัวใหญ่ไม่ทำให้เป็นคนละชื่อ: ห้ามซ้ำโดยไม่สนตัวพิมพ์ (กันชื่อเลียนแบบ) และล็อกอินพิมพ์ตัวไหนก็ได้
+
+- `0047_username_case.sql`: check เป็น `^[A-Za-z0-9._-]{3,30}$`, unique constraint เปลี่ยนเป็น unique index `profiles_username_key` บน `lower(username)` (ชื่อเดิม `admin-users` จึงจับ 23505 ได้เหมือนเดิม), `login_email` เทียบ `lower()` ทั้งสองข้าง, `complete_profile` ส่งชื่อเดิมต่างตัวพิมพ์ถือเป็นชื่อเดิม
+- core `usernameSchema` ไม่แปลงเป็นตัวเล็ก รับ A-Z; `UserRow` ส่ง username เมื่อต่างจากเดิมแม้แค่ตัวพิมพ์ (admin แก้ตัวพิมพ์ได้)
+
+- [x] **Step 1: ฐานข้อมูล** pgTAP (ตัวใหญ่ผ่าน, ซ้ำต่างตัวพิมพ์ `username_taken`, `login_email` ตัวพิมพ์ไหนก็ได้) แล้วเขียน `0047` รัน `test:db`
+- [ ] **Step 2: core, admin-users, เว็บ** แก้เทสต์ที่คาดว่าแปลงเป็นตัวเล็ก แล้วแก้โค้ด รัน `test`, `typecheck`, `test:e2e`, อัปเดต `AGENTS.md`
+- [ ] **Step 3: deploy** `db push` `0047` และ `functions deploy admin-users` ก่อน merge (เว็บเดิมส่งตัวเล็กอยู่แล้ว จึงใช้กับฐานข้อมูลใหม่ได้)
+
 ---
 
 ## Self-Review

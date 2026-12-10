@@ -180,9 +180,9 @@ test('a failed profile write undoes the ban', async () => {
   ]);
 });
 
-test('an admin changes a username, lower-cased', async () => {
+test('an admin changes a username, kept as typed', async () => {
   const r = await call({ action: 'update', userId: OTHER, username: ' Tech.One ' });
-  expect(deps.updateProfile).toHaveBeenCalledWith(OTHER, { username: 'tech.one' });
+  expect(deps.updateProfile).toHaveBeenCalledWith(OTHER, { username: 'Tech.One' });
   expect(r.status).toBe(200);
 });
 
