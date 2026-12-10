@@ -1339,6 +1339,15 @@ username เก็บตามที่พิมพ์ (`Somchai.K` แสดง
 - [x] **Step 2: core, admin-users, เว็บ** แก้เทสต์ที่คาดว่าแปลงเป็นตัวเล็ก แล้วแก้โค้ด รัน `test`, `typecheck`, `test:e2e`, อัปเดต `AGENTS.md`
 - [x] **Step 3: deploy** `db push` `0047` และ `functions deploy admin-users` ก่อน merge (เว็บเดิมส่งตัวเล็กอยู่แล้ว จึงใช้กับฐานข้อมูลใหม่ได้)
 
+### Task 60: ปิดสองช่องจากการตรวจ username (ตัดสินใจ 2026-12-10)
+
+- `complete_profile` ไม่เปลี่ยน username ที่ตั้งแล้ว แม้แค่ตัวพิมพ์ (ส่งชื่อเดิมต่างตัวพิมพ์ยังผ่านเพื่อให้ฟอร์ม retry ได้ แต่เก็บค่าเดิม) เปลี่ยนได้เฉพาะ admin ผ่าน `admin-users` ซึ่งมี audit log
+- `login_email` คืน null ให้บัญชี admin: admin ล็อกอินด้วยอีเมลเท่านั้น เพื่อไม่ให้ใครเดาชื่อแล้วได้อีเมลของ admin ไปส่งอีเมลหลอก ผู้ใช้อื่นยังใช้ username ได้
+
+- [x] **Step 1: เทสต์** pgTAP ใน `username.sql` (ส่งชื่อเดิมต่างตัวพิมพ์ผ่านแต่ค่าไม่เปลี่ยน, `login_email` ของ admin ได้ null)
+- [x] **Step 2: ทำให้ผ่าน** `0048_username_lockdown.sql`; e2e ให้ admin ล็อกอินด้วยอีเมลและผู้แจ้งด้วย username; `AGENTS.md`; รัน `test:db`, `test:e2e`
+- [ ] **Step 3: deploy** `db push` `0048` ก่อน merge
+
 ---
 
 ## Self-Review
