@@ -1337,7 +1337,7 @@ username เก็บตามที่พิมพ์ (`Somchai.K` แสดง
 
 - [x] **Step 1: ฐานข้อมูล** pgTAP (ตัวใหญ่ผ่าน, ซ้ำต่างตัวพิมพ์ `username_taken`, `login_email` ตัวพิมพ์ไหนก็ได้) แล้วเขียน `0047` รัน `test:db`
 - [x] **Step 2: core, admin-users, เว็บ** แก้เทสต์ที่คาดว่าแปลงเป็นตัวเล็ก แล้วแก้โค้ด รัน `test`, `typecheck`, `test:e2e`, อัปเดต `AGENTS.md`
-- [ ] **Step 3: deploy** `db push` `0047` และ `functions deploy admin-users` ก่อน merge (เว็บเดิมส่งตัวเล็กอยู่แล้ว จึงใช้กับฐานข้อมูลใหม่ได้)
+- [x] **Step 3: deploy** `db push` `0047` และ `functions deploy admin-users` ก่อน merge (เว็บเดิมส่งตัวเล็กอยู่แล้ว จึงใช้กับฐานข้อมูลใหม่ได้)
 
 ---
 
