@@ -3,7 +3,8 @@ import { RESEND_MOCK_PORT } from './resend-mock';
 
 const PASSWORD = 'helpdesk-dev';
 const REPORTER = 'nattawut@helpdesk.test';
-const ADMIN = 'admin@helpdesk.test';
+// the admin signs in with a username, everyone else with an email
+const ADMIN = 'admin';
 const FIRST_TECH = { email: 'kittipong@helpdesk.test', name: 'กิตติพงษ์ รักงาน' };
 const SECOND_TECH = { email: 'orathai@helpdesk.test', name: 'อรทัย มีสุข' };
 const DEACTIVATED = 'orathai.k@helpdesk.test';
@@ -15,10 +16,10 @@ const PNG_1X1 = Buffer.from(
   'base64',
 );
 
-async function signIn(browser: Browser, email: string): Promise<Page> {
+async function signIn(browser: Browser, identifier: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto('/login');
-  await page.getByLabel('อีเมล').fill(email);
+  await page.getByLabel('ชื่อผู้ใช้หรืออีเมล').fill(identifier);
   await page.getByLabel('รหัสผ่าน', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click();
   await expect(page).toHaveURL(/\/tickets/);
@@ -204,10 +205,11 @@ test('a deactivated user cannot sign in until reactivated', async ({ browser }) 
   try {
     const page = await (await browser.newContext()).newPage();
     await page.goto('/login');
-    await page.getByLabel('อีเมล').fill(DEACTIVATED);
+    // by username: login_email gives nothing for a deactivated account
+    await page.getByLabel('ชื่อผู้ใช้หรืออีเมล').fill(DEACTIVATED.split('@')[0]!);
     await page.getByLabel('รหัสผ่าน', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click();
-    await expect(page.getByText('อีเมลหรือรหัสผ่านไม่ถูกต้อง')).toBeVisible();
+    await expect(page.getByText('ชื่อผู้ใช้ อีเมล หรือรหัสผ่านไม่ถูกต้อง')).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   } finally {
     // the seed account must stay usable for the next run and for people using the dev database

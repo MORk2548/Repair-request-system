@@ -96,7 +96,7 @@ test('listTechnicians lists technicians for staff and nothing for a reporter', a
 });
 
 test('getProfile returns the display name and role of a user the caller may see', async () => {
-  expect(await getProfile(tech.db, tech.id)).toEqual({ id: tech.id, displayName: expect.stringMatching(/^technician-/), role: 'technician', branchId: null });
+  expect(await getProfile(tech.db, tech.id)).toEqual({ id: tech.id, displayName: expect.stringMatching(/^technician-/), username: null, role: 'technician', branchId: null });
   expect(await getProfile(reporter.db, tech.id)).toBeNull();
 });
 
@@ -110,6 +110,7 @@ test('getAccount returns the caller own department and join date', async () => {
     displayName: expect.stringMatching(/^reporter-/),
     role: 'reporter',
     branchId: null,
+    username: null,
     phone: null,
     departmentName: `acct-${tag}`,
     branchName: null,

@@ -15,7 +15,7 @@ export const isFiltered = (search: Record<string, string | undefined>) => Object
 export function filterUsers(users: AdminUser[], s: UserSearch) {
   return users.filter(
     (u) =>
-      textMatches(s.q, [u.displayName, u.email]) &&
+      textMatches(s.q, [u.displayName, u.username, u.email]) &&
       (!s.role || u.role === s.role) &&
       idMatches(s.department, u.departmentId) &&
       // a staff profile without a branch is the central team

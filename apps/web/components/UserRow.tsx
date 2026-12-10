@@ -7,7 +7,7 @@ import { Field, fieldErrors } from './Field';
 import { toast } from './Toast';
 import { ActionError, useAction } from './useAction';
 
-const COLUMNS = 7;
+const COLUMNS = 8;
 
 type RowProps = { user: AdminUser; departments: Department[]; branches?: Branch[]; isSelf: boolean };
 
@@ -37,6 +37,7 @@ export function UserRow({ user, departments, branches = [], isSelf }: RowProps) 
   return (
     <tr>
       <td>{user.displayName}</td>
+      <td>{user.username ?? 'ยังไม่ตั้ง'}</td>
       <td>{user.email}</td>
       <td>{ROLE_LABELS[user.role]}</td>
       <td>{department?.name ?? '-'}</td>
@@ -88,12 +89,13 @@ export function UserRow({ user, departments, branches = [], isSelf }: RowProps) 
   );
 }
 
-type Fields = { displayName: string; role: Role; departmentId: string; branchId: string };
+type Fields = { displayName: string; username: string; role: Role; departmentId: string; branchId: string };
 
 function UserEditForm({ user, departments, branches = [], isSelf, onDone }: RowProps & { onDone: () => void }) {
   const { pending, error, run } = useAction();
   const [fields, setFields] = useState<Fields>({
     displayName: user.displayName,
+    username: user.username ?? '',
     role: user.role,
     departmentId: user.departmentId?.toString() ?? '',
     branchId: user.branchId?.toString() ?? '',
@@ -107,6 +109,8 @@ function UserEditForm({ user, departments, branches = [], isSelf, onDone }: RowP
     const parsed = updateUserSchema.safeParse({
       userId: user.id,
       displayName: fields.displayName,
+      // only a changed username is sent; blank leaves it, as an invited user picks their own
+      ...(fields.username.trim() && fields.username.trim().toLowerCase() !== user.username && { username: fields.username }),
       // an admin's own role is not sent, so the Edge Function never sees a self-demotion
       ...(!isSelf && { role: fields.role }),
       departmentId: fields.departmentId ? Number(fields.departmentId) : null,
@@ -124,6 +128,17 @@ function UserEditForm({ user, departments, branches = [], isSelf, onDone }: RowP
       <div className="row">
         <Field label="ชื่อ" error={errors.displayName}>
           {(p) => <input {...p} value={fields.displayName} onChange={(e) => setFields((f) => ({ ...f, displayName: e.target.value }))} />}
+        </Field>
+        <Field label="ชื่อผู้ใช้" error={errors.username}>
+          {(p) => (
+            <input
+              {...p}
+              value={fields.username}
+              autoCapitalize="none"
+              spellCheck={false}
+              onChange={(e) => setFields((f) => ({ ...f, username: e.target.value }))}
+            />
+          )}
         </Field>
         {!isSelf && (
           <Field label="บทบาท" error={errors.role}>

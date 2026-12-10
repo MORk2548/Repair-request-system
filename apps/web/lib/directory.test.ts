@@ -6,6 +6,7 @@ import { filterEquipment, filterUsers, isFiltered } from './directory';
 const user = (over: Partial<AdminUser>): AdminUser => ({
   id: 'u',
   email: 'a@helpdesk.test',
+  username: null,
   displayName: 'สมชาย',
   role: 'reporter',
   departmentId: null,
@@ -22,6 +23,10 @@ const users = [
 const ids = (list: { id: string | number }[]) => list.map((x) => x.id);
 
 describe('filterUsers', () => {
+  it('also finds a username', () => {
+    expect(ids(filterUsers([user({ id: 'a', username: 'somchai.k' }), user({ id: 'b' })], { q: 'SOMCHAI.K' }))).toEqual(['a']);
+  });
+
   it('returns everyone without a search', () => {
     expect(ids(filterUsers(users, {}))).toEqual(['1', '2', '3']);
   });

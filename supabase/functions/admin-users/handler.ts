@@ -8,8 +8,9 @@ export type Deps = {
   listUsers(): Promise<{ id: string; email: string }[]>;
   listProfiles(): Promise<Profile[]>;
   inviteUser(email: string, redirectTo: string): Promise<{ id: string } | 'email_taken'>;
-  upsertProfile(profile: Omit<Profile, 'isActive'>): Promise<Profile>;
-  updateProfile(userId: string, patch: Omit<UpdateUserInput, 'userId'>): Promise<Profile | null>;
+  // an invited user picks their own username on /set-password
+  upsertProfile(profile: Omit<Profile, 'isActive' | 'username'>): Promise<Profile>;
+  updateProfile(userId: string, patch: Omit<UpdateUserInput, 'userId'>): Promise<Profile | null | 'username_taken'>;
   setBan(userId: string, banned: boolean): Promise<void>;
   deleteUser(userId: string): Promise<void>;
   // tickets the user is assigned and has not finished, and active PM plans they are responsible for
@@ -124,16 +125,16 @@ export async function handle(request: { token: string | null; body: unknown }, d
     const undoBan = () =>
       patch.isActive === undefined ? Promise.resolve() : deps.setBan(userId, patch.isActive).catch((e: unknown) => console.error('undo ban', userId, e));
     if (patch.isActive !== undefined) await deps.setBan(userId, !patch.isActive);
-    let profile: Profile | null;
+    let profile: Profile | null | 'username_taken';
     try {
       profile = await deps.updateProfile(userId, patch);
     } catch (e) {
       await undoBan();
       throw e;
     }
-    if (!profile) {
+    if (!profile || profile === 'username_taken') {
       await undoBan();
-      return fail(404, 'ไม่พบผู้ใช้');
+      return profile ? fail(409, 'ชื่อผู้ใช้นี้มีคนใช้แล้ว') : fail(404, 'ไม่พบผู้ใช้');
     }
     // the first check and the write are two calls, so work assigned in between is caught here and the change undone
     if (leaving) {

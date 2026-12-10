@@ -51,8 +51,10 @@ export async function newUser(role: Role): Promise<TestUser> {
   return { id: user.id, email, password, db };
 }
 
-export const signIn = (u: Pick<TestUser, 'email' | 'password'>) =>
-  createClient<Database>(env.url, env.anonKey, noSession).auth.signInWithPassword({ email: u.email, password: u.password });
+// a client that has not signed in yet
+export const anonDb = (): Db => createClient<Database>(env.url, env.anonKey, noSession);
+
+export const signIn = (u: Pick<TestUser, 'email' | 'password'>) => anonDb().auth.signInWithPassword({ email: u.email, password: u.password });
 
 export async function newCategory(isActive = true): Promise<number> {
   const name = `cat-${crypto.randomUUID()}`;

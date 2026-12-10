@@ -65,7 +65,7 @@ const technicians = [
 ];
 
 async function open(ticket: TicketDetail | null, me: { id: string; role: Role }) {
-  jest.mocked(useProfile).mockReturnValue({ userId: me.id, profile: { id: me.id, displayName: me.id, role: me.role, branchId: null } });
+  jest.mocked(useProfile).mockReturnValue({ userId: me.id, profile: { id: me.id, displayName: me.id, username: null, role: me.role, branchId: null } });
   jest.mocked(getTicket).mockResolvedValue(ticket);
   jest.mocked(listTechnicians).mockResolvedValue(technicians);
   const user = userEvent.setup();

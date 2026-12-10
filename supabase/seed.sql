@@ -41,8 +41,8 @@ insert into auth.identities (provider, provider_id, user_id, identity_data, last
 select 'email', id::text, id, jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), now(), now(), now()
 from seed_users;
 
-insert into public.profiles (id, display_name, role, department_id)
-select u.id, u.display_name, u.role, d.id
+insert into public.profiles (id, display_name, role, department_id, username)
+select u.id, u.display_name, u.role, d.id, split_part(u.email, '@', 1)
 from seed_users u join public.departments d on d.name = u.department;
 
 drop table seed_users;

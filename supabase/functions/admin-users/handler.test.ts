@@ -7,6 +7,7 @@ const NEW = '00000000-0000-4000-8000-000000000003';
 
 const profile = (over: Partial<Profile> = {}): Profile => ({
   id: OTHER,
+  username: 'tech1',
   displayName: 'ช่างหนึ่ง',
   role: 'technician',
   departmentId: null,
@@ -26,7 +27,7 @@ beforeEach(() => {
     ]),
     listProfiles: vi.fn(async () => [profile({ id: ADMIN, role: 'admin', displayName: 'ผู้ดูแล' }), profile()]),
     inviteUser: vi.fn(async () => ({ id: NEW })),
-    upsertProfile: vi.fn(async (p) => ({ ...p, isActive: true })),
+    upsertProfile: vi.fn(async (p) => ({ ...p, username: null, isActive: true })),
     updateProfile: vi.fn(async (id, patch) => ({ ...profile({ id }), ...patch }) as Profile),
     setBan: vi.fn(async () => {}),
     deleteUser: vi.fn(async () => {}),
@@ -82,7 +83,7 @@ test('create invites the trimmed lower-case email, then writes the profile', asy
   expect(deps.inviteUser.mock.invocationCallOrder[0]).toBeLessThan(deps.upsertProfile.mock.invocationCallOrder[0]!);
   expect(r).toEqual({
     status: 200,
-    body: { id: NEW, email: 'new@test.local', displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, branchId: 3, isActive: true },
+    body: { id: NEW, email: 'new@test.local', username: null, displayName: 'ผู้ใช้ใหม่', role: 'reporter', departmentId: 2, branchId: 3, isActive: true },
   });
 });
 
@@ -177,6 +178,23 @@ test('a failed profile write undoes the ban', async () => {
     [OTHER, true],
     [OTHER, false],
   ]);
+});
+
+test('an admin changes a username, lower-cased', async () => {
+  const r = await call({ action: 'update', userId: OTHER, username: ' Tech.One ' });
+  expect(deps.updateProfile).toHaveBeenCalledWith(OTHER, { username: 'tech.one' });
+  expect(r.status).toBe(200);
+});
+
+test('a username someone else has is 409, the ban is undone and nothing is recorded', async () => {
+  deps.updateProfile.mockResolvedValue('username_taken');
+  const r = await call({ action: 'update', userId: OTHER, username: 'admin', isActive: false });
+  expect(r).toEqual({ status: 409, body: { error: 'ชื่อผู้ใช้นี้มีคนใช้แล้ว' } });
+  expect(deps.setBan.mock.calls).toEqual([
+    [OTHER, true],
+    [OTHER, false],
+  ]);
+  expect(deps.audit).not.toHaveBeenCalled();
 });
 
 test('an unknown user is 404 and the ban is undone', async () => {

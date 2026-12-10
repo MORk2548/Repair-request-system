@@ -1,6 +1,7 @@
 import { countUnread } from '@repair/api';
 import { bangkokToday, formatThaiDate, ROLE_LABELS } from '@repair/core';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { NotificationBell } from '../../components/NotificationBell';
 import { PushPrompt } from '../../components/PushPrompt';
@@ -24,6 +25,8 @@ export default async function SignedInLayout({ children }: { children: ReactNode
     getSession(),
     createServerDb().then(countUnread).catch(() => 0),
   ]);
+  // an invited user who left /set-password early still has to pick a username before using anything
+  if (profile && profile.username === null) redirect('/set-password');
   const name = profile?.displayName ?? user.email ?? '';
   const links: NavLink[] = [
     { href: '/dashboard', label: 'ภาพรวม', icon: 'dashboard' },

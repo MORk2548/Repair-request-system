@@ -36,7 +36,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
       <form className="panel row" method="get" aria-label="ค้นหาผู้ใช้">
         <div className="field">
           <label htmlFor="q">ค้นหา</label>
-          <input id="q" name="q" type="search" defaultValue={q} placeholder="ชื่อหรืออีเมล" />
+          <input id="q" name="q" type="search" defaultValue={q} placeholder="ชื่อ ชื่อผู้ใช้ หรืออีเมล" />
         </div>
         <div className="field">
           <label htmlFor="role">บทบาท</label>
@@ -122,6 +122,7 @@ function UsersTable({ users, departments, branches, selfId, empty }: UsersTableP
         <thead>
           <tr>
             <th>ชื่อ</th>
+            <th>ชื่อผู้ใช้</th>
             <th>อีเมล</th>
             <th>บทบาท</th>
             <th>แผนก</th>

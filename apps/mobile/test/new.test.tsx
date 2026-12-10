@@ -186,10 +186,10 @@ test('a picked branch is sent with the ticket', async () => {
 });
 
 test('an admin records a ticket for a picked reporter and channel', async () => {
-  jest.mocked(useProfile).mockReturnValue({ userId: 'me', profile: { id: 'me', displayName: 'แอดมิน', role: 'admin', branchId: null } });
+  jest.mocked(useProfile).mockReturnValue({ userId: 'me', profile: { id: 'me', displayName: 'แอดมิน', username: null, role: 'admin', branchId: null } });
   jest.mocked(adminListUsers).mockResolvedValue([
-    { id: '5eed0000-0000-0000-0000-000000000005', email: 'n@x.test', displayName: 'ณัฐวุฒิ', role: 'reporter', departmentId: null, branchId: null, isActive: true },
-    { id: 'me', email: 'a@x.test', displayName: 'แอดมิน', role: 'admin', departmentId: null, branchId: null, isActive: true },
+    { id: '5eed0000-0000-0000-0000-000000000005', email: 'n@x.test', username: null, displayName: 'ณัฐวุฒิ', role: 'reporter', departmentId: null, branchId: null, isActive: true },
+    { id: 'me', email: 'a@x.test', username: null, displayName: 'แอดมิน', role: 'admin', departmentId: null, branchId: null, isActive: true },
   ]);
   jest.mocked(createTicketOnBehalf).mockResolvedValue(ticket);
   const user = await setup();
