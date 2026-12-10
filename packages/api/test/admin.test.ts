@@ -139,3 +139,11 @@ test('an admin change to a user is in the audit log, which only admins read', as
   const { data: seen } = await user.db.from('admin_audit_log').select('id').eq('target_id', user.id);
   expect(seen).toEqual([]);
 });
+
+test('an admin sets a username, sees it in the list, and a taken one is refused with 409', async () => {
+  const [a, b] = await Promise.all([newUser('reporter'), newUser('reporter')]);
+  const username = `u-${crypto.randomUUID().slice(0, 8)}`;
+  expect(await adminUpdateUser(admin.db, { userId: a.id, username: username.toUpperCase() })).toMatchObject({ username });
+  expect((await adminListUsers(admin.db)).find((u) => u.id === a.id)?.username).toBe(username);
+  await expect(adminUpdateUser(admin.db, { userId: b.id, username })).rejects.toMatchObject({ status: 409, message: 'ชื่อผู้ใช้นี้มีคนใช้แล้ว' });
+});

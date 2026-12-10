@@ -7,10 +7,19 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 // ||, not ??: an empty secret would make every request throw in new URL()
 const webBaseUrl = Deno.env.get('WEB_BASE_URL') || 'http://localhost:3000';
 
-type ProfileRow = { id: string; display_name: string; role: Profile['role']; department_id: number | null; branch_id: number | null; is_active: boolean };
-const PROFILE_COLUMNS = 'id, display_name, role, department_id, branch_id, is_active';
+type ProfileRow = {
+  id: string;
+  username: string | null;
+  display_name: string;
+  role: Profile['role'];
+  department_id: number | null;
+  branch_id: number | null;
+  is_active: boolean;
+};
+const PROFILE_COLUMNS = 'id, username, display_name, role, department_id, branch_id, is_active';
 const toProfile = (r: ProfileRow): Profile => ({
   id: r.id,
+  username: r.username,
   displayName: r.display_name,
   role: r.role,
   departmentId: r.department_id,
@@ -62,13 +71,16 @@ const deps: Deps = {
   async updateProfile(userId, patch) {
     const row = {
       ...(patch.displayName !== undefined && { display_name: patch.displayName }),
+      ...(patch.username !== undefined && { username: patch.username }),
       ...(patch.role !== undefined && { role: patch.role }),
       ...(patch.departmentId !== undefined && { department_id: patch.departmentId }),
       ...(patch.branchId !== undefined && { branch_id: patch.branchId }),
       ...(patch.isActive !== undefined && { is_active: patch.isActive }),
     };
-    const found = must(await admin.from('profiles').update(row).eq('id', userId).select(PROFILE_COLUMNS).maybeSingle());
-    return found && toProfile(found);
+    const { data, error } = await admin.from('profiles').update(row).eq('id', userId).select(PROFILE_COLUMNS).maybeSingle();
+    if (error?.code === '23505' && error.message.includes('profiles_username_key')) return 'username_taken';
+    if (error) throw error;
+    return data && toProfile(data);
   },
   async setBan(userId, banned) {
     must(await admin.auth.admin.updateUserById(userId, { ban_duration: banned ? '876000h' : 'none' }));
