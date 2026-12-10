@@ -1346,7 +1346,7 @@ username เก็บตามที่พิมพ์ (`Somchai.K` แสดง
 
 - [x] **Step 1: เทสต์** pgTAP ใน `username.sql` (ส่งชื่อเดิมต่างตัวพิมพ์ผ่านแต่ค่าไม่เปลี่ยน, `login_email` ของ admin ได้ null)
 - [x] **Step 2: ทำให้ผ่าน** `0048_username_lockdown.sql`; e2e ให้ admin ล็อกอินด้วยอีเมลและผู้แจ้งด้วย username; `AGENTS.md`; รัน `test:db`, `test:e2e`
-- [ ] **Step 3: deploy** `db push` `0048` ก่อน merge
+- [x] **Step 3: deploy** `db push` `0048` ก่อน merge
 
 ---
 
