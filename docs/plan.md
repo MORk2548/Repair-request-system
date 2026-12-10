@@ -1321,7 +1321,7 @@ Supabase Auth ล็อกอินได้แค่อีเมลกับร
 - เว็บ: `/set-password` ถามชื่อผู้ใช้และเบอร์เมื่อ username ว่าง ส่ง `completeProfile` ก่อน `updateUser` (ตั้งรหัสก่อนแล้วชื่อซ้ำ การส่งรหัสเดิมรอบสองจะโดน Auth ปฏิเสธว่ารหัสซ้ำ); `(app)/layout.tsx` เด้งไป `/set-password` เมื่อ username ว่าง (ข้ามหน้าตั้งรหัสไม่ได้); `LoginForm` ช่อง "ชื่อผู้ใช้หรืออีเมล"; `/account` แสดง username; `UserRow` แสดง "ยังไม่ตั้ง" และให้ admin แก้
 - seed ใส่ username ทุกบัญชี; e2e ให้บัญชี seed หนึ่งบัญชีล็อกอินด้วย username (เส้นทางเชิญครอบด้วย pgTAP, api และเทสฟอร์ม เพราะ e2e ยังอ่านอีเมลไม่ได้); แอปมือถือไม่แก้ (ยกเลิกแล้ว)
 
-- [ ] **Step 1: ฐานข้อมูล** pgTAP (ชื่อซ้ำ, ส่งชื่อเดิมซ้ำผ่าน, ส่งชื่อใหม่ทับไม่ได้, update ตรงไม่ได้, `login_email` ของบัญชีปิดได้ null, เติมจากอีเมล) แล้วเขียน `0046` รัน `test:db` และ `gen:types`
+- [x] **Step 1: ฐานข้อมูล** pgTAP (ชื่อซ้ำ, ส่งชื่อเดิมซ้ำผ่าน, ส่งชื่อใหม่ทับไม่ได้, update ตรงไม่ได้, `login_email` ของบัญชีปิดได้ null, เติมจากอีเมล) แล้วเขียน `0046` รัน `test:db` และ `gen:types`
 - [ ] **Step 2: core และ api** เทสต์ schema, `completeProfile`, `signIn` ทั้งสองแบบ แล้วทำให้ผ่าน
 - [ ] **Step 3: admin-users** เทสต์ `handler.test.ts` แล้วแก้
 - [ ] **Step 4: เว็บ** เทสต์ `SetPasswordForm`, `LoginForm`, `UserRow`, layout แล้วแก้ ลองเชิญจริงในเครื่อง (mail server 54324)

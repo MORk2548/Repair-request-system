@@ -263,14 +263,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "branch_id": number | null,"created_at": string,"department_id": number | null,"display_name": string,"expo_push_token": string | null,"id": string,"is_active": boolean,"phone": string | null,"role": Database["public"]['Enums']["app_role"]
+                    "branch_id": number | null,"created_at": string,"department_id": number | null,"display_name": string,"expo_push_token": string | null,"id": string,"is_active": boolean,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name": string,"expo_push_token"?: string | null,"id": string,"is_active"?: boolean,"phone"?: string | null,"role": Database["public"]['Enums']["app_role"]
+                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name": string,"expo_push_token"?: string | null,"id": string,"is_active"?: boolean,"phone"?: string | null,"role": Database["public"]['Enums']["app_role"],"username"?: string | null
                   }
                   Update: {
-                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name"?: string,"expo_push_token"?: string | null,"id"?: string,"is_active"?: boolean,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"]
+                    "branch_id"?: number | null,"created_at"?: string,"department_id"?: number | null,"display_name"?: string,"expo_push_token"?: string | null,"id"?: string,"is_active"?: boolean,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"username"?: string | null
                   }
                   Relationships: [
                     {
@@ -531,6 +531,9 @@ isOneToOne: false
 "claim_push_token":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"complete_profile":
+{ Args: { "p_phone": string,"p_username": string }; Returns: undefined
+                           },
 "create_ticket_on_behalf":
 { Args: { "p_channel": Database["public"]['Enums']["intake_channel"],"p_input": Json,"p_reporter_id": string }; Returns: {
               "assignee_id": string | null,
@@ -601,6 +604,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "job": string,"last_error": string,"last_error_at": string,"last_ok_at": string
             }[]
+                           },
+"login_email":
+{ Args: { "p_username": string }; Returns: string
                            },
 "pm_due_dates":
 { Args: { "p_every": number,"p_from": string,"p_start": string,"p_to": string,"p_unit": Database["public"]['Enums']["pm_unit"] }; Returns: string[]
