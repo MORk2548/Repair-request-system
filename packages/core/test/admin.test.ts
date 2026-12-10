@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { branchSchema, categorySchema, createUserSchema, equipmentSchema, myProfileSchema, technicianEquipmentSchema, updateUserSchema } from '../src/index';
+import { branchSchema, categorySchema, createUserSchema, equipmentSchema, myProfileSchema, profileSetupSchema, technicianEquipmentSchema, updateUserSchema } from '../src/index';
 
 const firstMessage = (r: { success: boolean; error?: { issues: { message: string }[] } }) => r.error?.issues[0]?.message;
 
@@ -83,4 +83,24 @@ test('myProfileSchema refuses a blank name and a phone with letters or the wrong
   expect(message({ displayName: 'ก', phone: 'โทร 0812345678' })).toBe(rule);
   expect(message({ displayName: 'ก', phone: '1234' })).toBe(rule);
   expect(message({ displayName: 'ก', phone: '0'.repeat(21) })).toBe(rule);
+});
+
+test('profileSetupSchema lower-cases the username and needs a phone', () => {
+  expect(profileSetupSchema.parse({ username: ' Somchai.K ', phone: ' 081-234 5678 ' })).toEqual({ username: 'somchai.k', phone: '081-234 5678' });
+  expect(firstMessage(profileSetupSchema.safeParse({ username: 'somchai', phone: ' ' }))).toBe('กรุณากรอกเบอร์โทร');
+  expect(firstMessage(profileSetupSchema.safeParse({ username: 'somchai', phone: 'โทร 0812345678' }))).toBe(
+    'เบอร์โทรใช้ได้เฉพาะตัวเลข เว้นวรรค ขีด วงเล็บ หรือ + ยาว 9–20 ตัว',
+  );
+});
+
+test('a username takes only a-z, 0-9, dot, underscore and hyphen, 3 to 30 of them, in Thai', () => {
+  const rule = 'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 3–30 ตัว';
+  const message = (username: string) => firstMessage(profileSetupSchema.safeParse({ username, phone: '081-234 5678' }));
+  expect(message('')).toBe('กรุณากรอกชื่อผู้ใช้');
+  expect(message('สมชาย')).toBe(rule);
+  expect(message('ab')).toBe(rule);
+  expect(message('a'.repeat(31))).toBe(rule);
+  expect(message('som chai')).toBe(rule);
+  expect(message('somchai@x')).toBe(rule);
+  expect(updateUserSchema.parse({ userId: '5eed0000-0000-0000-0000-000000000001', username: 'Admin' }).username).toBe('admin');
 });

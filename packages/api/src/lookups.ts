@@ -128,7 +128,7 @@ export async function getProfile(db: Db, id: string): Promise<Profile | null> {
 export async function getAccount(db: Db, id: string): Promise<Account | null> {
   const { data, error } = await db
     .from('profiles')
-    .select('id, display_name, phone, role, branch_id, created_at, departments(name), branches(name)')
+    .select('id, display_name, username, phone, role, branch_id, created_at, departments(name), branches(name)')
     .eq('id', id)
     .maybeSingle();
   if (error) throwDbError(error);

@@ -6,6 +6,7 @@ import { filterEquipment, filterUsers, isFiltered } from './directory';
 const user = (over: Partial<AdminUser>): AdminUser => ({
   id: 'u',
   email: 'a@helpdesk.test',
+  username: null,
   displayName: 'สมชาย',
   role: 'reporter',
   departmentId: null,

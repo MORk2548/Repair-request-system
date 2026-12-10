@@ -32,7 +32,7 @@ const departments = [
 ];
 
 const U1 = '00000000-0000-4000-8000-000000000001';
-const user: AdminUser = { id: U1, email: 'tech@test.local', displayName: 'ช่างหนึ่ง', role: 'technician', departmentId: 1, branchId: null, isActive: true };
+const user: AdminUser = { id: U1, email: 'tech@test.local', username: 'tech1', displayName: 'ช่างหนึ่ง', role: 'technician', departmentId: 1, branchId: null, isActive: true };
 
 const inTable = (row: ReactNode) =>
   render(

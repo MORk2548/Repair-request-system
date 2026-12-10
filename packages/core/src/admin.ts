@@ -16,6 +16,13 @@ const optionalText = (label: string, max: number) =>
     .nullable()
     .transform((s) => s || null);
 
+export const usernameSchema = z
+  .string('กรุณากรอกชื่อผู้ใช้')
+  .trim()
+  .toLowerCase()
+  .min(1, 'กรุณากรอกชื่อผู้ใช้')
+  .regex(/^[a-z0-9._-]{3,30}$/, 'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 3–30 ตัว');
+
 export const createUserSchema = z.object({
   email: z.string('กรุณากรอกอีเมล').trim().toLowerCase().pipe(z.email('กรุณากรอกอีเมลให้ถูกต้อง')),
   displayName,
@@ -32,6 +39,7 @@ export const updateUserSchema = z.object({
   role: z.enum(ROLES, 'กรุณาเลือกบทบาท').optional(),
   departmentId: departmentId.optional(),
   branchId: branchId.optional(),
+  username: usernameSchema.optional(),
   isActive: z.boolean().optional(),
 });
 export type UpdateUserInput = z.output<typeof updateUserSchema>;
@@ -48,6 +56,7 @@ export type AdminUsersRequest = z.output<typeof adminUsersRequestSchema>;
 export type AdminUser = {
   id: string;
   email: string;
+  username: string | null;
   displayName: string;
   role: Role;
   departmentId: number | null;
@@ -127,14 +136,24 @@ export type TechnicianEquipmentInput = z.input<typeof technicianEquipmentSchema>
 export type EquipmentInput = z.input<typeof equipmentSchema>;
 
 
-// what a user changes about themself on /account; profiles_phone_check in 0030_profile_phone.sql holds the same phone rule
+// profiles_phone_check in 0030_profile_phone.sql holds the same phone rule
+const PHONE = /^[0-9+() -]{9,20}$/;
 const PHONE_RULE = 'เบอร์โทรใช้ได้เฉพาะตัวเลข เว้นวรรค ขีด วงเล็บ หรือ + ยาว 9–20 ตัว';
+
+// what a user changes about themself on /account
 export const myProfileSchema = z.object({
   displayName,
   phone: z
     .string()
     .trim()
     .transform((s) => s || null)
-    .refine((s) => s === null || /^[0-9+() -]{9,20}$/.test(s), PHONE_RULE),
+    .refine((s) => s === null || PHONE.test(s), PHONE_RULE),
 });
+
+// what an invited user gives on /set-password; profiles_username_check in 0046_username.sql holds the same rule
+export const profileSetupSchema = z.object({
+  username: usernameSchema,
+  phone: z.string('กรุณากรอกเบอร์โทร').trim().min(1, 'กรุณากรอกเบอร์โทร').regex(PHONE, PHONE_RULE),
+});
+export type ProfileSetupInput = z.output<typeof profileSetupSchema>;
 export type MyProfileInput = z.input<typeof myProfileSchema>;

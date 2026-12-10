@@ -110,6 +110,7 @@ test('getAccount returns the caller own department and join date', async () => {
     displayName: expect.stringMatching(/^reporter-/),
     role: 'reporter',
     branchId: null,
+    username: null,
     phone: null,
     departmentName: `acct-${tag}`,
     branchName: null,

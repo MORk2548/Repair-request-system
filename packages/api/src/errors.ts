@@ -81,6 +81,9 @@ export class DuplicateSerialError extends Error {
 export class EquipmentInUseError extends Error {
   name = 'EquipmentInUseError';
 }
+export class UsernameTakenError extends Error {
+  name = 'UsernameTakenError';
+}
 export class DuplicateAssetTagError extends Error {
   name = 'DuplicateAssetTagError';
 }
@@ -115,6 +118,7 @@ const DB_ERRORS = {
   reporter_inactive: ReporterInactiveError,
   invalid_cost: InvalidCostError,
   equipment_in_use: EquipmentInUseError,
+  username_taken: UsernameTakenError,
 } as const;
 
 export function throwDbError(error: { message: string }): never {

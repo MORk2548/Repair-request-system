@@ -99,7 +99,7 @@ export type Equipment = {
 export type Technician = { id: string; displayName: string };
 export type Profile = { id: string; displayName: string; role: Role; branchId: number | null };
 
-export type Account = Profile & { phone: string | null; departmentName: string | null; branchName: string | null; createdAt: string };
+export type Account = Profile & { username: string | null; phone: string | null; departmentName: string | null; branchName: string | null; createdAt: string };
 
 export const toCategory = (r: Tables<'categories'>): Category => ({
   id: r.id,
@@ -137,12 +137,13 @@ export const toEquipment = (r: Tables<'equipment'>): Equipment => ({
 });
 
 export const toAccount = (
-  r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'phone' | 'role' | 'branch_id' | 'created_at'> & {
+  r: Pick<Tables<'profiles'>, 'id' | 'display_name' | 'username' | 'phone' | 'role' | 'branch_id' | 'created_at'> & {
     departments: Pick<Tables<'departments'>, 'name'> | null;
     branches: Pick<Tables<'branches'>, 'name'> | null;
   },
 ): Account => ({
   ...toProfile(r),
+  username: r.username,
   phone: r.phone,
   departmentName: r.departments?.name ?? null,
   branchName: r.branches?.name ?? null,
