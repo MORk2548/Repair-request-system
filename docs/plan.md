@@ -1308,6 +1308,26 @@ admin ลงทะเบียนอุปกรณ์ผิด (ซ้ำ ห�
 - [x] **Step 4: backup.ps1** และ README
 - [x] **Step 5: Commit** ทีละข้อ แล้ว deploy `0045`, `purge-photos`, `pm-reminders`
 
+### Task 58: ล็อกอินด้วย username และตั้ง username กับเบอร์โทรตอนรับคำเชิญ (ตัดสินใจ 2026-12-10)
+
+Supabase Auth ล็อกอินได้แค่อีเมลกับรหัสผ่าน จึงแปลง username เป็นอีเมลก่อนด้วย RPC ที่คนยังไม่ล็อกอินเรียกได้ (ทางเลือก A) ใครรู้ username จะรู้อีเมลของคนนั้นได้ ยอมรับเพราะเป็นระบบในองค์กร ส่วนการให้ Edge Function ล็อกอินแทนตัดทิ้ง เพราะ Auth จำกัด 30 ครั้งต่อ 5 นาทีต่อ IP (`sign_in_sign_ups`) และทุกคนจะมาจาก IP ของ function เดียว ล็อกอินด้วยอีเมลยังใช้ได้เหมือนเดิม username รับเฉพาะ a-z 0-9 . _ - ไม่รับภาษาไทย admin เชิญด้วยฟอร์มเดิม ผู้ใช้กรอก username และเบอร์เองที่ `/set-password`
+
+- `0046_username.sql`: `profiles.username` unique, check `^[a-z0-9._-]{3,30}$` (ตัวเล็กเสมอ จึงไม่ต้อง index `lower()`); client แก้ตรงไม่ได้; เติมผู้ใช้เดิมจากส่วนหน้า @ ของอีเมลเฉพาะที่ผ่าน check และไม่ซ้ำ
+- `complete_profile(p_username, p_phone)` (signed-in, security definer): ตั้ง username และเบอร์ของตัวเองเมื่อ username ยังว่าง ส่งชื่อเดิมซ้ำถือว่าสำเร็จ (ฟอร์มที่ตั้งรหัสล้มแล้วกดใหม่ต้องผ่าน) ชื่ออื่นเมื่อมีแล้ว `username_set`, ชื่อซ้ำ `username_taken`
+- `login_email(p_username)` (anon และ authenticated): คืนอีเมล หรือ null เมื่อไม่พบหรือบัญชีปิด
+- core `usernameSchema`, กฎเบอร์โทรใช้ร่วมกับ `myProfileSchema`, `completeProfileSchema` (username, phone บังคับ, password, confirm)
+- api `completeProfile` (`UsernameTakenError`), `signIn(db, identifier, password)` (มี `@` ใช้เป็นอีเมล ไม่มีถาม `login_email` ไม่พบตอบเหมือนรหัสผิด), `getAccount` และ `adminListUsers` คืน `username`
+- `admin-users` `update` แก้ `username` ได้ (ซ้ำ 409 `ชื่อผู้ใช้นี้มีคนใช้แล้ว`, audit log)
+- เว็บ: `/set-password` ถามชื่อผู้ใช้และเบอร์เมื่อ username ว่าง ส่ง `completeProfile` ก่อน `updateUser` (ตั้งรหัสก่อนแล้วชื่อซ้ำ การส่งรหัสเดิมรอบสองจะโดน Auth ปฏิเสธว่ารหัสซ้ำ); `(app)/layout.tsx` เด้งไป `/set-password` เมื่อ username ว่าง (ข้ามหน้าตั้งรหัสไม่ได้); `LoginForm` ช่อง "ชื่อผู้ใช้หรืออีเมล"; `/account` แสดง username; `UserRow` แสดง "ยังไม่ตั้ง" และให้ admin แก้
+- seed ใส่ username ทุกบัญชี; e2e ให้บัญชี seed หนึ่งบัญชีล็อกอินด้วย username (เส้นทางเชิญครอบด้วย pgTAP, api และเทสฟอร์ม เพราะ e2e ยังอ่านอีเมลไม่ได้); แอปมือถือไม่แก้ (ยกเลิกแล้ว)
+
+- [ ] **Step 1: ฐานข้อมูล** pgTAP (ชื่อซ้ำ, ส่งชื่อเดิมซ้ำผ่าน, ส่งชื่อใหม่ทับไม่ได้, update ตรงไม่ได้, `login_email` ของบัญชีปิดได้ null, เติมจากอีเมล) แล้วเขียน `0046` รัน `test:db` และ `gen:types`
+- [ ] **Step 2: core และ api** เทสต์ schema, `completeProfile`, `signIn` ทั้งสองแบบ แล้วทำให้ผ่าน
+- [ ] **Step 3: admin-users** เทสต์ `handler.test.ts` แล้วแก้
+- [ ] **Step 4: เว็บ** เทสต์ `SetPasswordForm`, `LoginForm`, `UserRow`, layout แล้วแก้ ลองเชิญจริงในเครื่อง (mail server 54324)
+- [ ] **Step 5: seed, e2e, `AGENTS.md`** รัน `test`, `test:db`, `typecheck`, `test:e2e`
+- [ ] **Step 6: Commit** ทีละ step; ก่อน deploy นับผู้ใช้บน cloud ที่ username ยังว่างให้ admin ตั้งให้ครบ แล้ว deploy `0046` และ `admin-users`
+
 ---
 
 ## Self-Review
