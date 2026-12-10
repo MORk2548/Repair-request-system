@@ -1326,7 +1326,7 @@ Supabase Auth ล็อกอินได้แค่อีเมลกับร
 - [x] **Step 3: admin-users** เทสต์ `handler.test.ts` แล้วแก้
 - [x] **Step 4: เว็บ** เทสต์ `SetPasswordForm`, `LoginForm`, `UserRow`, layout แล้วแก้ ลองเชิญจริงในเครื่อง (mail server 54324)
 - [x] **Step 5: seed, e2e, `AGENTS.md`** รัน `test`, `test:db`, `typecheck`, `test:e2e`
-- [ ] **Step 6: Commit** ทีละ step; ก่อน deploy นับผู้ใช้บน cloud ที่ username ยังว่างให้ admin ตั้งให้ครบ แล้ว deploy `0046` และ `admin-users`
+- [x] **Step 6: Commit** ทีละ step; ก่อน deploy นับผู้ใช้บน cloud ที่ username ยังว่างให้ admin ตั้งให้ครบ แล้ว deploy `0046` และ `admin-users`
 
 ---
 
