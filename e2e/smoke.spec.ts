@@ -2,9 +2,9 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { RESEND_MOCK_PORT } from './resend-mock';
 
 const PASSWORD = 'helpdesk-dev';
-const REPORTER = 'nattawut@helpdesk.test';
-// the admin signs in with a username, everyone else with an email
-const ADMIN = 'admin';
+// the reporter signs in with a username; an admin only with an email, as login_email gives nothing for one
+const REPORTER = 'nattawut';
+const ADMIN = 'admin@helpdesk.test';
 const FIRST_TECH = { email: 'kittipong@helpdesk.test', name: 'กิตติพงษ์ รักงาน' };
 const SECOND_TECH = { email: 'orathai@helpdesk.test', name: 'อรทัย มีสุข' };
 const DEACTIVATED = 'orathai.k@helpdesk.test';
@@ -178,7 +178,7 @@ test.describe('full ticket cycle', () => {
     );
     for (const status of ['มอบหมายแล้ว', 'แก้ไขเสร็จ']) {
       await expect
-        .poll(async () => (await emailsAbout(status)).filter((m) => m.to.includes(REPORTER)), { timeout: 30_000 })
+        .poll(async () => (await emailsAbout(status)).filter((m) => m.to.includes(`${REPORTER}@helpdesk.test`)), { timeout: 30_000 })
         .toContainEqual(expect.objectContaining({ subject: expect.stringMatching(/^\[แจ้งซ่อม\] /) }));
     }
   });

@@ -37,12 +37,12 @@ test('updateMyProfile changes the caller\'s own name and phone, and the technici
 
 const uniqueName = () => `u-${crypto.randomUUID().slice(0, 8)}`;
 
-test('completeProfile sets the username and phone once, and a retry with the same name succeeds', async () => {
+test('completeProfile sets the username and phone once, and a retry with the same name succeeds but keeps its case', async () => {
   const u = await newUser('reporter');
   const username = uniqueName();
   await completeProfile(u.db, { username: username.toUpperCase(), phone: '081-234 5678' });
   await completeProfile(u.db, { username, phone: '081-234 5678' });
-  expect(await getAccount(u.db, u.id)).toMatchObject({ username, phone: '081-234 5678' });
+  expect(await getAccount(u.db, u.id)).toMatchObject({ username: username.toUpperCase(), phone: '081-234 5678' });
 });
 
 test('completeProfile refuses a username someone else has', async () => {
