@@ -1,6 +1,16 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "web", "runtimeExecutable": "corepack", "runtimeArgs": ["pnpm", "web:dev"], "port": 3000 }
+    { "name": "web", "runtimeExecutable": "corepack", "runtimeArgs": ["pnpm", "web:dev"], "port": 3000 },
+    {
+      "name": "web-local",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:54321'; $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = ((corepack pnpm exec supabase status -o env 2>$null | Select-String '^ANON_KEY=') -replace '^ANON_KEY=\"?|\"$', ''); $env:NEXT_DIST_DIR = '.next-e2e'; corepack pnpm --filter web exec next dev -p 3200"
+      ],
+      "port": 3200
+    }
   ]
 }
