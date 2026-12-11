@@ -93,7 +93,7 @@ admin คนแรก: สร้างผู้ใช้ใน Authentication �
 
 Supabase แผนฟรีไม่มี backup ให้ดาวน์โหลด และ backup ของฐานข้อมูลไม่รวมรูปใน Storage จึงต้องสำรองทั้งสองอย่างเอง (แผน Pro มี backup รายวัน 7 วันให้กู้จากหน้า Database → Backups)
 
-`scripts/backup.ps1` สำรองฐานข้อมูล (`roles.sql`, `schema.sql`, `data.sql`) และรูปลงโฟลเดอร์ตามวันที่ใต้ปลายทาง หยุดทันทีถ้าขั้นใดล้ม และลบชุดที่เก่ากว่า 8 สัปดาห์ (`-KeepWeeks`) เฉพาะโฟลเดอร์ชื่อวันที่ในปลายทางนั้น ต้อง `supabase login` และ `link` ไว้แล้ว ไม่ต้องใช้รหัสผ่านฐานข้อมูล
+`scripts/backup.ps1` สำรองฐานข้อมูล (`roles.sql`, `schema.sql`, `data.sql`, และ `extras.sql` ที่ `db dump` ไม่เก็บ คืองานอัตโนมัติ pg_cron กับกฎสิทธิ์ของรูป) และรูปลงโฟลเดอร์ตามวันที่ใต้ปลายทาง หยุดทันทีถ้าขั้นใดล้ม และลบชุดที่เก่ากว่า 8 สัปดาห์ (`-KeepWeeks`) เฉพาะโฟลเดอร์ชื่อวันที่ในปลายทางนั้น ต้อง `supabase login` และ `link` ไว้แล้ว ไม่ต้องใช้รหัสผ่านฐานข้อมูล
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -Destination "D:\backup\repair"
@@ -110,8 +110,15 @@ $repo = (Get-Location).Path; $action = New-ScheduledTaskAction -Execute powershe
 กู้ลง project ใหม่ (ทดลองทำจริงหนึ่งครั้งก่อนใช้งานจริง เพื่อรู้ว่าทำได้และใช้เวลาเท่าไร) ใช้ `psql` ผ่าน Docker จึงไม่ต้องติดตั้ง PostgreSQL เพิ่ม (`$d` คือโฟลเดอร์ของชุดที่จะกู้) `<connection string>` อยู่ที่ Project Settings → Database ของ project ใหม่
 
 ```powershell
-docker run --rm -v "${d}:/backup" postgres:17 psql --single-transaction -v ON_ERROR_STOP=1 -f /backup/roles.sql -f /backup/schema.sql -c "set session_replication_role = replica" -f /backup/data.sql -d "<connection string>"
-corepack pnpm exec supabase storage cp -r "$d\ticket-photos" ss:///ticket-photos --remote --experimental
+docker run --rm -v "${d}:/backup" postgres:17 psql --single-transaction -v ON_ERROR_STOP=1 -f /backup/roles.sql -f /backup/schema.sql -c "set session_replication_role = replica" -f /backup/data.sql -f /backup/extras.sql -d "<connection string>"
 ```
 
-`session_replication_role = replica` ปิด trigger ระหว่างโหลด เพื่อไม่ให้เลขใบงานถูกออกใหม่หรือแจ้งเตือนซ้ำ จากนั้นทำขั้นตอน "ขึ้นระบบจริง" ข้อ 1 ที่เหลือ (deploy ฟังก์ชัน, secrets, Vault) แล้วเปลี่ยน `NEXT_PUBLIC_SUPABASE_URL` และ key บน Vercel ไปที่ project ใหม่
+`session_replication_role = replica` ปิด trigger ระหว่างโหลด เพื่อไม่ให้เลขใบงานถูกออกใหม่หรือแจ้งเตือนซ้ำ `extras.sql` สร้างงานอัตโนมัติและกฎสิทธิ์ของรูปกลับมา ถ้าไม่มีไฟล์นี้ (backup ก่อน 2026-12-11) ระบบจะไม่ปิดใบงานเอง ไม่ลบรูปเก่า และไม่มีใครเปิดหรือแนบรูปได้
+
+จากนั้น `supabase link --project-ref <ref ของ project ใหม่>` แล้วคัดลอกรูปกลับ ปลายทางต้องเป็น `ss:///` (ใส่ `ss:///ticket-photos` ไฟล์จะไปอยู่ลึกเกินหนึ่งชั้นและหน้าใบงานหารูปไม่เจอ) และต้องรันจากในโฟลเดอร์ backup เพราะ CLI ไม่รับ path ที่ขึ้นต้นด้วยไดรฟ์:
+
+```powershell
+$repo = (Get-Location).Path; Push-Location $d; & "$repo\node_modules\.bin\supabase.cmd" storage cp -r ticket-photos ss:/// --remote --experimental --workdir $repo; Pop-Location
+```
+
+แล้วทำขั้นตอน "ขึ้นระบบจริง" ข้อ 1 ที่เหลือ (deploy ฟังก์ชัน, secrets, Vault) แล้วเปลี่ยน `NEXT_PUBLIC_SUPABASE_URL` และ key บน Vercel ไปที่ project ใหม่
