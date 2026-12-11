@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const ICONS = {
@@ -84,6 +84,13 @@ export const activeLink = (links: NavLink[], path: string): NavLink | undefined 
     .filter((l) => path === l.href || path.startsWith(`${l.href}/`))
     .reduce<NavLink | undefined>((best, l) => (best && best.href.length >= l.href.length ? best : l), undefined);
 
+// sidebar links never leave the screen, so Next does not prefetch them again once the first prefetch expires;
+// this shows the click landed while the next page loads
+function PendingSpinner() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="nav-pending" aria-hidden="true" /> : null;
+}
+
 export function SideNav({ links }: { links: NavLink[] }) {
   const active = activeLink(links, usePathname());
 
@@ -105,6 +112,7 @@ export function SideNav({ links }: { links: NavLink[] }) {
               {l.badge > 99 ? '99+' : l.badge}
             </span>
           ) : null}
+          <PendingSpinner />
         </Link>
       ))}
     </nav>

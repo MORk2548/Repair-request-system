@@ -197,6 +197,15 @@ main:focus { outline: none; }
   border-radius: 999px; background: #dc2626; color: #ffffff;
   font-size: .75rem; font-weight: 600; text-align: center;
 }
+.nav-pending {
+  width: .9rem; height: .9rem; margin-left: auto; flex: 0 0 auto;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  opacity: 0;
+  /* appears only after 0.1 s, so a fast page change does not flash it */
+  animation: spin .7s linear infinite, nav-pending-in 0s .1s forwards;
+}
+.nav-badge + .nav-pending { margin-left: .35rem; }
+@keyframes nav-pending-in { to { opacity: 1; } }
 .sidebar :focus-visible { box-shadow: 0 0 0 2px #ffffff; }
 
 .sidebar-bottom { margin-top: auto; padding-top: 1rem; }
