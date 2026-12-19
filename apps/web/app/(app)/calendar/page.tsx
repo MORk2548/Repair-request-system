@@ -248,7 +248,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
         <ul className="cal-legend" aria-label="คำอธิบายสี">
           <li><span className="cal-item cal-scheduled">นัดซ่อม</span></li>
-          <li><span className="cal-item cal-late">รอรับงานเกิน 1 วัน</span></li>
+          <li><span className="cal-item cal-late">งานเกินกำหนด</span></li>
           <li><span className="cal-item cal-pm-overdue">PM เกินกำหนด</span></li>
           <li><span className="cal-item cal-pm-due">PM ยังไม่ถึงกำหนด</span></li>
           <li><span className="cal-item cal-pm-done">PM ตรวจแล้ว</span></li>

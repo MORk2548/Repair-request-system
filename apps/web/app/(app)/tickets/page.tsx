@@ -193,7 +193,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           ) : tab === 'history' ? (
             <p>ยังไม่มีงานที่จบแล้ว</p>
           ) : overdue ? (
-            <p>ไม่มีใบที่รอรับงานเกิน 1 วัน</p>
+            <p>ไม่มีงานเกินกำหนด</p>
           ) : status ? (
             <p>ไม่มีใบแจ้งซ่อมในสถานะ "{STATUS_LABELS[status]}"</p>
           ) : (
