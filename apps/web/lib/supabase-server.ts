@@ -12,7 +12,7 @@ export async function createServerDb(): Promise<Db> {
         try {
           for (const { name, value, options } of list) store.set(name, value, options);
         } catch {
-          // server components cannot set cookies; middleware.ts already refreshed the session
+          // server components cannot set cookies; proxy.ts already refreshed the session
         }
       },
     },
