@@ -23,7 +23,7 @@ const contentSecurityPolicy = (nonce: string) =>
     "frame-ancestors 'none'",
   ].join('; ');
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const csp = contentSecurityPolicy(btoa(crypto.randomUUID()));
   request.headers.set('Content-Security-Policy', csp);
   let response = NextResponse.next({ request });

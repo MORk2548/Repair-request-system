@@ -8,12 +8,15 @@ const config: NextConfig = {
   transpilePackages: ['@repair/core', '@repair/api'],
   // the monorepo root; otherwise Next guesses from any lockfile it finds further up the disk
   outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
+  // `next dev` would write its own AGENTS.md into apps/web; this repo keeps one at the root
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {
         source: '/:path*',
         headers: [
-          // middleware.ts sends the full Content-Security-Policy on every page it serves
+          // proxy.ts sends the full Content-Security-Policy on every page it serves
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

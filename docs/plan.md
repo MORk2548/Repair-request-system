@@ -1379,6 +1379,19 @@ username เก็บตามที่พิมพ์ (`Somchai.K` แสดง
 - [x] **Step 2: Next.js** 15.5.31 ใน `apps/web/package.json` และ `pnpm-lock.yaml`
 - [x] **Step 3: ตรวจ** typecheck, test, build, `test:e2e` และเปิดดูสองหน้านี้จริง
 
+### Task 64: ย้ายเว็บไป Next.js 16 (ตัดสินใจ 2026-12-19)
+
+Next.js 15 ได้แพตช์ความปลอดภัยถึง 2027-01-31 จึงย้ายไป 16.5.3 โดยพฤติกรรมของเว็บต้องเหมือนเดิม แก้เฉพาะที่รุ่นใหม่บังคับหรือเลิกใช้:
+
+- `middleware.ts` เปลี่ยนชื่อเป็น `proxy.ts` และฟังก์ชันเป็น `proxy` (ชื่อเดิมเลิกใช้แล้ว) ทำงานบน Node.js แทน Edge กฎและ CSP ข้างในเหมือนเดิม
+- `next dev` และ `next build` ใช้ Turbopack เป็นค่าเริ่มต้น
+- ปิด `agentRules` และ `experimental.agentUpgrade` ไม่อย่างนั้น `next dev` จะสร้าง `apps/web/AGENTS.md` เองทุกครั้ง
+- ไม่เปิดของใหม่ที่เป็นตัวเลือก (Cache Components, React Compiler)
+
+- [x] **Step 1: เก็บพฤติกรรมเดิม** production build ของ 15.5.31 กับ Supabase ในเครื่อง: header และปลายทางของทุกหน้าเมื่อไม่ล็อกอิน, ข้อความทุกหน้าและเมนูของทั้งสามบทบาท, style ของหน้าล็อกอิน
+- [x] **Step 2: ย้าย** `next` 16.5.3, `proxy.ts`, `next.config.ts`, `README.md`, `AGENTS.md`, `docs/web-guide.md`
+- [x] **Step 3: ตรวจ** เทียบกับ Step 1 แล้วต้องไม่ต่าง, typecheck, test, build, `test:e2e`
+
 ---
 
 ## Self-Review
